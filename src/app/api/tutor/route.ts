@@ -490,7 +490,99 @@ function buildLocalCalcResponse(question: string): TutorApiResponse {
     professor: "monge",
     source: "local-calc",
     answer:
-      "Estou no modo Cálculo I (UERJ · Stewart & Guidorizzi)! Pode me perguntar sobre Pré-Cálculo (conjuntos ℕ⊂ℤ⊂ℚ⊂ℝ, intervalos [a,b], domínio natural, raiz de função), Limites 0/0, Derivadas, Regra da Cadeia, Integração Indefinida ou regras das provas P1/P2/P3/PF.",
+      "Estou no modo Cálculo I (UERJ · Stewart & Guidorizzi)! Pode me perguntar sobre Pré-Cálculo (conjuntos ℕ⊂ℤ⊂ℚ⊂ℝ, intervalos [a,b], domínio natural, raiz de função), a Lista 1 (Q01–Q18), Limites 0/0, Derivadas, Regra da Cadeia, Integração Indefinida ou regras das provas P1/P2/P3/PF.",
+  };
+}
+
+function buildLocalPhysicsResponse(question: string): TutorApiResponse {
+  const q = question.toLowerCase();
+
+  if (q.includes("bolt") || q.includes("100") || q.includes("engan")) {
+    return {
+      professor: "monge",
+      source: "local-physics",
+      answer:
+        "Nos 100 metros de Berlim (9,58 s), a velocidade média de Usain Bolt foi 100 / 9,58 ≈ 10,44 m/s (37,6 km/h). Mas nos primeiros 20 metros ele ainda está acelerando partindo do repouso (atrás de largadores mais rápidos!) e entre 60 m e 80 m atinge seu pico de ~12,27 m/s (44,2 km/h), passando todo mundo! A velocidade média 'achata' o filme da corrida inteira em um valor constante fictício — por isso precisamos da velocidade instantânea!",
+    };
+  }
+  if (q.includes("delta") || q.includes("Δt") || q.includes("encolh") || q.includes("limite") || q.includes("instant")) {
+    return {
+      professor: "monge",
+      source: "local-physics",
+      answer:
+        "Para descobrir a velocidade exatamente no instante t, calculamos v_med = [x(t+Δt) − x(t)] / Δt e vamos encolhendo Δt → 0! Não podemos substituir Δt = 0 antes porque daria 0/0. Primeiro fatoramos um Δt lá em cima para cortar com o Δt do denominador (como em x = t³ ⇒ v_med = 3t² + 3t·Δt + Δt²), e só DEPOIS fazemos Δt → 0: tudo que sobra com Δt some e resta v(t) = 3t²!",
+    };
+  }
+  if (q.includes("3t^4") || q.includes("3t⁴") || q.includes("tombo") || q.includes("n-1") || q.includes("potência") || q.includes("potencia") || q.includes("deriv")) {
+    if (q.includes("constante") || q.includes("zero")) {
+      return {
+        professor: "monge",
+        source: "local-physics",
+        answer:
+          "Uma função constante x(t) = c significa que o objeto ficou PARADO na mesma posição c o tempo todo! Logo Δx = c − c = 0 em qualquer intervalo e a velocidade v(t) = dc/dt = 0. Já para x(t) = t (isto é, 1·t¹), o expoente 1 tomba e sobra t⁰ = 1: derivada de t em relação a t é sempre 1!",
+      };
+    }
+    return {
+      professor: "monge",
+      source: "local-physics",
+      answer:
+        "A regra de ouro da lousa é x = c·tⁿ ⇒ v = c·n·t^(n−1): 'tomba o expoente n multiplicando na frente e subtrai 1 do expoente'! Por exemplo, para x = 3t⁴: o 4 tomba e multiplica o 3 (3·4 = 12) e o expoente cai de 4 para 3, dando v = 12t³! Se houver soma de termos (como t² + t³), derive cada pedaço separado: 2t + 3t²!",
+    };
+  }
+  if (q.includes("t^10") || q.includes("t¹⁰") || q.includes("aceler") || q.includes("cascata")) {
+    return {
+      professor: "monge",
+      source: "local-physics",
+      answer:
+        "A aceleração instantânea é a derivada da velocidade: a(t) = lim_{Δt→0} Δv/Δt = dv/dt! No exemplo da lousa, se x = t¹⁰, a primeira derivada dá a velocidade v = 10t⁹; derivando mais uma vez (o 9 tomba multiplicando o 10!), chegamos à aceleração a = 90t⁸!",
+    };
+  }
+  if (q.includes("top 10") || q.includes("40t") || q.includes("-5t") || q.includes("q11")) {
+    return {
+      professor: "monge",
+      source: "local-physics",
+      answer:
+        "No Top 10 da lousa (que é a Questão 11 da Lista P1!), r(t) = (40t, −5t² + 30t). Derivando cada componente: v(t) = (40, −10t + 30) e a(t) = (0, −10). Na altura máxima (t > 0), vy = 0 ⇒ −10t + 30 = 0 ⇒ t = 3 s e ymax = −5(9)+30(3) = 45 m; bate no solo quando y = 0 ⇒ t(−5t+30)=0 ⇒ t = 6 s! De t=0 a 1 s, v_méd = (40, 25); de t=0 a 2 s, v_méd = (40, 20); já a_méd = (0, −10) = a(t) porque a aceleração é constante!",
+    };
+  }
+  if (q.includes("a_méd") || q.includes("a_med") || q.includes("v_méd") || q.includes("v_med")) {
+    return {
+      professor: "monge",
+      source: "local-physics",
+      answer:
+        "No lançamento oblíquo 2D (como o Top 10), a componente vy(t) = −10t + 30 varia linearmente no tempo — então a velocidade média entre dois instantes NÃO é igual à velocidade instantânea em todo ponto (por ex., de 0 a 1 s dá (40, 25), que só iguala vy no instante médio t = 0,5 s). Já a aceleração a(t) = (0, −10) é CONSTANTE, por isso a aceleração média em qualquer intervalo sempre vale exatamente (0, −10)!",
+    };
+  }
+  if (q.includes("sombra") || q.includes("plano") || q.includes("vetor") || q.includes("2d")) {
+    return {
+      professor: "monge",
+      source: "local-physics",
+      answer:
+        "No movimento plano 2D, imagine duas fileiras de lanternas projetando sombras independentes nos eixos X e Y: o movimento 2D é simplesmente a combinação de dois movimentos 1D simultâneos! O vetor posição é r(t) = (x(t), y(t)), o deslocamento é Δr = r_f − r_i, e a velocidade instantânea v = (dx/dt, dy/dt) aponta sempre tangente à trajetória!",
+    };
+  }
+  if (q.includes("integral") || q.includes("trabalho") || q.includes("caminho")) {
+    return {
+      professor: "monge",
+      source: "local-physics",
+      answer:
+        "Para calcular o trabalho W = ∫ F · dr de (0,0) até (1,1) ao longo de uma curva y = g(x), faça dy = g'(x) dx e substitua na integral ∫ (Fx dx + Fy dy) de x = 0 até 1! Por exemplo, com F = (2y, −x) em y = x², temos dy = 2x dx e W = ∫₀¹ [2x² − x(2x)] dx = 0. Fique atento: só faz sentido se o caminho realmente passar por (0,0) e (1,1)!",
+    };
+  }
+  if (q.includes("p1") || q.includes("p2") || q.includes("newton") || q.includes("colis") || q.includes("momento")) {
+    return {
+      professor: "monge",
+      source: "local-physics",
+      answer:
+        "Na aba 'Listas P1 & P2 (33 Q)' você encontra todas as 18 questões da Lista P1 (cinemática vetorial 2D, corrente de 4 elos, pintor/roldana, rampa, vasilha semiesférica, pêndulo, canhão-de-mola e integrais de trabalho) e as 15 questões da Lista P2 (pêndulo balístico, colisões 1D/2D, centro de massa, estática da escada/barra e momento de inércia/Steiner) resolvidas passo a passo!",
+    };
+  }
+
+  return {
+    professor: "monge",
+    source: "local-physics",
+    answer:
+      "Estou no modo Física Teórica 1 (UERJ)! Posso te explicar desde a Aula 1 (movimento, posição, Usain Bolt nos 100m, Δt → 0), até o método bem mastigado de derivação (x = c·tⁿ ⇒ v = c·n·tⁿ⁻¹), aceleração a = dv/dt, sombras no movimento plano 2D, o exercício Top 10 da lousa e qualquer questão das Listas P1 e P2!",
   };
 }
 
@@ -498,12 +590,13 @@ export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as {
       question?: string;
-      subject?: "gd" | "calc1";
+      subject?: "gd" | "calc1" | "fis1";
       contextPoints?: ContextPoint[];
       customApiKey?: string;
     };
     const question = (body.question ?? "").trim();
-    const subject = body.subject === "calc1" ? "calc1" : "gd";
+    const subject =
+      body.subject === "fis1" ? "fis1" : body.subject === "calc1" ? "calc1" : "gd";
     if (!question) {
       return NextResponse.json({ error: "Pergunta vazia" }, { status: 400 });
     }
@@ -515,15 +608,26 @@ export async function POST(req: NextRequest) {
         .join(", ");
 
       const systemPrompt =
-        subject === "calc1"
-          ? `Você é o tutor interativo de Cálculo I e Pré-Cálculo da UERJ (baseado em Stewart Vol. 1, Guidorizzi Vol. 1 e ementa do Prof. Mateus Spezia: 1) Funções, Limites, Continuidade, TVI; 2) Derivadas, Cadeia, Aproximação Linear; 3) Aplicações, Máx/Mín, TVM, Concavidade, Otimização, L'Hôpital; 4) Integração Indefinida e Métodos).
+        subject === "fis1"
+          ? `Você é o professor interativo de Física Teórica e Experimental I da UERJ.
+Você domina:
+- Aulas 1 a 3: movimento, referencial, posição x(t), velocidade média, paradoxo real de Usain Bolt nos 100m (atrás nos primeiros 20m, pico ~44 km/h entre 60–80m, por que v_méd engana), limite Δt → 0, Binômio de Newton / Triângulo de Pascal, prova e uso da regra da potência x = c·tⁿ ⇒ v = c·n·tⁿ⁻¹, regra da soma, derivadas de constantes/lineares/raízes/negativos, aceleração instantânea a = dv/dt (cascata x→v→a, ex: t¹⁰ → 10t⁹ → 90t⁸), movimento plano 2D por projeção de sombras r(t)=(x(t),y(t)), e o exercício Top 10 r(t)=(40t, -5t²+30t).
+- Listas P1 (18 questões: cinemática 2D Q01/Q05/Q09/Q11/Q14/Q15, Leis de Newton, conservação de energia e trabalho ∫F·dr) e P2 (15 questões: colisões, pêndulo balístico, centro de massa, estática, torque e momento de inércia).
+Responda EXCLUSIVAMENTE em JSON válido:
+{
+  "answer": "Explicação calorosa, super didática e passo a passo em português do Brasil (2 a 5 frases).",
+  "professor": "monge"
+}
+Dúvida do aluno: ${question}`
+          : subject === "calc1"
+            ? `Você é o tutor interativo de Cálculo I e Pré-Cálculo da UERJ (baseado em Stewart Vol. 1, Guidorizzi Vol. 1 e ementa do Prof. Mateus Spezia: 1) Funções, Limites, Continuidade, TVI; 2) Derivadas, Cadeia, Aproximação Linear; 3) Aplicações, Máx/Mín, TVM, Concavidade, Otimização, L'Hôpital; 4) Integração Indefinida e Métodos).
 Responda EXCLUSIVAMENTE em JSON válido:
 {
   "answer": "Explicação calorosa, clara e didática em português do Brasil (2 a 4 frases), usando exemplos concretos e fáceis de visualizar.",
   "professor": "monge"
 }
 Dúvida do aluno: ${question}`
-          : `Você é o Prof. Monge, professor interativo de Geometria Descritiva da UERJ com controle ao vivo de um Laboratório 3D + Épura 2D.
+            : `Você é o Prof. Monge, professor interativo de Geometria Descritiva da UERJ com controle ao vivo de um Laboratório 3D + Épura 2D.
 Convenção brasileira (Z-Up): ponto espacial (A)(abscissa; afastamento; cota) = (x; y; z). Projeção horizontal A em π, vertical A' em π'. No rebatimento (90° horário), cota + sobe (A') e afastamento + DESCE (A). Em Computação 3D (Three.js/Unity Y-Up), o mesmo ponto vira Vector3(x, z, y).
 
 Responda EXCLUSIVAMENTE em JSON válido neste formato:
@@ -601,9 +705,11 @@ Dúvida do aluno: ${question}`;
     }
 
     return NextResponse.json(
-      subject === "calc1"
-        ? buildLocalCalcResponse(question)
-        : buildLocalDirectorResponse(question, body.contextPoints)
+      subject === "fis1"
+        ? buildLocalPhysicsResponse(question)
+        : subject === "calc1"
+          ? buildLocalCalcResponse(question)
+          : buildLocalDirectorResponse(question, body.contextPoints)
     );
   } catch {
     return NextResponse.json(buildLocalDirectorResponse("epura"));

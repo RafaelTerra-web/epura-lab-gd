@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { GDPoint } from "@/lib/gd-math";
 import { TutorApiResponse, TutorDirectorCommand } from "@/lib/director";
+import { SubjectKey } from "@/lib/storage";
 import { ProfessorAvatar } from "./ProfessorAvatar";
 import { TtsModelTier, VoiceState } from "@/lib/voice";
 import {
@@ -28,7 +29,7 @@ interface ChatEntry {
 interface LiveProfessorSidebarProps {
   open: boolean;
   onClose: () => void;
-  subject?: "gd" | "calc1";
+  subject?: SubjectKey;
   contextPoints: GDPoint[];
   onExecuteDirector: (cmd: TutorDirectorCommand) => void;
   voice: VoiceState;
@@ -59,6 +60,24 @@ const CALC_LIVE_CHIPS = [
   { label: "Nota MP e PF", q: "Como funciona a média MP e a prova final PF em Cálculo 1?" },
 ];
 
+const PHYSICS_LIVE_CHIPS = [
+  { label: "Por que Bolt engana na v_méd?", q: "Por que a velocidade média de Usain Bolt nos 100m não descreve bem o movimento?" },
+  { label: "Encolhendo Δt → 0", q: "Como funciona o método de encolher delta t até zero para achar a velocidade instantânea?" },
+  { label: "Derivar 3t⁴ passo a passo", q: "Como derivar x = 3t^4 usando a regra do tombo n·t^(n-1)?" },
+  { label: "Derivada de constante e t", q: "Por que a derivada de uma constante dá zero e a derivada de t dá 1?" },
+  { label: "Cascata x → v → a (t¹⁰)", q: "Como derivar duas vezes x = t^10 para achar velocidade e aceleração?" },
+  { label: "Top 10: r(t) = (40t, -5t²+30t)", q: "Explica o exercício Top 10 r(t) = (40t, -5t^2 + 30t), altura máxima e solo!" },
+  { label: "Por que a_méd = a(t)?", q: "No lançamento oblíquo, por que v_méd é diferente de v(t), mas a_méd é igual a a(t)?" },
+  { label: "Integral de linha (Lista P1)", q: "Como calcular trabalho por integral de linha F = (y, -x) nos caminhos da P1?" },
+];
+
+const INTRO_BY_SUBJECT: Record<SubjectKey, string> = {
+  gd: "Estou conectado ao seu Laboratório 3D e 2D de Geometria Descritiva! Me pergunte qualquer dúvida (ou fale no microfone 🎙️) — eu explico em voz alta e circulo na hora no desenho o que estou falando!",
+  calc1:
+    "Estou conectado ao seu Lab de Cálculo 1 e Pré-Cálculo! Pergunte sobre Domínio Natural, Raízes, Intervalos, a Lista 1 do Stewart (Q01–Q18), Limites, Derivadas, Integrais ou notas MP/PF.",
+  fis1: "Estou conectado ao seu Laboratório de Física Teórica 1! Pergunte sobre Usain Bolt (100m), Δt → 0, regra da derivação n·t^(n−1), aceleração, movimento plano 2D, Top 10 ou qualquer questão das Listas P1 e P2 da UERJ!",
+};
+
 export function LiveProfessorSidebar({
   open,
   onClose,
@@ -70,7 +89,13 @@ export function LiveProfessorSidebar({
   customApiKey,
   ttsModelTier,
 }: LiveProfessorSidebarProps) {
-  const chips = subject === "calc1" ? CALC_LIVE_CHIPS : GD_LIVE_CHIPS;
+  const chips =
+    subject === "fis1"
+      ? PHYSICS_LIVE_CHIPS
+      : subject === "calc1"
+        ? CALC_LIVE_CHIPS
+        : GD_LIVE_CHIPS;
+
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -78,38 +103,31 @@ export function LiveProfessorSidebar({
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
 
-  const isCalc = subject === "calc1";
-  const introText = isCalc
-    ? "Estou conectado ao seu Lab de Cálculo 1 e Pré-Cálculo! Pergunte sobre Domínio Natural, Raízes, Intervalos, Limites, Derivadas, Integrais ou as notas MP/PF da UERJ."
-    : "Estou conectado ao seu Laboratório 3D e 2D! Me pergunte qualquer dúvida (ou fale no microfone 🎙️) — eu explico em voz alta e circulo na hora no desenho o que estou falando!";
+  const [histories, setHistories] = useState<Record<SubjectKey, ChatEntry[]>>({
+    gd: [{ id: "intro-gd", role: "tutor", professor: "monge", text: INTRO_BY_SUBJECT.gd }],
+    calc1: [{ id: "intro-calc1", role: "tutor", professor: "monge", text: INTRO_BY_SUBJECT.calc1 }],
+    fis1: [{ id: "intro-fis1", role: "tutor", professor: "monge", text: INTRO_BY_SUBJECT.fis1 }],
+  });
 
-  const [messages, setMessages] = useState<ChatEntry[]>([
-    {
-      id: "intro-live",
-      role: "tutor",
-      professor: "monge",
-      text: introText,
-    },
-  ]);
-
-  useEffect(() => {
-    setMessages((prev) => {
-      if (prev.length === 1 && prev[0].id === "intro-live") {
-        return [{ ...prev[0], text: introText }];
-      }
-      return prev;
-    });
-  }, [introText]);
+  const messages = histories[subject] ?? histories.gd;
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, loading]);
+  }, [messages, loading, subject]);
+
+  const appendMessage = (targetSubject: SubjectKey, entry: ChatEntry) => {
+    setHistories((prev) => ({
+      ...prev,
+      [targetSubject]: [...prev[targetSubject], entry],
+    }));
+  };
 
   const sendQuestion = async (rawText: string) => {
     const q = rawText.trim();
     if (!q || loading) return;
+    const reqSubject = subject;
 
     const userEntry: ChatEntry = {
       id: `u-${Date.now()}`,
@@ -117,7 +135,7 @@ export function LiveProfessorSidebar({
       professor: "monge",
       text: q,
     };
-    setMessages((prev) => [...prev, userEntry]);
+    appendMessage(reqSubject, userEntry);
     setInput("");
     setLoading(true);
 
@@ -127,7 +145,7 @@ export function LiveProfessorSidebar({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           question: q,
-          subject,
+          subject: reqSubject,
           contextPoints: contextPoints.map((p) => ({
             label: p.label,
             x: p.x,
@@ -141,22 +159,19 @@ export function LiveProfessorSidebar({
       const msgId = `live-${Date.now()}`;
       const prof = "monge" as const;
 
-      const tutorEntry: ChatEntry = {
+      appendMessage(reqSubject, {
         id: msgId,
         role: "tutor",
         professor: prof,
         text: data.answer,
         director: data.director,
         source: data.source,
-      };
-      setMessages((prev) => [...prev, tutorEntry]);
+      });
 
-      // Execute live visual highlighting/circling/folding on the Lab!
-      if (data.director) {
+      if (data.director && reqSubject === "gd") {
         onExecuteDirector(data.director);
       }
 
-      // Speak automatically if Auto-Voz is ON!
       if (autoSpeak && data.answer) {
         void voice.speak(
           msgId,
@@ -168,15 +183,12 @@ export function LiveProfessorSidebar({
         );
       }
     } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `err-${Date.now()}`,
-          role: "tutor",
-          professor: "monge",
-          text: "Tive uma pequena oscilação de rede — tente novamente que já circulo no laboratório para você!",
-        },
-      ]);
+      appendMessage(reqSubject, {
+        id: `err-${Date.now()}`,
+        role: "tutor",
+        professor: "monge",
+        text: "Tive uma pequena oscilação de rede — tente novamente que já te respondo!",
+      });
     } finally {
       setLoading(false);
     }
@@ -216,9 +228,11 @@ export function LiveProfessorSidebar({
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) {
       setInput(
-        isCalc
-          ? "Qual o domínio natural de f(x) = √(x+1)?"
-          : "Circula o afastamento e explica!"
+        subject === "fis1"
+          ? "Por que a velocidade média do Usain Bolt não basta?"
+          : subject === "calc1"
+            ? "Qual o domínio natural de √(x+1)?"
+            : "Circula o afastamento e explica!"
       );
       return;
     }
@@ -246,13 +260,44 @@ export function LiveProfessorSidebar({
       ? messages[messages.length - 1].professor
       : "monge";
 
+  const borderTheme =
+    subject === "fis1"
+      ? "border-orange-500/40 dark:border-orange-500/50"
+      : subject === "calc1"
+        ? "border-lt/40 dark:border-teal-500/50"
+        : "border-ph/35 dark:border-sky-600/50";
+
+  const headerTheme =
+    subject === "fis1"
+      ? "from-orange-100/80 via-paper-50 to-paper-50 dark:from-orange-950/50 dark:via-blueprint-900 dark:to-blueprint-900"
+      : subject === "calc1"
+        ? "from-teal-100/70 via-paper-50 to-paper-50 dark:from-teal-950/50 dark:via-blueprint-900 dark:to-blueprint-900"
+        : "from-ph-light/70 via-paper-50 to-paper-50 dark:from-sky-950/60 dark:via-blueprint-900 dark:to-blueprint-900";
+
+  const subSubtitle =
+    voice.engine === "gemini-3.8"
+      ? voice.modelUsed
+      : subject === "fis1"
+        ? "Física Teórica 1 · Cinemática, Derivação & P1/P2"
+        : subject === "calc1"
+          ? "Pré-Cálculo & Cálculo I (UERJ)"
+          : "Fala + Circula no Lab 3D/2D";
+
+  const placeholderText = listening
+    ? "Ouvindo sua dúvida..."
+    : subject === "fis1"
+      ? "Ex: Como derivar x = 3t^4 ou o Top 10?"
+      : subject === "calc1"
+        ? "Ex: Qual o domínio natural de √(x+1)?"
+        : "Ex: Circula o afastamento de (P)(+2;-3;+4)";
+
   return (
     <aside
       aria-label="Chat lateral ao vivo com o professor"
-      className="fixed lg:sticky bottom-[64px] lg:bottom-auto lg:top-[76px] inset-x-2 lg:inset-x-auto z-30 lg:z-20 lg:w-[348px] xl:w-[368px] shrink-0 h-[44vh] min-h-[290px] max-h-[420px] lg:h-[calc(100vh-96px)] lg:max-h-none rounded-2xl border-2 border-ph/35 dark:border-sky-600/50 bg-paper-50/98 dark:bg-blueprint-900/98 backdrop-blur-md shadow-2xl lg:shadow-draft flex flex-col overflow-hidden animate-fade-up"
+      className={`fixed lg:sticky bottom-[64px] lg:bottom-auto lg:top-[76px] inset-x-2 lg:inset-x-auto z-30 lg:z-20 lg:w-[348px] xl:w-[368px] shrink-0 h-[44vh] min-h-[290px] max-h-[420px] lg:h-[calc(100vh-96px)] lg:max-h-none rounded-2xl border-2 ${borderTheme} bg-paper-50/98 dark:bg-blueprint-900/98 backdrop-blur-md shadow-2xl lg:shadow-draft flex flex-col overflow-hidden animate-fade-up`}
     >
       {/* Top Studio Header */}
-      <div className="px-3.5 py-2.5 border-b border-paper-200 dark:border-blueprint-800 bg-gradient-to-r from-ph-light/70 via-paper-50 to-paper-50 dark:from-sky-950/60 dark:via-blueprint-900 dark:to-blueprint-900 flex items-center justify-between gap-2">
+      <div className={`px-3.5 py-2.5 border-b border-paper-200 dark:border-blueprint-800 bg-gradient-to-r ${headerTheme} flex items-center justify-between gap-2`}>
         <div className="flex items-center gap-2.5 min-w-0">
           <ProfessorAvatar
             professor={currentProf}
@@ -268,11 +313,7 @@ export function LiveProfessorSidebar({
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
             </div>
             <div className="text-[10px] font-mono text-ink-500 dark:text-slate-400 truncate">
-              {voice.engine === "gemini-3.8"
-                ? voice.modelUsed
-                : isCalc
-                  ? "Pré-Cálculo & Cálculo I (UERJ)"
-                  : "Fala + Circula no Lab 3D/2D"}
+              {subSubtitle}
             </div>
           </div>
         </div>
@@ -403,7 +444,7 @@ export function LiveProfessorSidebar({
         {loading && (
           <div className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-bisector dark:text-amber-300 text-xs font-semibold animate-pulse">
             <Crosshair className="w-3.5 h-3.5 animate-spin" />
-            Professor preparando o destaque no Lab...
+            Professor preparando a resposta...
           </div>
         )}
       </div>
@@ -438,13 +479,7 @@ export function LiveProfessorSidebar({
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={
-            listening
-              ? "Ouvindo sua dúvida..."
-              : isCalc
-                ? "Ex: Qual o domínio natural de √(x+1)?"
-                : "Ex: Circula o afastamento de (P)(+2;-3;+4)"
-          }
+          placeholder={placeholderText}
           className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-paper-100 dark:bg-blueprint-950 border border-paper-300 dark:border-blueprint-700 text-xs outline-none focus:border-ph"
         />
 

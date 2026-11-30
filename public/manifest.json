@@ -1,7 +1,7 @@
 {
-  "name": "ExatasLab · Geometria Descritiva & Cálculo I (UERJ)",
+  "name": "ExatasLab · Geometria Descritiva, Cálculo I & Física Teórica I (UERJ)",
   "short_name": "ExatasLab",
-  "description": "Plataforma interativa para Geometria Descritiva (3D + Épura) e Cálculo I (Pré-Cálculo, Funções, Limites, Derivadas e Integrais) na UERJ.",
+  "description": "Plataforma interativa de Engenharia (UERJ): Geometria Descritiva (3D + Épura), Cálculo I e Física Teórica I.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FAF8F3",

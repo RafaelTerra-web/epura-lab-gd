@@ -14,6 +14,7 @@ import {
   NotationMode,
   SCENE_PRESETS,
 } from "@/lib/gd-math";
+import { ALL_GD_LIST_POINTS, GD_EPURA_BLOCKS } from "@/lib/gd-epura-list";
 import { Epura2D } from "./Epura2D";
 import { Scene3D } from "./Scene3D";
 import { ProfessorAvatar } from "./ProfessorAvatar";
@@ -44,10 +45,11 @@ interface PracticeArenaProps {
   uerjChecklist: Record<string, boolean>;
   onToggleUerjItem: (key: string) => void;
   onRecordAnswer: (
-    topicKey: GeneratedExercise["topicKey"],
+    topicKey: GeneratedExercise["topicKey"] | "gd_lista_epura",
     correct: boolean,
     xpEarned: number
   ) => void;
+  initialTab?: PracticeTab;
   onOpenInLab: (payload: {
     points: GDPoint[];
     segments: GDSegment[];
@@ -60,8 +62,9 @@ interface PracticeArenaProps {
   ttsModelTier: TtsModelTier;
 }
 
-type PracticeTab =
+export type PracticeTab =
   | "uerj_sheet"
+  | "epura_list"
   | "draw_epura"
   | "read_epura"
   | "identify_diedro"
@@ -142,13 +145,24 @@ export function PracticeArena({
   uerjChecklist,
   onToggleUerjItem,
   onRecordAnswer,
+  initialTab = "uerj_sheet",
   onOpenInLab,
   voice,
   voiceRate,
   customApiKey,
   ttsModelTier,
 }: PracticeArenaProps) {
-  const [tab, setTab] = useState<PracticeTab>("uerj_sheet");
+  const [tab, setTab] = useState<PracticeTab>(initialTab);
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  const [listPtIdx, setListPtIdx] = useState(0);
+  const [listPv, setListPv] = useState<{ x: number; z: number } | null>(null);
+  const [listPh, setListPh] = useState<{ x: number; y: number } | null>(null);
+  const [listTarget, setListTarget] = useState<"pv" | "ph">("pv");
+  const [listResult, setListResult] = useState<{ correct: boolean; message: string } | null>(null);
+
   const [difficulty, setDifficulty] = useState<1 | 2>(1);
   const [activeUerj, setActiveUerj] = useState<"ex1" | "ex2">("ex1");
   const [uerjFold, setUerjFold] = useState<number>(0);
@@ -192,7 +206,7 @@ export function PracticeArena({
 
   const handleTabSwitch = (nextTab: PracticeTab) => {
     setTab(nextTab);
-    if (nextTab !== "uerj_sheet") {
+    if (nextTab !== "uerj_sheet" && nextTab !== "epura_list") {
       loadNewExercise(nextTab, difficulty);
     }
   };
@@ -331,6 +345,7 @@ export function PracticeArena({
           {(
             [
               { id: "uerj_sheet", label: "Folha UERJ (Aula 1)" },
+              { id: "epura_list", label: "Lista de Épura (12 Pts)" },
               { id: "draw_epura", label: "Desenhe a Épura" },
               { id: "read_epura", label: "Leia a Épura" },
               { id: "identify_diedro", label: "Qual Diedro?" },
@@ -574,8 +589,187 @@ export function PracticeArena({
         </div>
       )}
 
+      {/* ---- TAB 1B: LISTA DE ÉPURA (PROF. ANDRÉ CASTRO · 12 PONTOS) ---- */}
+      {tab === "epura_list" && (() => {
+        const activeListPt = ALL_GD_LIST_POINTS[listPtIdx] ?? ALL_GD_LIST_POINTS[0];
+        const activeListBlock =
+          GD_EPURA_BLOCKS.find((b) => b.id === activeListPt.blockId) ?? GD_EPURA_BLOCKS[0];
+        const selectListPoint = (idx: number) => {
+          sfx.click();
+          setListPtIdx(idx);
+          setListPv(null);
+          setListPh(null);
+          setListTarget("pv");
+          setListResult(null);
+        };
+        const checkListPoint = () => {
+          if (!listPv || !listPh || listResult) return;
+          const pvOk = listPv.x === activeListPt.x && listPv.z === activeListPt.z;
+          const phOk = listPh.x === activeListPt.x && listPh.y === activeListPt.y;
+          const correct = pvOk && phOk;
+          if (correct) sfx.success();
+          else sfx.tick();
+          const msg = correct
+            ? `Perfeito! (${activeListPt.label}) marcado com 100% de precisão (${activeListPt.regionAnswer}).`
+            : `Quase! Confira: ${activeListPt.pvRule} e ${activeListPt.phRule}.`;
+          setListResult({ correct, message: msg });
+          onRecordAnswer("gd_lista_epura", correct, correct ? 30 : 8);
+        };
+
+        const ptObj: GDPoint = {
+          id: activeListPt.id,
+          label: activeListPt.label,
+          x: activeListPt.x,
+          y: activeListPt.y,
+          z: activeListPt.z,
+          color: "#1E56A0",
+        };
+
+        return (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-1.5">
+              {ALL_GD_LIST_POINTS.map((p, idx) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => selectListPoint(idx)}
+                  className={`px-3 py-1.5 rounded-xl border font-mono text-xs font-extrabold transition ${
+                    idx === listPtIdx
+                      ? "bg-ph text-white border-ph shadow-sm"
+                      : "bg-paper-50 dark:bg-blueprint-900 border-paper-300 dark:border-blueprint-700 text-ink-700 dark:text-slate-300"
+                  }`}
+                >
+                  ({p.label})
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-4 items-start">
+              <div className="rounded-3xl border border-paper-300 dark:border-blueprint-700 bg-paper-50 dark:bg-blueprint-900 p-5 shadow-draft space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full bg-ph/15 text-ph dark:text-sky-300 font-mono text-[11px] font-extrabold">
+                    {activeListBlock.number} · LISTA DE ÉPURA (PROF. ANDRÉ CASTRO)
+                  </span>
+                  <span className="font-mono text-xs text-ink-500">
+                    Ponto {listPtIdx + 1}/{ALL_GD_LIST_POINTS.length}
+                  </span>
+                </div>
+                <h3 className="text-base sm:text-lg font-bold text-ink-900 dark:text-white">
+                  Desenhe na épura o ponto{" "}
+                  <span className="font-mono text-ph dark:text-sky-300">
+                    {formatPointCoords(activeListPt.label, activeListPt.x, activeListPt.y, activeListPt.z)}
+                  </span>
+                </h3>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setListTarget("pv")}
+                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold border-2 transition ${
+                      listTarget === "pv"
+                        ? "border-pv bg-pv-light text-pv dark:bg-red-950/40 dark:text-red-300"
+                        : "border-paper-300 dark:border-blueprint-700 text-ink-600 dark:text-slate-300"
+                    }`}
+                  >
+                    1. Marcar {activeListPt.label}&apos; (Cota){" "}
+                    {listPv ? `✓ (${formatSigned(listPv.x)}; ${formatSigned(listPv.z)})` : ""}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setListTarget("ph")}
+                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold border-2 transition ${
+                      listTarget === "ph"
+                        ? "border-ph bg-ph-light text-ph dark:bg-sky-950/40 dark:text-sky-300"
+                        : "border-paper-300 dark:border-blueprint-700 text-ink-600 dark:text-slate-300"
+                    }`}
+                  >
+                    2. Marcar {activeListPt.label} (Afast.){" "}
+                    {listPh ? `✓ (${formatSigned(listPh.x)}; ${formatSigned(listPh.y)})` : ""}
+                  </button>
+                </div>
+
+                <Epura2D
+                  points={[]}
+                  notation={notation}
+                  showXYZ
+                  dark={dark}
+                  placementMode={{
+                    label: activeListPt.label,
+                    activeTarget: listTarget,
+                    placedPv: listPv,
+                    placedPh: listPh,
+                    revealPoint: listResult ? activeListPt : null,
+                    onPlace: (target, coord) => {
+                      if (listResult) return;
+                      if (target === "pv") {
+                        setListPv({ x: coord.x, z: coord.val });
+                        setListTarget("ph");
+                      } else {
+                        setListPh({ x: coord.x, y: coord.val });
+                      }
+                    },
+                  }}
+                />
+
+                {!listResult ? (
+                  <button
+                    type="button"
+                    disabled={!listPv || !listPh}
+                    onClick={checkListPoint}
+                    className="w-full py-3 rounded-xl bg-ink-900 dark:bg-sky-500 text-paper-50 dark:text-blueprint-950 font-bold text-sm disabled:opacity-40"
+                  >
+                    Conferir Ponto ({activeListPt.label})
+                  </button>
+                ) : (
+                  <div className="p-4 rounded-2xl border border-paper-300 dark:border-blueprint-700 bg-paper-100 dark:bg-blueprint-950 space-y-2">
+                    <div className={`text-xs font-extrabold ${listResult.correct ? "text-emerald-600 dark:text-emerald-400" : "text-pv"}`}>
+                      {listResult.message}
+                    </div>
+                    <p className="text-xs text-ink-600 dark:text-slate-300">
+                      <strong>Classificação oficial:</strong> {activeListPt.regionAnswer} · {activeListPt.paperTip}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => selectListPoint((listPtIdx + 1) % ALL_GD_LIST_POINTS.length)}
+                      className="px-4 py-2 rounded-xl bg-ph text-white text-xs font-bold"
+                    >
+                      Próximo Ponto →
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-3">
+                {listResult ? (
+                  <Scene3D
+                    points={[ptObj]}
+                    segments={[]}
+                    foldAngle={0}
+                    notation={notation}
+                    showXYZ
+                    showBisectors={Boolean(activeListBlock.showBisectors)}
+                    dark={dark}
+                    className="h-[340px]"
+                  />
+                ) : (
+                  <div className="rounded-3xl border border-dashed border-paper-300 dark:border-blueprint-700 bg-paper-100/70 dark:bg-blueprint-900/50 p-6 text-center space-y-3">
+                    <ProfessorAvatar professor="monge" size="lg" className="mx-auto" />
+                    <div className="text-sm font-extrabold text-ink-900 dark:text-white">
+                      Desenhe ({activeListPt.label}) na grade ao lado!
+                    </div>
+                    <p className="text-xs text-ink-500 dark:text-slate-400">
+                      Depois de conferir, o espaço 3D é liberado aqui para você confirmar visualmente em qual diedro ou semiplano o ponto mora!
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* ---- TABS 2–6: ACTIVE DRILL ARENA ---- */}
-      {tab !== "uerj_sheet" && (
+      {tab !== "uerj_sheet" && tab !== "epura_list" && (
         <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-4 items-start">
           {/* Left: Prompt + Interactive Canvas or Choices */}
           <div className="rounded-3xl border border-paper-300 dark:border-blueprint-700 bg-paper-50 dark:bg-blueprint-900 p-5 shadow-draft space-y-4">

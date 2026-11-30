@@ -31,7 +31,9 @@ interface CalcLessonsViewProps {
   initialTab?: CalcLessonsTab;
   onToggleComplete: (id: string) => void;
   onEpisodeWatched: (episodeId: string) => void;
+  onToggleEpisodeWatched?: (episodeId: string) => void;
   onOpenInCalcLab: (state: CalcLabState) => void;
+  onJumpToPhysicsEpisode?: (episodeId: string) => void;
   voice: VoiceState;
   voiceRate: number;
   customApiKey?: string;
@@ -44,7 +46,9 @@ export function CalcLessonsView({
   initialTab = "videos",
   onToggleComplete,
   onEpisodeWatched,
+  onToggleEpisodeWatched,
   onOpenInCalcLab,
+  onJumpToPhysicsEpisode,
   voice,
   voiceRate,
   customApiKey,
@@ -138,7 +142,9 @@ export function CalcLessonsView({
         <CalcListVideoPlayer
           watchedEpisodes={watchedEpisodes}
           onEpisodeWatched={onEpisodeWatched}
+          onToggleWatched={onToggleEpisodeWatched}
           onOpenInCalcLab={onOpenInCalcLab}
+          onJumpToPhysicsEpisode={onJumpToPhysicsEpisode}
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[310px_1fr] gap-5 items-start">

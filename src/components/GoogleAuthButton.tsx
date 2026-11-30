@@ -113,11 +113,16 @@ export function GoogleAuthButton({
             setSetupOpen((v) => !v);
           }
         }}
-        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-paper-300 dark:border-blueprint-700 bg-white dark:bg-blueprint-900 hover:bg-paper-100 dark:hover:bg-blueprint-800 text-xs font-bold text-ink-900 dark:text-white shadow-xs transition whitespace-nowrap shrink-0"
+        className={`inline-flex items-center gap-2 ${
+          compact ? "px-2 sm:px-2.5 2xl:px-3" : "px-3"
+        } py-1.5 rounded-xl border border-paper-300 dark:border-blueprint-700 bg-white dark:bg-blueprint-900 hover:bg-paper-100 dark:hover:bg-blueprint-800 text-xs font-bold text-ink-900 dark:text-white shadow-xs transition whitespace-nowrap shrink-0`}
       >
         <GoogleMark />
         {compact ? (
-          <span className="hidden sm:inline">Entrar com Google</span>
+          <>
+            <span className="hidden sm:inline 2xl:hidden">Entrar</span>
+            <span className="hidden 2xl:inline">Entrar com Google</span>
+          </>
         ) : (
           <>
             <span className="sm:hidden">Entrar</span>

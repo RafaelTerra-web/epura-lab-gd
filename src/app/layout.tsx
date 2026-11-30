@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ExatasLab · Geometria Descritiva & Cálculo I (UERJ)",
+  title: "ExatasLab · Geometria Descritiva, Cálculo I & Física Teórica I (UERJ)",
   description:
-    "Plataforma interativa de Exatas para a UERJ: Geometria Descritiva em 3D + Épura 2D e Cálculo I (Pré-Cálculo, Funções, Limites, Derivadas e Integrais).",
+    "Plataforma interativa de Exatas para Engenharia na UERJ: Geometria Descritiva (3D + Épura + Lista de Pontos), Cálculo I (Stewart §§1.1–1.2, Limites, Derivadas, Integrais) e Física Teórica I (Cinemática, Derivação, Vetores 2D e Listas P1/P2).",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

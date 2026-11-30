@@ -1,0 +1,104 @@
+{
+  "gd-list-b1": {
+    "audioSrc": "/audio/gd-list/gd-list-b1.mp3",
+    "duration": 170.86,
+    "scenes": [
+      {
+        "id": "b1-pt-a",
+        "label": "(A)(−4; +2; +5) · 1º Diedro",
+        "subtitle": "Em x = −4 cm (esquerda de O): cota +5 cm SOBE para A'; afastamento +2 cm DESCE para A!",
+        "startSec": 0,
+        "endSec": 44.04
+      },
+      {
+        "id": "b1-pt-b",
+        "label": "(B)(−2; −3; +2) · 2º Diedro",
+        "subtitle": "Em x = −2 cm: B' sobe +2 cm e B também SOBE 3 cm (afastamento negativo rebate para cima!).",
+        "startSec": 44.04,
+        "endSec": 94.459
+      },
+      {
+        "id": "b1-pt-c",
+        "label": "(C)(0; −4; −1) · 3º Diedro na Origem O",
+        "subtitle": "Abscissa ZERO = linha de chamada sobre a própria origem O! C sobe 4 cm e C' desce 1 cm.",
+        "startSec": 94.459,
+        "endSec": 124.229
+      },
+      {
+        "id": "b1-pt-d",
+        "label": "(D)(+2; +5; −3) · 4º Diedro",
+        "subtitle": "Em x = +2 cm à direita de O: D' desce 3 cm (cota −3) e D desce 5 cm (afastamento +5).",
+        "startSec": 124.229,
+        "endSec": 170.859
+      }
+    ]
+  },
+  "gd-list-b2": {
+    "audioSrc": "/audio/gd-list/gd-list-b2.mp3",
+    "duration": 164.6,
+    "scenes": [
+      {
+        "id": "b2-pt-e",
+        "label": "(E)(+4; +3; +3) · 1º Diedro & β₁₃!",
+        "subtitle": "Em x = +4 cm: E' sobe 3 cm e E desce 3 cm — simétricos em relação à LT (1º Bissetor)!",
+        "startSec": 0,
+        "endSec": 57.08
+      },
+      {
+        "id": "b2-pt-f",
+        "label": "(F)(−1; −2; −5) · 3º Diedro",
+        "subtitle": "Em x = −1 cm: F sobe 2 cm acima da LT (afast. −2) e F' desce 5 cm abaixo (cota −5).",
+        "startSec": 57.08,
+        "endSec": 100.639
+      },
+      {
+        "id": "b2-pt-g",
+        "label": "(G)(+3; −1; +4) · 2º Diedro",
+        "subtitle": "Em x = +3 cm: G' sobe 4 cm e G sobe 1 cm — ambas acima da LT!",
+        "startSec": 100.639,
+        "endSec": 124.469
+      },
+      {
+        "id": "b2-pt-h",
+        "label": "(H)(+5; +1; −2) · 4º Diedro",
+        "subtitle": "Em x = +5 cm: H desce 1 cm e H' desce 2 cm — ambas abaixo da LT!",
+        "startSec": 124.469,
+        "endSec": 164.599
+      }
+    ]
+  },
+  "gd-list-b3": {
+    "audioSrc": "/audio/gd-list/gd-list-b3.mp3",
+    "duration": 144.74,
+    "scenes": [
+      {
+        "id": "b3-pt-i",
+        "label": "(I)(−3; +4; 0) · Sobre πA (Cota = 0)",
+        "subtitle": "Cota zero significa que I está no chão frontal πA: I' cai direto na LT e I desce 4 cm!",
+        "startSec": 0,
+        "endSec": 35.77
+      },
+      {
+        "id": "b3-pt-j",
+        "label": "(J)(+1; 0; +3) · Sobre π'S (Afastamento = 0)",
+        "subtitle": "Afastamento zero significa que J encosta na parede π'S: J fica na LT e J' sobe 3 cm!",
+        "startSec": 35.77,
+        "endSec": 78.409
+      },
+      {
+        "id": "b3-pt-k",
+        "label": "(K)(+3; −2; 0) · Sobre πP (Cota = 0)",
+        "subtitle": "Cota zero e afastamento negativo (−2): repousa no piso traseiro πP! K' na LT e K sobe 2 cm.",
+        "startSec": 78.409,
+        "endSec": 121.549
+      },
+      {
+        "id": "b3-pt-l",
+        "label": "(L)(−2; 0; 0) · Sobre a Linha de Terra (L ≡ L')",
+        "subtitle": "Afastamento = 0 e Cota = 0: o ponto L mora na própria LT! Suas duas projeções coincidem na LT!",
+        "startSec": 121.549,
+        "endSec": 144.739
+      }
+    ]
+  }
+}

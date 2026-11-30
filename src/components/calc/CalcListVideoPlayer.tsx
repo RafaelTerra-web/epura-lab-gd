@@ -2,7 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  CALC_LIST_BLOCKS,
   CALC_LIST_EPISODES,
+  CalcListBlockId,
   CalcListSceneCue,
   CalcListTimingsMap,
   resolveCalcListLabMoment,
@@ -14,9 +16,15 @@ import { playVideoSound, type VideoSound } from "@/lib/video-effects";
 import { sfx } from "@/lib/sfx";
 import styles from "@/components/MotionVideoPlayer.module.css";
 import {
+  Atom,
+  BookOpenCheck,
   Captions,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ClipboardCheck,
+  Filter,
+  Lightbulb,
   Maximize2,
   Minimize2,
   Pause,
@@ -31,8 +39,11 @@ import {
 
 interface CalcListVideoPlayerProps {
   watchedEpisodes?: string[];
+  initialEpisodeId?: string | null;
   onEpisodeWatched?: (episodeId: string) => void;
+  onToggleWatched?: (episodeId: string) => void;
   onOpenInCalcLab: (state: CalcLabState) => void;
+  onJumpToPhysicsEpisode?: (episodeId: string) => void;
 }
 
 function formatTime(sec: number): string {
@@ -48,10 +59,20 @@ function clamp01(t: number): number {
 
 export function CalcListVideoPlayer({
   watchedEpisodes = [],
+  initialEpisodeId,
   onEpisodeWatched,
+  onToggleWatched,
   onOpenInCalcLab,
+  onJumpToPhysicsEpisode,
 }: CalcListVideoPlayerProps) {
-  const [epIndex, setEpIndex] = useState(0);
+  const [epIndex, setEpIndex] = useState(() => {
+    if (!initialEpisodeId) return 0;
+    const found = CALC_LIST_EPISODES.findIndex((e) => e.id === initialEpisodeId);
+    return found >= 0 ? found : 0;
+  });
+  const [blockFilter, setBlockFilter] = useState<"all" | CalcListBlockId>("all");
+  const [onlyPending, setOnlyPending] = useState(false);
+  const [showStatement, setShowStatement] = useState(true);
   const [timings, setTimings] = useState<CalcListTimingsMap>({});
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -90,6 +111,33 @@ export function CalcListVideoPlayer({
       .then((d: CalcListTimingsMap) => setTimings(d || {}))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!initialEpisodeId) return;
+    const found = CALC_LIST_EPISODES.findIndex((e) => e.id === initialEpisodeId);
+    if (found >= 0) {
+      const audio = audioRef.current;
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+      setEpIndex(found);
+      setBlockFilter("all");
+      setOnlyPending(false);
+      setCurrentTime(0);
+      setIsPlaying(false);
+      setMouth("closed");
+      setEnergy(0);
+    }
+  }, [initialEpisodeId]);
+
+  const filteredEpisodes = useMemo(() => {
+    return CALC_LIST_EPISODES.filter((ep) => {
+      if (blockFilter !== "all" && ep.blockId !== blockFilter) return false;
+      if (onlyPending && watchedEpisodes.includes(ep.id)) return false;
+      return true;
+    });
+  }, [blockFilter, onlyPending, watchedEpisodes]);
 
   const baseEp = CALC_LIST_EPISODES[epIndex] ?? CALC_LIST_EPISODES[0];
   const epTiming = timings[baseEp.id];
@@ -364,12 +412,119 @@ export function CalcListVideoPlayer({
   const listWatchedCount = CALC_LIST_EPISODES.filter((e) =>
     watchedEpisodes.includes(e.id)
   ).length;
+  const progressPct = Math.round((listWatchedCount / CALC_LIST_EPISODES.length) * 100);
+  const activeBlock = CALC_LIST_BLOCKS.find((b) => b.id === baseEp.blockId);
+  const isCurrentWatched = watchedEpisodes.includes(baseEp.id);
 
   return (
-    <section
-      data-calc-list-video-section
-      className="grid grid-cols-1 xl:grid-cols-[1fr_322px] gap-4 items-start"
-    >
+    <div className="space-y-4">
+      {/* LISTA 1 COMMAND HEADER + BLOCK FILTERS */}
+      <div className="relative overflow-hidden rounded-3xl border border-paper-300 dark:border-blueprint-700 bg-paper-50 dark:bg-blueprint-900 p-4 sm:p-5 shadow-draft space-y-3.5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/illustrations/calc/calc-studio-hero.webp"
+          alt=""
+          draggable={false}
+          className="hidden sm:block absolute right-0 top-0 h-full w-2/5 object-cover opacity-15 dark:opacity-25 pointer-events-none [mask-image:linear-gradient(to_left,black,transparent)]"
+        />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-lt/15 text-lt dark:text-teal-300 font-mono text-[10.5px] font-extrabold">
+              <BookOpenCheck className="w-3.5 h-3.5" /> LISTA 1 OFICIAL (CDI I · STEWART 8ª ED. §§ 1.1–1.2)
+            </div>
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-ink-900 dark:text-white mt-1">
+              Pacote de Aulas: Resolução Completa Q01–Q18
+            </h2>
+            <p className="text-xs text-ink-600 dark:text-slate-300 mt-0.5">
+              Todas as 18 questões resolvidas passo a passo em vídeo, organizadas em 4 blocos temáticos com o enunciado oficial do PDF, dica de prova e sincronia com o Lab de Funções.
+            </p>
+          </div>
+
+          <div className="min-w-[205px] px-3.5 py-2.5 rounded-2xl bg-paper-100 dark:bg-blueprint-950 border border-paper-300 dark:border-blueprint-800 space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-mono font-extrabold">
+              <span className="text-lt dark:text-teal-300">
+                {listWatchedCount}/{CALC_LIST_EPISODES.length} dominadas
+              </span>
+              <span className="text-ink-500 dark:text-slate-400">{progressPct}%</span>
+            </div>
+            <div className="h-2 rounded-full bg-paper-200 dark:bg-blueprint-800 overflow-hidden">
+              <div
+                className="h-full bg-lt dark:bg-teal-400 transition-all duration-500 rounded-full"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* 5 Block Filter Chips + Pending Toggle */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              data-calc-block-filter="all"
+              onClick={() => {
+                sfx.click();
+                setBlockFilter("all");
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                blockFilter === "all"
+                  ? "bg-ink-900 text-paper-50 dark:bg-sky-500 dark:text-blueprint-950 shadow-xs"
+                  : "bg-paper-100 dark:bg-blueprint-950 border border-paper-300 dark:border-blueprint-800 text-ink-700 dark:text-slate-200 hover:border-lt"
+              }`}
+            >
+              Todas ({CALC_LIST_EPISODES.length})
+            </button>
+            {CALC_LIST_BLOCKS.map((blk) => {
+              const count = CALC_LIST_EPISODES.filter((e) => e.blockId === blk.id).length;
+              const active = blockFilter === blk.id;
+              return (
+                <button
+                  key={blk.id}
+                  type="button"
+                  data-calc-block-filter={blk.id}
+                  onClick={() => {
+                    sfx.click();
+                    setBlockFilter(blk.id);
+                    const firstInBlk = CALC_LIST_EPISODES.findIndex((e) => e.blockId === blk.id);
+                    if (firstInBlk >= 0 && baseEp.blockId !== blk.id) {
+                      selectEpisode(firstInBlk);
+                    }
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                    active
+                      ? "bg-lt text-white dark:bg-teal-400 dark:text-blueprint-950 shadow-xs"
+                      : "bg-paper-100 dark:bg-blueprint-950 border border-paper-300 dark:border-blueprint-800 text-ink-700 dark:text-slate-200 hover:border-lt"
+                  }`}
+                >
+                  {blk.shortLabel} ({count})
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            data-calc-pending-toggle
+            onClick={() => {
+              sfx.click();
+              setOnlyPending((v) => !v);
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+              onlyPending
+                ? "bg-amber-100 dark:bg-amber-950/60 border-amber-400 text-amber-800 dark:text-amber-300"
+                : "bg-paper-100 dark:bg-blueprint-950 border-paper-300 dark:border-blueprint-800 text-ink-600 dark:text-slate-300"
+            }`}
+          >
+            <Filter className="w-3.5 h-3.5" />
+            {onlyPending ? "Mostrando só pendentes" : "Só pendentes"}
+          </button>
+        </div>
+      </div>
+
+      <section
+        data-calc-list-video-section
+        className="grid grid-cols-1 xl:grid-cols-[1fr_330px] gap-4 items-start"
+      >
       {/* LEFT: 16:9 VIDEO STAGE + GABARITO & LAB SYNC */}
       <div className="space-y-3">
         <div
@@ -672,12 +827,12 @@ export function CalcListVideoPlayer({
           </div>
         </div>
 
-        {/* Question Summary + Gabarito + 1-Click Lab Sync */}
+        {/* Question Summary + Official Statement + Dica de Prova + Gabarito + 1-Click Lab Sync */}
         <div className="rounded-2xl border border-paper-300 dark:border-blueprint-700 bg-paper-50 dark:bg-blueprint-900 p-4 space-y-3 shadow-draft">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="text-[11px] font-mono font-extrabold text-ph dark:text-sky-400">
-                STEWART §§ 1.1–1.2 · {baseEp.number} · {baseEp.tag} · Resolução Completa Gemini TTS
+                STEWART §§ 1.1–1.2 · {baseEp.number} · {activeBlock?.shortLabel ?? ""} · {baseEp.tag}
               </div>
               <h3 className="font-display text-lg sm:text-xl font-bold text-ink-900 dark:text-white mt-0.5">
                 {baseEp.title}
@@ -686,23 +841,103 @@ export function CalcListVideoPlayer({
                 {baseEp.subtitle}
               </p>
             </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-calc-toggle-mastered
+                onClick={() => {
+                  sfx.success();
+                  if (onToggleWatched) onToggleWatched(baseEp.id);
+                  else onEpisodeWatched?.(baseEp.id);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border transition ${
+                  isCurrentWatched
+                    ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                    : "bg-paper-100 dark:bg-blueprint-950 text-ink-700 dark:text-slate-200 border-paper-300 dark:border-blueprint-700 hover:border-emerald-500"
+                }`}
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                {isCurrentWatched ? "Dominada ✓" : "Marcar como dominada"}
+              </button>
+              <button
+                type="button"
+                data-calc-list-lab-btn
+                onClick={() => {
+                  sfx.click();
+                  onOpenInCalcLab(activeMoment.labState);
+                }}
+                className="shrink-0 inline-flex flex-col items-center sm:items-end justify-center px-4 py-2 rounded-xl bg-lt hover:opacity-90 text-white transition shadow-sm"
+              >
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold">
+                  <TrendingUp className="w-4 h-4" /> Testar no Lab de Funções
+                </span>
+                <span className="font-mono text-[10px] text-teal-100/95 mt-0.5">
+                  {activeMoment.formulaLabel}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Enunciado Oficial (PDF Lista 1) */}
+          <div className="rounded-xl bg-paper-100/80 dark:bg-blueprint-950/90 border border-paper-300/80 dark:border-blueprint-800 overflow-hidden">
             <button
               type="button"
-              data-calc-list-lab-btn
-              onClick={() => {
-                sfx.click();
-                onOpenInCalcLab(activeMoment.labState);
-              }}
-              className="shrink-0 inline-flex flex-col items-center sm:items-end justify-center px-4 py-2 rounded-xl bg-lt hover:opacity-90 text-white transition shadow-sm"
+              onClick={() => setShowStatement((v) => !v)}
+              className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-paper-200/50 dark:hover:bg-blueprint-900/60 transition"
             >
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold">
-                <TrendingUp className="w-4 h-4" /> Testar no Lab de Funções
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-extrabold uppercase text-ph dark:text-sky-300">
+                <BookOpenCheck className="w-3.5 h-3.5" /> Enunciado Oficial (Lista 1 · PDF UERJ)
               </span>
-              <span className="font-mono text-[10px] text-teal-100/95 mt-0.5">
-                {activeMoment.formulaLabel}
-              </span>
+              {showStatement ? (
+                <ChevronUp className="w-4 h-4 text-ink-500 dark:text-slate-400" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-ink-500 dark:text-slate-400" />
+              )}
             </button>
+            {showStatement && (
+              <div className="px-3.5 pb-3 pt-0.5 space-y-1 text-xs text-ink-800 dark:text-slate-200 leading-relaxed border-t border-paper-200/80 dark:border-blueprint-800/80">
+                {baseEp.officialStatement.map((line, i) => (
+                  <p key={i} className={i === 0 ? "font-semibold pt-1.5" : "pl-2"}>
+                    {line}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
+
+          {/* Dica de Prova */}
+          <div className="p-3 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-300/70 dark:border-amber-800/70 space-y-1">
+            <div className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-extrabold uppercase text-amber-700 dark:text-amber-300">
+              <Lightbulb className="w-3.5 h-3.5" /> Dica de Prova · {baseEp.number}
+            </div>
+            <p className="text-xs text-ink-800 dark:text-amber-100/90 leading-relaxed">
+              {baseEp.studyTip}
+            </p>
+          </div>
+
+          {/* Interdisciplinary Bridge Q05 -> Física 1 EP. 03 */}
+          {baseEp.relatedPhysicsEpisodeId && onJumpToPhysicsEpisode && (
+            <div className="p-3 rounded-xl bg-orange-50/90 dark:bg-orange-950/35 border border-orange-300/80 dark:border-orange-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="text-xs text-ink-800 dark:text-orange-100 leading-relaxed">
+                <strong className="text-orange-700 dark:text-orange-300">
+                  Ponte Interdisciplinar (Física Teórica 1):
+                </strong>{" "}
+                O quociente [f(x+h)−f(x)]/h que você acabou de simplificar aqui é a exata definição que o professor usa para deduzir a velocidade instantânea lim Δt→0 [x(t+Δt)−x(t)]/Δt!
+              </div>
+              <button
+                type="button"
+                data-jump-fisica-ep03
+                onClick={() => {
+                  sfx.click();
+                  onJumpToPhysicsEpisode(baseEp.relatedPhysicsEpisodeId!);
+                }}
+                className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-extrabold transition shadow-xs"
+              >
+                <Atom className="w-4 h-4" />
+                Ver conexão em Física 1 → EP. 03
+              </button>
+            </div>
+          )}
 
           {/* Gabarito Final */}
           <div className="p-3 rounded-xl bg-paper-100/90 dark:bg-blueprint-950 border border-paper-300/80 dark:border-blueprint-800 space-y-1.5">
@@ -737,75 +972,95 @@ export function CalcListVideoPlayer({
         </div>
       </div>
 
-      {/* RIGHT: 18-QUESTION SCROLLABLE PLAYLIST */}
+      {/* RIGHT: FILTERABLE 18-QUESTION SCROLLABLE PLAYLIST */}
       <aside className="rounded-3xl border border-paper-300 dark:border-blueprint-700 bg-paper-50 dark:bg-blueprint-900 p-3.5 shadow-draft space-y-2.5">
         <div className="flex items-center justify-between px-1">
           <div className="text-xs font-extrabold uppercase tracking-wider text-ink-500 dark:text-slate-400">
-            Lista Stewart · 18 Questões
+            Lista Stewart · {filteredEpisodes.length} exibidas
           </div>
           <span className="font-mono text-[10px] font-bold text-lt dark:text-teal-300">
             {listWatchedCount}/{CALC_LIST_EPISODES.length} vistas
           </span>
         </div>
 
-        <div className="space-y-1.5 max-h-[560px] overflow-y-auto pr-1">
-          {CALC_LIST_EPISODES.map((ep, idx) => {
-            const active = idx === epIndex;
-            const watched = watchedEpisodes.includes(ep.id);
-            const epDur = timings[ep.id]?.duration;
-            return (
+        <div className="space-y-1.5 max-h-[600px] overflow-y-auto pr-1">
+          {filteredEpisodes.length === 0 ? (
+            <div className="p-4 rounded-2xl border border-dashed border-paper-300 dark:border-blueprint-700 text-center space-y-2">
+              <p className="text-xs text-ink-600 dark:text-slate-300 font-semibold">
+                Nenhuma questão pendente neste filtro!
+              </p>
               <button
-                key={ep.id}
                 type="button"
-                data-calc-list-ep={ep.id}
-                onClick={() => selectEpisode(idx)}
-                className={`w-full text-left p-2.5 rounded-2xl border transition flex items-start gap-2.5 ${
-                  active
-                    ? "bg-ink-900 text-paper-50 border-ink-900 shadow-sm dark:bg-sky-500 dark:text-blueprint-950 dark:border-sky-400"
-                    : "bg-paper-100/70 dark:bg-blueprint-950 border-paper-300/80 dark:border-blueprint-800 hover:bg-paper-200/70 dark:hover:bg-blueprint-800"
-                }`}
+                onClick={() => {
+                  setBlockFilter("all");
+                  setOnlyPending(false);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-lt text-white text-xs font-bold"
               >
-                <span
-                  className={`mt-0.5 w-7 h-7 rounded-xl flex items-center justify-center shrink-0 font-mono text-[10px] font-extrabold ${
+                Mostrar todas (18)
+              </button>
+            </div>
+          ) : (
+            filteredEpisodes.map((ep) => {
+              const globalIdx = CALC_LIST_EPISODES.findIndex((e) => e.id === ep.id);
+              const active = globalIdx === epIndex;
+              const watched = watchedEpisodes.includes(ep.id);
+              const epDur = timings[ep.id]?.duration;
+              return (
+                <button
+                  key={ep.id}
+                  type="button"
+                  data-calc-list-ep={ep.id}
+                  onClick={() => selectEpisode(globalIdx)}
+                  className={`w-full text-left p-2.5 rounded-2xl border transition flex items-start gap-2.5 ${
                     active
-                      ? "bg-paper-50/20 text-white dark:bg-blueprint-950/20 dark:text-blueprint-950"
-                      : watched
-                        ? "bg-lt/15 text-lt dark:bg-teal-950 dark:text-teal-300"
-                        : "bg-paper-200 dark:bg-blueprint-800 text-ink-700 dark:text-slate-300"
+                      ? "bg-ink-900 text-paper-50 border-ink-900 shadow-sm dark:bg-sky-500 dark:text-blueprint-950 dark:border-sky-400"
+                      : "bg-paper-100/70 dark:bg-blueprint-950 border-paper-300/80 dark:border-blueprint-800 hover:bg-paper-200/70 dark:hover:bg-blueprint-800"
                   }`}
                 >
-                  {active && isPlaying ? (
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                  ) : watched ? (
-                    <CheckCircle2 className="w-4 h-4" />
-                  ) : (
-                    ep.qNum
-                  )}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-1">
-                    <span
-                      className={`font-mono text-[10px] font-extrabold ${
-                        active
-                          ? "text-amber-300 dark:text-blueprint-950/80"
-                          : "text-ph dark:text-sky-400"
-                      }`}
-                    >
-                      {ep.number} · {ep.tag}
-                    </span>
-                    <span className="font-mono text-[10px] opacity-75">
-                      {epDur ? formatTime(epDur) : ep.durationHint}
-                    </span>
+                  <span
+                    className={`mt-0.5 w-7 h-7 rounded-xl flex items-center justify-center shrink-0 font-mono text-[10px] font-extrabold ${
+                      active
+                        ? "bg-paper-50/20 text-white dark:bg-blueprint-950/20 dark:text-blueprint-950"
+                        : watched
+                          ? "bg-lt/15 text-lt dark:bg-teal-950 dark:text-teal-300"
+                          : "bg-paper-200 dark:bg-blueprint-800 text-ink-700 dark:text-slate-300"
+                    }`}
+                  >
+                    {active && isPlaying ? (
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                    ) : watched ? (
+                      <CheckCircle2 className="w-4 h-4" />
+                    ) : (
+                      ep.qNum
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <span
+                        className={`font-mono text-[10px] font-extrabold ${
+                          active
+                            ? "text-amber-300 dark:text-blueprint-950/80"
+                            : "text-ph dark:text-sky-400"
+                        }`}
+                      >
+                        {ep.number} · {ep.tag}
+                      </span>
+                      <span className="font-mono text-[10px] opacity-75">
+                        {epDur ? formatTime(epDur) : ep.durationHint}
+                      </span>
+                    </div>
+                    <div className="text-xs font-bold leading-snug mt-0.5 truncate">
+                      {ep.title}
+                    </div>
                   </div>
-                  <div className="text-xs font-bold leading-snug mt-0.5 truncate">
-                    {ep.title}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
+                </button>
+              );
+            })
+          )}
         </div>
       </aside>
     </section>
+    </div>
   );
 }

@@ -1,38 +1,41 @@
-# ÉpuraLab · Geometria Descritiva Interativa (UERJ)
+# ExatasLab · Plataforma Interativa de Estudos (Engenharia UERJ)
 
-Estúdio interativo **3D ⇄ 2D** desenvolvido para dominar os fundamentos da **Geometria Descritiva** (Sistema Mongeano / convenção brasileira adotada na UERJ): **Épura**, **Diedros (1º ao 4º)**, **Linha de Terra (LT)**, **Abscissa**, **Afastamento**, **Cota**, **Planos Bissetores ($\beta_{13}$ e $\beta_{24}$)**, **Retas** e o **Kit de Desenho Técnico**.
+Estúdio interativo para as disciplinas iniciais de Engenharia da **UERJ**, combinando **videoaulas em *motion design* com ilustrações e sprites animados**, **narração neural Gemini TTS (`Charon`)**, **simuladores 3D/2D e gráficos em tempo real** e **listas oficiais resolvidas passo a passo**.
 
-## Principais Recursos
+> **Instruções de desenvolvimento & diretrizes visuais**: consulte [AGENTS.md](./AGENTS.md) para regras obrigatórias de geração de ilustrações com modelos de imagem, pipelines de sprites animados e arquitetura dos módulos.
 
-- **Laboratório 3D ↔ 2D Sincronizado (Three.js + SVG Técnico)**
-  - **Animação de Rebatimento (`0° → 90°`)**: gire o Plano Horizontal ($\pi$) no sentido horário em torno da Linha de Terra e veja o espaço tridimensional virar a folha 2D da épura em tempo real, com arcos de compasso mostrando a trajetória de cada projeção.
-  - **Épura 2D Interativa Bidirecional**: arraste $A'$ ou $A$ diretamente na folha milimetrada (mouse ou toque) e observe o ponto $(A)$ se mover no espaço 3D, mudando de diedro ao vivo.
-  - **Convenção Brasileira & Toggle XYZ**: convenção padrão `(Abscissa; Afastamento; Cota)` = `(x; y; z)`, alternância entre notação **Clássica UERJ (`(A), A, A'`)** e **ISO (`(A), A₁, A₂`)**, e explicação visual da inversão do eixo $Y$ na épura.
-- **Trilha Guiada + Exercícios da Aula 1 da UERJ**
-  - 6 capítulos progressivos com bibliografia clássica (Príncipe Júnior, Álvaro Rodrigues, Virgílio Athayde Pinheiro, Helena Lacourt, Gaspard Monge).
-  - Resolução interativa passo a passo dos **Exercícios 1 e 2 da Aula 1**:
-    - Ex. 1: `(A)(+2; +5; +3)` e `(B)(-2; -5; -3)` — reta `(r)` concorrente com a LT na origem `O(0; 0; 0)`.
-    - Ex. 2: `(A)(+1; +2; +3)`, `(B)(+2; +3; +4)` e `(C)(+3; +4; +5)` — 3 pontos colineares paralelos ao 1º Bissetor ($\beta_{13}$).
-- **Academia de Prática Ativa**
-  - **Desenhe a Épura** (clique na grade para marcar $A'$ e $A$ com validação de linha de chamada e sinais), **Leia a Épura**, **Identifique o Diedro**, **Bissetores & Planos** e **Ordem `(x; y; z)`**, com Prova Real 3D e sistema de XP / estatísticas por tópico.
-- **Simulador do Kit de Desenho Técnico**
-  - Combinador interativo de esquadros (`45°/45°/90°` + `30°/60°/90°`) de `15°` em `15°`, comparador de grafites (`2H` / `HB 0.5mm` / `2B 0.7mm`) e diagrama ABNT de folha A4/A3 com legenda.
-- **Professores com Voz (TTS) & Tutor**
-  - **Prof. Monge** e **Profa. Épura** com avatares animados e narração de áudio via Gemini TTS (`/api/tts`) com fallback automático para síntese de voz `pt-BR` nativa do navegador.
-- **Interface Adaptada para Desktop e Mobile (PWA)**
-  - **Desktop**: estúdio split-screen 3D + 2D simultâneos + inspetor lateral.
-  - **Mobile**: barra de abas inferior nativa, controle segmentado `3D | Épura 2D | Ambos` e controles grandes feitos para o polegar.
+## Disciplinas Incluídas
+
+### 1. Geometria Descritiva (`gd`) · Prof. André Castro
+- **Laboratório 3D ↔ Épura 2D Sincronizado**: rebatimento `0° → 90°` de $\pi$ sobre $\pi'$, alternância de notação **Clássica UERJ (`(A), A, A'`)** e **ISO (`(A), A₁, A₂`)**, Planos Bissetores ($\beta_{13}, \beta_{24}$) e exercícios da Aula 1.
+- **Lista de Épura Oficial (12 Pontos · Blocos 1, 2 e 3)**: folha A4 (`1 u = 1 cm`, mesma origem $O$ por bloco) com 3 videoaulas narradas, modo ocultar/revelar gabarito, presets diretos no Lab 3D⇄2D e treino na grade 2D.
+- **7 Aulas Motion + Kit de Desenho Técnico**: simulador de esquadros (`45°` + `30°/60°`), grafites e folha ABNT.
+
+### 2. Cálculo I & Pré-Cálculo (`calc1`) · Prof. Mateus Spezia
+- **Lista 1 Oficial em Destaque (Stewart 8ª ed., §§ 1.1–1.2 · Q01–Q18)**: 18 videoaulas com áudio Gemini TTS organizadas em **4 blocos temáticos**, com enunciado oficial do PDF, **Dica de Prova**, controle de questões dominadas e **ponte interdisciplinar da Q05 para Física Teórica 1 (EP. 03)**.
+- **Lab de Funções, 5 Vídeos de Teoria, Apostila, Quadro de Sinais & Ementa UERJ**.
+
+### 3. Física Teórica I (`fis1`) · Aulas 1–3 + Listas P1 & P2
+- **9 Videoaulas Motion + Ilustrações & Sprites Animados**:
+  - Referencial (ônibus animado na avenida), **Usain Bolt nos 100m (9,58 s)** com sprite de corrida 4 quadros em sincronia com $v(t)$, limite $\Delta t \to 0$, Triângulo de Pascal e prova de $x = t^n \Rightarrow v = n t^{n-1}$, **Derivação Bem Mastigada** (constantes, soma, frações negativas e raízes), Aceleração $x \to v \to a$, Movimento Plano 2D ("lanternas") e **Exercício "Top 10"** $\vec{r}(t) = (40t, -5t^2 + 30t)$.
+- **Listas P1 (18 Q) & P2 (15 Q) de Outra Turma — 33 Questões**: resolução completa passo a passo com 24 diagramas técnicos SVG, filtro *"Só conteúdo já visto até a Aula 3"* e botões *"Abrir no Lab 2D"*.
+- **Simulador Interativo de Física (`PhysicsLabStudio`)**: Corrida de Usain Bolt em tempo real, Derivador Simbólico passo a passo com gráficos empilhados $(x, v, a)$ e Simulador 2D Vetorial.
 
 ## Rodando Localmente
 
 ```bash
 npm install
-cp .env.example .env.local
+cp .env.example .env.local # opcional: adicione GEMINI_API_KEY para chat ao vivo e geração de TTS
 npm run dev
 ```
 
 Abra [http://localhost:3000](http://localhost:3000).
 
+## Pipeline Visual e de Áudio
+
+- **Áudios Motion (Gemini TTS → MP3 + `timings.json`)**: `scripts/generate-video-episodes.mjs`, `scripts/generate-calc-video-episodes.mjs`, `scripts/generate-calc-list-episodes.mjs`, `scripts/generate-gd-list-episodes.mjs` e `scripts/generate-physics-episodes.mjs`.
+- **Processamento de Ilustrações `.webp` e Sprites RGBA**: `scripts/process-visual-assets.py` (usa `ffmpeg` via `imageio-ffmpeg`).
+
 ## Deploy na Vercel
 
-Basta importar o repositório na Vercel e (opcionalmente) configurar a variável de ambiente `GEMINI_API_KEY` nas configurações do projeto para habilitar voz neural Gemini TTS e o Tutor Gemini.
+Importe o repositório na Vercel (auto-deploy ativo na branch `main`) e configure opcionalmente `GEMINI_API_KEY` (e credenciais Google OAuth se desejar sincronia em nuvem) nas variáveis de ambiente do projeto.

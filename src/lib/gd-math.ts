@@ -530,4 +530,50 @@ export const SCENE_PRESETS: ScenePreset[] = [
     narration:
       "Quando uma coordenada é zero, o ponto encosta no plano! A tem cota zero e repousa no plano horizontal anterior, então A linha cai na Linha de Terra. B tem tudo zero e fica na própria Linha de Terra. C tem afastamento zero e encosta na parede vertical, então C cai na Linha de Terra.",
   },
+  {
+    id: "lista-epura-bloco1",
+    badge: "Lista Épura · Bloco 1",
+    title: "Lista Épura UERJ · Bloco 1 (A, B, C, D)",
+    subtitle: "(A)(−4;+2;+5), (B)(−2;−3;+2), (C)(0;−4;−1), (D)(+2;+5;−3)",
+    points: [
+      { id: "la", label: "A", x: -4, y: 2, z: 5, color: "#1E56A0" },
+      { id: "lb", label: "B", x: -2, y: -3, z: 2, color: "#0F766E" },
+      { id: "lc", label: "C", x: 0, y: -4, z: -1, color: "#C94032" },
+      { id: "ld", label: "D", x: 2, y: 5, z: -3, color: "#B45309" },
+    ],
+    segments: [],
+    narration:
+      "Este é o Bloco 1 da Lista de Épura do professor André Castro, todos na mesma origem O! Repare que há um ponto em cada um dos quatro diedros: A no primeiro diedro, B no segundo, C bem sobre a origem zero no terceiro diedro, e D no quarto diedro!",
+  },
+  {
+    id: "lista-epura-bloco2",
+    badge: "Lista Épura · Bloco 2",
+    title: "Lista Épura UERJ · Bloco 2 (E, F, G, H)",
+    subtitle: "(E)(+4;+3;+3), (F)(−1;−2;−5), (G)(+3;−1;+4), (H)(+5;+1;−2)",
+    points: [
+      { id: "le", label: "E", x: 4, y: 3, z: 3, color: "#1E56A0" },
+      { id: "lf", label: "F", x: -1, y: -2, z: -5, color: "#C94032" },
+      { id: "lg", label: "G", x: 3, y: -1, z: 4, color: "#0F766E" },
+      { id: "lh", label: "H", x: 5, y: 1, z: -2, color: "#B45309" },
+    ],
+    segments: [],
+    showBisectors: true,
+    narration:
+      "Aqui está o Bloco 2 da Lista de Épura! O ponto E está no primeiro diedro e também sobre o primeiro bissetor porque afastamento e cota valem mais 3! F está no terceiro diedro, G no segundo diedro e H no quarto diedro!",
+  },
+  {
+    id: "lista-epura-bloco3",
+    badge: "Lista Épura · Bloco 3",
+    title: "Lista Épura UERJ · Bloco 3 (I, J, K, L)",
+    subtitle: "(I)(−3;+4;0), (J)(+1;0;+3), (K)(+3;−2;0), (L)(−2;0;0)",
+    points: [
+      { id: "li", label: "I", x: -3, y: 4, z: 0, color: "#1E56A0" },
+      { id: "lj", label: "J", x: 1, y: 0, z: 3, color: "#C94032" },
+      { id: "lk", label: "K", x: 3, y: -2, z: 0, color: "#0F766E" },
+      { id: "ll", label: "L", x: -2, y: 0, z: 0, color: "#6D28D9" },
+    ],
+    segments: [],
+    narration:
+      "No Bloco 3 da Lista de Épura temos as posições especiais sobre os planos e sobre a Linha de Terra! I tem cota zero e está no Semiplano Horizontal Anterior; J tem afastamento zero no Semiplano Vertical Superior; K tem cota zero no Horizontal Posterior; e L tem ambos zerados bem sobre a Linha de Terra!",
+  },
 ];

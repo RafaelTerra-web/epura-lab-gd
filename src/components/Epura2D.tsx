@@ -594,7 +594,7 @@ export function Epura2D({
                     />
                     <rect
                       x={sx + 12}
-                      y={pvY - 11}
+                      y={Math.abs(pt.z) < 0.05 ? pvY - 30 : pvY - 11}
                       width={52}
                       height={22}
                       rx={6}
@@ -604,7 +604,7 @@ export function Epura2D({
                     />
                     <text
                       x={sx + 38}
-                      y={pvY + 4}
+                      y={Math.abs(pt.z) < 0.05 ? pvY - 15 : pvY + 4}
                       textAnchor="middle"
                       fontSize="11"
                       fontWeight="800"
@@ -648,7 +648,7 @@ export function Epura2D({
                       />
                       <text
                         x={sx + 11}
-                        y={pvY + 4}
+                        y={Math.abs(pt.z) < 0.05 ? pvY - 9 : pvY + 4}
                         fontSize="13"
                         fontWeight="800"
                         fill={pvCol}
@@ -689,7 +689,7 @@ export function Epura2D({
                       />
                       <text
                         x={sx - 12}
-                        y={phY + 4}
+                        y={Math.abs(pt.y) < 0.05 ? phY - 9 : phY + 4}
                         textAnchor="end"
                         fontSize="13"
                         fontWeight="800"

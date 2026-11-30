@@ -137,11 +137,22 @@ export function TutorDrawer({
   };
 
   const topicLabels: Record<string, string> = {
-    diedros: "Identificação de Diedros",
-    desenhar_epura: "Desenho de Épuras",
-    ler_epura: "Leitura de Épuras",
-    bissetores_planos: "Bissetores & Planos",
-    ordem_xyz: "Ordem (x; y; z)",
+    diedros: "GD · Identificação de Diedros",
+    desenhar_epura: "GD · Desenho de Épuras",
+    ler_epura: "GD · Leitura de Épuras",
+    bissetores_planos: "GD · Bissetores & Planos",
+    ordem_xyz: "GD · Ordem (x; y; z)",
+    gd_lista_epura: "GD · Lista de Épura (12 pts)",
+    precalc_sets: "Cálc. 1 · Conjuntos & Intervalos",
+    precalc_func: "Cálc. 1 · Funções & Domínio",
+    calc_limits: "Cálc. 1 · Limites & Continuidade",
+    calc_derivatives: "Cálc. 1 · Derivadas",
+    calc_integrals: "Cálc. 1 · Integrais",
+    fis_cinematica: "Fís. 1 · Bolt & Velocidade",
+    fis_derivadas: "Fís. 1 · Regras de Derivação",
+    fis_aceleracao: "Fís. 1 · Aceleração (x → v → a)",
+    fis_vetores2d: "Fís. 1 · Vetores 2D & Top 10",
+    fis_p1_simulado: "Fís. 1 · Simulado Lista P1",
   };
 
   return (

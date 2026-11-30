@@ -1,6 +1,15 @@
 import { GDPoint, NotationMode } from "./gd-math";
 import { TtsModelTier } from "./voice";
 
+export type SubjectKey = "gd" | "calc1" | "fis1";
+
+export interface LastVisitInfo {
+  subject: SubjectKey;
+  section: string;
+  label: string;
+  updatedAt: string;
+}
+
 export interface UserProgress {
   xp: number;
   streak: number;
@@ -9,10 +18,17 @@ export interface UserProgress {
   totalCorrect: number;
   completedLessons: string[];
   watchedEpisodes: string[];
+  gdListWatchedEpisodes: string[];
+  gdEpuraChecklist: Record<string, boolean>;
   uerjChecklist: Record<string, boolean>;
   calcCompletedLessons: string[];
   calcWatchedEpisodes: string[];
   calcChecklist: Record<string, boolean>;
+  fisCompletedLessons: string[];
+  fisWatchedEpisodes: string[];
+  fisChecklist: Record<string, boolean>;
+  fisExamChecklist: Record<string, boolean>;
+  lastVisit?: LastVisitInfo;
   topicStats: Record<
     string,
     {
@@ -52,21 +68,33 @@ export const DEFAULT_PROGRESS: UserProgress = {
   totalCorrect: 0,
   completedLessons: [],
   watchedEpisodes: [],
+  gdListWatchedEpisodes: [],
+  gdEpuraChecklist: {},
   uerjChecklist: {},
   calcCompletedLessons: [],
   calcWatchedEpisodes: [],
   calcChecklist: {},
+  fisCompletedLessons: [],
+  fisWatchedEpisodes: [],
+  fisChecklist: {},
+  fisExamChecklist: {},
   topicStats: {
     diedros: { attempts: 0, correct: 0 },
     desenhar_epura: { attempts: 0, correct: 0 },
     ler_epura: { attempts: 0, correct: 0 },
     bissetores_planos: { attempts: 0, correct: 0 },
     ordem_xyz: { attempts: 0, correct: 0 },
+    gd_lista_epura: { attempts: 0, correct: 0 },
     precalc_sets: { attempts: 0, correct: 0 },
     precalc_func: { attempts: 0, correct: 0 },
     calc_limits: { attempts: 0, correct: 0 },
     calc_derivatives: { attempts: 0, correct: 0 },
     calc_integrals: { attempts: 0, correct: 0 },
+    fis_cinematica: { attempts: 0, correct: 0 },
+    fis_derivadas: { attempts: 0, correct: 0 },
+    fis_aceleracao: { attempts: 0, correct: 0 },
+    fis_vetores2d: { attempts: 0, correct: 0 },
+    fis_p1_simulado: { attempts: 0, correct: 0 },
   },
   savedSnapshots: [],
   preferences: {
@@ -95,6 +123,13 @@ export function loadProgress(userId?: string | null): UserProgress {
       watchedEpisodes: Array.isArray(parsed.watchedEpisodes)
         ? parsed.watchedEpisodes
         : [],
+      gdListWatchedEpisodes: Array.isArray(parsed.gdListWatchedEpisodes)
+        ? parsed.gdListWatchedEpisodes
+        : [],
+      gdEpuraChecklist:
+        parsed.gdEpuraChecklist && typeof parsed.gdEpuraChecklist === "object"
+          ? parsed.gdEpuraChecklist
+          : {},
       calcCompletedLessons: Array.isArray(parsed.calcCompletedLessons)
         ? parsed.calcCompletedLessons
         : [],
@@ -105,6 +140,24 @@ export function loadProgress(userId?: string | null): UserProgress {
         parsed.calcChecklist && typeof parsed.calcChecklist === "object"
           ? parsed.calcChecklist
           : {},
+      fisCompletedLessons: Array.isArray(parsed.fisCompletedLessons)
+        ? parsed.fisCompletedLessons
+        : [],
+      fisWatchedEpisodes: Array.isArray(parsed.fisWatchedEpisodes)
+        ? parsed.fisWatchedEpisodes
+        : [],
+      fisChecklist:
+        parsed.fisChecklist && typeof parsed.fisChecklist === "object"
+          ? parsed.fisChecklist
+          : {},
+      fisExamChecklist:
+        parsed.fisExamChecklist && typeof parsed.fisExamChecklist === "object"
+          ? parsed.fisExamChecklist
+          : {},
+      lastVisit:
+        parsed.lastVisit && typeof parsed.lastVisit === "object"
+          ? parsed.lastVisit
+          : undefined,
       topicStats: {
         ...DEFAULT_PROGRESS.topicStats,
         ...(parsed.topicStats ?? {}),
@@ -141,9 +194,9 @@ export function getMasteryRank(xp: number): {
   const tiers = [
     { min: 0, max: 100, title: "Calouro de Exatas" },
     { min: 100, max: 250, title: "Explorador UERJ" },
-    { min: 250, max: 500, title: "Analista de Funções & Épuras" },
-    { min: 500, max: 900, title: "Mestre do Cálculo & Espaço" },
-    { min: 900, max: 1500, title: "Monitor de Exatas (UERJ)" },
+    { min: 250, max: 500, title: "Analista de Funções, Épuras & Vetores" },
+    { min: 500, max: 900, title: "Mestre do Cálculo, Física & Espaço" },
+    { min: 900, max: 1500, title: "Monitor de Engenharia (UERJ)" },
   ];
   const idx = tiers.findIndex((t) => xp < t.max);
   const level = idx === -1 ? tiers.length : idx + 1;
