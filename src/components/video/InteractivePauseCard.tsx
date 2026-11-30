@@ -9,7 +9,6 @@ import {
   FastForward,
   Play,
   Sparkles,
-  X,
   XCircle,
 } from "lucide-react";
 
@@ -132,19 +131,11 @@ export function InteractivePauseCard({
       data-checkpoint-id={checkpoint.id}
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
-      className="absolute inset-0 z-20 flex items-center justify-center p-2.5 sm:p-5 bg-slate-950/70 backdrop-blur-md animate-fade-up"
+      className="absolute inset-0 z-20 flex items-center justify-center p-1.5 sm:p-2.5 bg-slate-950/75 backdrop-blur-md animate-fade-up"
     >
-      <div className="relative w-full max-w-xl rounded-2xl border border-sky-400/25 bg-[#081224]/95 text-slate-100 shadow-[0_24px_64px_rgba(2,6,23,0.85),0_0_0_1px_rgba(56,189,248,0.12)] overflow-hidden">
-        {/* Corner drafting ticks (+) */}
-        <span className="pointer-events-none absolute top-1.5 left-2 font-mono text-[10px] text-sky-400/40 select-none">
-          +
-        </span>
-        <span className="pointer-events-none absolute bottom-1.5 right-2 font-mono text-[10px] text-sky-400/40 select-none">
-          +
-        </span>
-
+      <div className="relative w-full max-w-xl max-h-full flex flex-col rounded-xl sm:rounded-2xl border border-sky-400/25 bg-[#081224]/95 text-slate-100 shadow-[0_24px_64px_rgba(2,6,23,0.85),0_0_0_1px_rgba(56,189,248,0.12)] overflow-hidden">
         {/* 6-second Depleting Progress Bar ("barrinha caindo") */}
-        <div className="h-2 w-full bg-slate-800/90 overflow-hidden">
+        <div className="h-1.5 shrink-0 w-full bg-slate-800/90 overflow-hidden">
           <div
             data-countdown-bar
             className="h-full origin-left transition-[background] duration-200"
@@ -159,19 +150,21 @@ export function InteractivePauseCard({
           />
         </div>
 
-        <div className="p-3.5 sm:p-5 space-y-3 sm:space-y-3.5">
+        <div className="p-2.5 sm:p-3.5 space-y-2 overflow-y-auto flex-1 min-h-0">
           {/* Header Row */}
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[10px] sm:text-[11px] font-mono font-extrabold tracking-wide uppercase">
-              <Sparkles className="w-3 h-3" />
-              {checkpoint.professorCue || "Pausa Inteligente · Pergunta do Professor"}
+          <div className="flex items-center justify-between gap-1.5 flex-nowrap">
+            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[10px] font-mono font-extrabold tracking-wide uppercase truncate max-w-[62%]">
+              <Sparkles className="w-3 h-3 shrink-0" />
+              <span className="truncate">
+                {checkpoint.professorCue || "Pausa Inteligente · Pergunta do Professor"}
+              </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 shrink-0">
               {!resolved ? (
                 <span
                   data-countdown-seconds
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-extrabold border ${
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-extrabold border ${
                     urgent
                       ? "bg-rose-500/20 border-rose-400/50 text-rose-200 animate-pulse"
                       : "bg-sky-500/15 border-sky-400/35 text-sky-200"
@@ -182,7 +175,7 @@ export function InteractivePauseCard({
                 </span>
               ) : (
                 <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-extrabold border ${
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-extrabold border ${
                     isCorrect
                       ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-300"
                       : "bg-amber-500/20 border-amber-400/40 text-amber-300"
@@ -196,7 +189,7 @@ export function InteractivePauseCard({
                 type="button"
                 data-pause-card-skip
                 onClick={handleSkip}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-700/80 bg-slate-900/70 hover:bg-slate-800 text-slate-300 hover:text-white text-[10px] sm:text-[11px] font-bold transition"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-slate-700/80 bg-slate-900/70 hover:bg-slate-800 text-slate-300 hover:text-white text-[10px] font-bold transition"
                 title="Pular pergunta e continuar aula"
               >
                 <FastForward className="w-3 h-3" />
@@ -206,16 +199,17 @@ export function InteractivePauseCard({
           </div>
 
           {/* Prompt */}
-          <div className="font-display text-sm sm:text-lg font-bold text-white leading-snug">
+          <div className="font-display text-xs sm:text-[15px] font-bold text-white leading-snug">
             {checkpoint.prompt}
           </div>
 
           {/* Choice Buttons */}
-          <div className="grid grid-cols-1 gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-1 gap-1.5">
             {checkpoint.options.map((opt, idx) => {
               const letter = String.fromCharCode(65 + idx);
               const chosen = selectedId === opt.id;
               const right = Boolean(opt.correct);
+              if (resolved && !right && !chosen) return null;
 
               let btnClass =
                 "border-slate-700/80 bg-slate-900/80 hover:bg-slate-800/90 hover:border-sky-400/50 text-slate-100";
@@ -238,10 +232,10 @@ export function InteractivePauseCard({
                   data-pause-option={opt.id}
                   data-pause-option-correct={opt.correct ? "true" : "false"}
                   onClick={() => handleChoose(opt.id)}
-                  className={`w-full text-left px-3 py-2 sm:py-2.5 rounded-xl border transition flex items-center justify-between gap-2.5 text-xs sm:text-sm font-semibold ${btnClass}`}
+                  className={`w-full text-left px-2.5 py-1.5 rounded-lg border transition flex items-center justify-between gap-2 text-[11px] sm:text-xs font-semibold ${btnClass}`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-6 h-6 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center font-mono text-[11px] font-extrabold text-sky-300 shrink-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-5 h-5 rounded-md bg-slate-800 border border-slate-700 flex items-center justify-center font-mono text-[10px] font-extrabold text-sky-300 shrink-0">
                       {letter}
                     </span>
                     <span className="leading-snug">{opt.label}</span>
@@ -258,9 +252,9 @@ export function InteractivePauseCard({
           </div>
 
           {/* Feedback + Resume footer */}
-          {resolved ? (
-            <div className="rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="text-[11px] sm:text-xs text-slate-200 leading-relaxed min-w-0">
+          {resolved && (
+            <div className="rounded-xl border border-slate-700/80 bg-slate-900/90 px-2.5 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="text-[11px] sm:text-xs text-slate-200 leading-snug min-w-0">
                 <span className="font-extrabold text-sky-300 mr-1">
                   {timedOut
                     ? "Tempo esgotado — resposta:"
@@ -278,17 +272,6 @@ export function InteractivePauseCard({
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
                 Continuar aula
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between text-[10.5px] font-mono text-slate-400 pt-0.5">
-              <span>Escolha antes que a barrinha zere · +{checkpoint.xpReward ?? 15} XP</span>
-              <button
-                type="button"
-                onClick={handleSkip}
-                className="text-slate-400 hover:text-white inline-flex items-center gap-1"
-              >
-                <X className="w-3 h-3" /> Fechar
               </button>
             </div>
           )}

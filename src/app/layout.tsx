@@ -40,7 +40,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="font-sans antialiased bg-paper-100 text-ink-900 dark:bg-blueprint-950 dark:text-slate-100 selection:bg-ph/20 selection:text-ph">
+      <body className="font-sans antialiased bg-paper-100 text-ink-900 dark:bg-blueprint-950 dark:text-slate-100 selection:bg-ph/20 selection:text-ph dark:selection:bg-sky-400/25 dark:selection:text-white">
         {children}
       </body>
     </html>

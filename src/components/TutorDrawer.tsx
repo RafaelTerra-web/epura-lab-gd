@@ -460,7 +460,7 @@ export function TutorDrawer({
                       : "border-paper-300 dark:border-blueprint-700"
                   }`}
                 >
-                  <Sun className="w-4 h-4" /> Atelier Claro
+                  <Sun className="w-4 h-4" /> Tema claro
                 </button>
                 <button
                   type="button"
@@ -471,7 +471,7 @@ export function TutorDrawer({
                       : "border-paper-300 dark:border-blueprint-700"
                   }`}
                 >
-                  <Moon className="w-4 h-4" /> Blueprint Noturno
+                  <Moon className="w-4 h-4" /> Tema escuro
                 </button>
               </div>
             </div>

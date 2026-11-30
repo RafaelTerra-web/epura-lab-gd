@@ -1071,7 +1071,7 @@ export function EpuraLabApp() {
               }
               className="p-2 rounded-xl border border-paper-300 dark:border-blueprint-700 bg-paper-100 dark:bg-blueprint-900 text-ink-700 dark:text-slate-200 hover:bg-paper-200 dark:hover:bg-blueprint-800 transition"
               title={
-                dark ? "Mudar para Atelier Claro" : "Mudar para Blueprint Noturno"
+                dark ? "Mudar para tema claro" : "Mudar para tema escuro"
               }
               aria-label="Alternar tema"
             >
