@@ -3268,7 +3268,7 @@ export function MotionVideoPlayer({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="text-[11px] font-mono font-extrabold text-ph dark:text-sky-400">
-                {baseEp.number} · {baseEp.tag} · Aula Completa · Voz Masculina Gemini 3.8 TTS
+                {baseEp.number} · {baseEp.tag} · Aula completa
               </div>
               <h3 className="font-display text-xl font-bold text-ink-900 dark:text-white mt-0.5">
                 {baseEp.title}

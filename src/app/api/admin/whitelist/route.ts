@@ -23,7 +23,7 @@ async function requireAdminUser(req: NextRequest) {
   if (user.role !== "admin") {
     return {
       errorRes: NextResponse.json(
-        { error: "Apenas administradores podem gerenciar a whitelist." },
+        { error: "Apenas administradores podem gerenciar acessos." },
         { status: 403 }
       ),
     };
@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
     if (err instanceof DatabaseNotConfiguredError) {
       return NextResponse.json({ error: err.message }, { status: 503 });
     }
-    return NextResponse.json({ error: "Erro ao listar whitelist." }, { status: 500 });
+    return NextResponse.json({ error: "Erro ao listar acessos." }, { status: 500 });
   }
 }
 
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
 
     if (await findUserByEmail(email)) {
       return NextResponse.json(
-        { error: "Este e-mail já está cadastrado na whitelist." },
+        { error: "Este e-mail já está na lista." },
         { status: 409 }
       );
     }
@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
     if (err instanceof DatabaseNotConfiguredError) {
       return NextResponse.json({ error: err.message }, { status: 503 });
     }
-    return NextResponse.json({ error: "Erro ao liberar usuário na whitelist." }, { status: 500 });
+    return NextResponse.json({ error: "Erro ao liberar usuário." }, { status: 500 });
   }
 }
 

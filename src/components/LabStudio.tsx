@@ -585,9 +585,7 @@ export function LabStudio({
                   Prof. Monge · Narrador
                 </div>
                 <div className="text-[11px] text-ink-500 dark:text-slate-400">
-                  {voice.engine === "gemini-3.8"
-                    ? voice.modelUsed
-                    : "Gemini 3.8 TTS · ouça a leitura da cena"}
+                  Ouça a leitura da cena
                 </div>
               </div>
               <button

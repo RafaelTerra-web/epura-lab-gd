@@ -126,7 +126,7 @@ export function SubjectPortal({
                 </span>
               </div>
               <div className="text-[11px] text-ink-500 dark:text-slate-400">
-                Laboratório Interativo · GD, Cálculo I &amp; Física Teórica I
+                Geometria Descritiva · Cálculo 1 · Física Teórica 1
               </div>
             </div>
           </div>
@@ -141,10 +141,10 @@ export function SubjectPortal({
                   onOpenWhitelistModal();
                 }}
                 className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/30 text-ph dark:text-sky-300 text-xs font-extrabold transition"
-                title="Gerenciar Whitelist Fechada de Usuários"
+                title="Gerenciar acessos"
               >
                 <Users className="w-3.5 h-3.5" />
-                Whitelist
+                Acessos
               </button>
             )}
             <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-100/80 dark:bg-amber-950/50 border border-amber-300/60 dark:border-amber-800 text-bisector dark:text-amber-300 text-xs font-mono font-extrabold">
@@ -187,17 +187,11 @@ export function SubjectPortal({
         )}
 
         <section className="space-y-3 max-w-4xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-ph/30 bg-ph-light/60 dark:bg-sky-950/60 text-ph dark:text-sky-300 font-mono text-[11px] font-extrabold">
-            <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
-            {`OLÁ, ${(authUser.username || authUser.name).toUpperCase()} · HUB DE ESTUDOS UERJ`}
-          </div>
           <h1 className="font-display text-3xl sm:text-5xl font-bold text-ink-900 dark:text-white tracking-tight leading-tight">
-            Escolha a disciplina para entrar no laboratório
+            {`Olá, ${authUser.username || authUser.name}`}
           </h1>
           <p className="text-sm sm:text-base text-ink-600 dark:text-slate-300 leading-relaxed">
-            Videoaulas em motion design, listas oficiais resolvidas da UERJ e simuladores interativos para{" "}
-            <strong>Geometria Descritiva</strong>, <strong>Cálculo I</strong> e{" "}
-            <strong>Física Teórica I</strong>.
+            Escolha uma disciplina para começar.
           </p>
         </section>
 
@@ -497,10 +491,10 @@ export function SubjectPortal({
             </div>
             <div className="space-y-1">
               <div className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-ink-500 dark:text-slate-400">
-                Ponte Interdisciplinar UERJ · Cálculo 1 ↔ Física Teórica 1
+                Cálculo 1 ↔ Física Teórica 1
               </div>
               <h3 className="font-display text-lg font-bold text-ink-900 dark:text-white">
-                O Quociente [f(x + h) − f(x)] / h da Lista 1 é a Velocidade Instantânea da Aula 2!
+                O quociente [f(x + h) − f(x)] / h da Lista 1 é a velocidade instantânea da Aula 2
               </h3>
               <p className="text-xs text-ink-600 dark:text-slate-300 leading-relaxed max-w-3xl">
                 Em Cálculo 1 (<strong>Q. 05</strong>) você expande e cancela o <code className="font-mono font-bold">h</code> do denominador; em Física Teórica 1 (<strong>EP. 03</strong>) você faz a mesma conta trocando <code className="font-mono font-bold">x</code> por <code className="font-mono font-bold">t</code> e levando <code className="font-mono font-bold">Δt → 0</code> em <code className="font-mono font-bold">x(t) = t³</code>.

@@ -6,9 +6,7 @@ import { sfx } from "@/lib/sfx";
 import {
   AlertTriangle,
   ArrowRight,
-  Atom,
   CheckCircle2,
-  Compass,
   Eye,
   EyeOff,
   KeyRound,
@@ -17,10 +15,7 @@ import {
   LogIn,
   Mail,
   Moon,
-  ShieldCheck,
-  Sparkles,
   Sun,
-  TrendingUp,
   User,
 } from "lucide-react";
 
@@ -43,7 +38,6 @@ export function LoginScreen({
   dark,
   onToggleTheme,
   dbConfigured,
-  dbProvider,
   onAuthenticated,
 }: LoginScreenProps) {
   const [mode, setMode] = useState<"login" | "first_access">("login");
@@ -69,7 +63,7 @@ export function LoginScreen({
     setFaError(null);
     const cleaned = emailToVerify.trim();
     if (!cleaned || !cleaned.includes("@")) {
-      setFaError("Digite seu e-mail vinculado à whitelist (ex.: seuemail@gmail.com).");
+      setFaError("Digite seu e-mail.");
       return;
     }
 
@@ -94,7 +88,7 @@ export function LoginScreen({
       if (!res.ok || !json.eligible) {
         setFaVerified(null);
         setFaError(
-          json.error || "Não foi possível validar seu e-mail na whitelist fechada."
+          json.error || "Não foi possível validar seu e-mail."
         );
         return;
       }
@@ -221,26 +215,16 @@ export function LoginScreen({
         <div className="absolute -bottom-36 -right-32 w-[28rem] h-[28rem] rounded-full bg-orange-400/12 dark:bg-teal-400/10 blur-3xl" />
       </div>
 
-      {/* Minimal Top Bar */}
+      {/* Top bar */}
       <header className="relative z-10 border-b border-paper-300/80 dark:border-sky-400/15 bg-paper-50/85 dark:bg-[#0B1324]/80 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-ink-900 dark:bg-sky-500 text-paper-50 dark:text-slate-950 flex items-center justify-center shadow-sm">
               <Layers className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-display text-lg font-bold leading-none text-ink-900 dark:text-white">
-                  ExatasLab
-                </span>
-                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-ph-light text-ph dark:bg-sky-950 dark:text-sky-300 border border-ph/20 dark:border-sky-400/25">
-                  UERJ · ENGENHARIA
-                </span>
-              </div>
-              <div className="text-[11px] font-mono text-ink-500 dark:text-slate-400">
-                SISTEMA DE ESTUDOS · ACESSO RESTRITO (WHITELIST)
-              </div>
-            </div>
+            <span className="font-display text-lg font-bold leading-none text-ink-900 dark:text-white">
+              ExatasLab
+            </span>
           </div>
 
           <button
@@ -251,7 +235,7 @@ export function LoginScreen({
             }}
             className="p-2 rounded-xl border border-paper-300 dark:border-blueprint-700 bg-paper-100 dark:bg-[#141B2D] text-ink-700 dark:text-slate-200 hover:bg-paper-200 dark:hover:bg-blueprint-800 transition"
             aria-label="Alternar tema"
-            title={dark ? "Mudar para Atelier Claro" : "Mudar para Blueprint Noturno"}
+            title={dark ? "Tema claro" : "Tema escuro"}
           >
             {dark ? (
               <Sun className="w-4 h-4 text-amber-300" />
@@ -262,122 +246,15 @@ export function LoginScreen({
         </div>
       </header>
 
-      {/* Main 2-column Studio Auth Container */}
-      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col justify-center">
+      <main className="relative z-10 flex-1 w-full max-w-md mx-auto px-4 sm:px-6 py-8 flex flex-col justify-center">
         {!dbConfigured && (
-          <div className="mb-6 rounded-2xl border border-amber-400/50 bg-amber-50/95 dark:bg-amber-950/60 px-4 py-3 text-xs text-amber-900 dark:text-amber-100 flex items-start gap-2.5 shadow-sm">
+          <div className="mb-4 rounded-xl border border-amber-400/50 bg-amber-50/95 dark:bg-amber-950/60 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-100 flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
-            <div className="space-y-0.5">
-              <div className="font-extrabold">
-                Banco de dados de produção ainda não vinculado na Vercel
-              </div>
-              <p className="opacity-90 leading-relaxed">
-                Conecte o <strong>Neon Postgres</strong> na aba <em>Storage</em> do projeto Vercel e faça redeploy para ativar a autenticação e a whitelist em produção.
-              </p>
-            </div>
+            <span>O login está indisponível no momento. Tente novamente em alguns minutos.</span>
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
-          {/* LEFT: Architectural Context & Discipline Overview (Stitch Screen 1) */}
-          <div className="lg:col-span-6 space-y-5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-paper-200/80 dark:bg-[#141B2D]/90 border border-paper-300 dark:border-sky-400/20 text-[11px] font-mono font-bold text-ph dark:text-sky-300 shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
-              UERJ MARACANÃ · AMBIENTE DE ESTUDO DIRIGIDO
-            </div>
-
-            <div className="space-y-3">
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight leading-[1.08] text-ink-900 dark:text-white">
-                Estudo Interativo de{" "}
-                <span className="bg-gradient-to-r from-sky-500 via-teal-500 to-orange-500 dark:from-sky-300 dark:via-teal-300 dark:to-amber-300 bg-clip-text text-transparent">
-                  Engenharia na UERJ
-                </span>
-              </h1>
-              <p className="text-sm sm:text-[15px] text-ink-600 dark:text-slate-300 leading-relaxed max-w-xl">
-                Videoaulas narradas com pausas inteligentes de 6 segundos, simuladores 3D/2D e resolução passo a passo de listas e provas para quem estuda focado.
-              </p>
-            </div>
-
-            {/* 3 Active Disciplines Mini Grid */}
-            <div className="space-y-2">
-              <div className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-ink-500 dark:text-slate-400">
-                3 Disciplinas Integradas
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div className="rounded-xl border border-paper-300/90 dark:border-sky-400/20 bg-paper-100/90 dark:bg-[#141B2D]/80 p-3 backdrop-blur-md">
-                  <div className="flex items-center justify-between text-ph dark:text-sky-400 mb-1.5">
-                    <Compass className="w-4 h-4" />
-                    <span className="font-mono text-[10px] opacity-75">GD · 12 Q</span>
-                  </div>
-                  <div className="font-display text-sm font-bold text-ink-900 dark:text-white truncate">
-                    Geom. Descritiva
-                  </div>
-                  <div className="text-[11px] text-ink-500 dark:text-slate-400 truncate">
-                    Épuras 3D ⇄ 2D
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-paper-300/90 dark:border-teal-400/20 bg-paper-100/90 dark:bg-[#141B2D]/80 p-3 backdrop-blur-md">
-                  <div className="flex items-center justify-between text-lt dark:text-teal-400 mb-1.5">
-                    <TrendingUp className="w-4 h-4" />
-                    <span className="font-mono text-[10px] opacity-75">CALC 1</span>
-                  </div>
-                  <div className="font-display text-sm font-bold text-ink-900 dark:text-white truncate">
-                    Cálculo 1
-                  </div>
-                  <div className="text-[11px] text-ink-500 dark:text-slate-400 truncate">
-                    Lista 1 · 18 Questões
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-paper-300/90 dark:border-orange-400/20 bg-paper-100/90 dark:bg-[#141B2D]/80 p-3 backdrop-blur-md">
-                  <div className="flex items-center justify-between text-orange-600 dark:text-orange-400 mb-1.5">
-                    <Atom className="w-4 h-4" />
-                    <span className="font-mono text-[10px] opacity-75">FÍS 1</span>
-                  </div>
-                  <div className="font-display text-sm font-bold text-ink-900 dark:text-white truncate">
-                    Física Teórica 1
-                  </div>
-                  <div className="text-[11px] text-ink-500 dark:text-slate-400 truncate">
-                    Bolt · P1 &amp; P2 (33 Q)
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Platform Access Status Card */}
-            <div className="studio-glass-panel rounded-2xl border border-paper-300/90 dark:border-sky-400/20 p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-ph dark:text-sky-300">
-                  <ShieldCheck className="w-4 h-4" />
-                  STATUS DE ACESSO
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-[10.5px] font-mono font-bold">
-                  Whitelist Fechada Ativa
-                </span>
-              </div>
-              <p className="text-xs text-ink-600 dark:text-slate-300 leading-relaxed">
-                Cada estudante autorizado define sua própria senha no <strong>Primeiro Acesso</strong> usando o e-mail vinculado e passa a entrar com usuário ou e-mail. Seu progresso e XP ficam salvos no banco próprio ({dbProvider === "postgres" ? "Neon Postgres" : dbProvider === "sqlite" ? "Banco Local SQL" : "Configuração pendente"}).
-              </p>
-            </div>
-          </div>
-
-          {/* RIGHT: Elevated Auth Console Card (Stitch Screen 1) */}
-          <div className="lg:col-span-6">
-            <div className="studio-glass-panel relative rounded-[22px] border border-paper-300 dark:border-sky-400/25 p-5 sm:p-7 space-y-5">
-              {/* Blueprint drafting vertex marks (+) */}
-              <span className="pointer-events-none absolute top-2.5 left-3 font-mono text-[11px] text-sky-500/45 select-none">
-                +
-              </span>
-              <span className="pointer-events-none absolute top-2.5 right-3 font-mono text-[11px] text-sky-500/45 select-none">
-                +
-              </span>
-              <span className="pointer-events-none absolute bottom-2.5 left-3 font-mono text-[11px] text-sky-500/45 select-none">
-                +
-              </span>
-              <span className="pointer-events-none absolute bottom-2.5 right-3 font-mono text-[11px] text-sky-500/45 select-none">
-                +
-              </span>
+        <div className="studio-glass-panel rounded-[22px] border border-paper-300 dark:border-sky-400/25 p-5 sm:p-7 space-y-5">
 
               {/* Mode Switcher: Entrar vs Primeiro Acesso */}
               <div className="grid grid-cols-2 p-1 rounded-xl bg-paper-200/80 dark:bg-[#070E1C] border border-paper-300/70 dark:border-slate-800">
@@ -417,11 +294,8 @@ export function LoginScreen({
                 <form onSubmit={handleLoginSubmit} className="space-y-4">
                   <div className="space-y-1">
                     <h2 className="font-display text-xl font-bold text-ink-900 dark:text-white">
-                      Acessar Plataforma
+                      Entrar
                     </h2>
-                    <p className="text-xs text-ink-500 dark:text-slate-400">
-                      Entre com seu nome de usuário ou e-mail vinculado na parte superior e sua senha logo abaixo.
-                    </p>
                   </div>
 
                   {/* Top Input: Usuário ou e-mail vinculado */}
@@ -433,9 +307,6 @@ export function LoginScreen({
                       >
                         Usuário ou e-mail vinculado
                       </label>
-                      <span className="font-mono text-[10px] text-ink-400 dark:text-slate-500">
-                        USER / GMAIL
-                      </span>
                     </div>
                     <div className="relative flex items-center">
                       <User className="w-4 h-4 text-ink-400 dark:text-slate-400 absolute left-3.5 pointer-events-none" />
@@ -446,7 +317,7 @@ export function LoginScreen({
                         autoComplete="username"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
-                        placeholder="Ex.: Rafael ou Rafaelmodiecai@gmail.com"
+                        placeholder="Usuário ou e-mail"
                         className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-paper-300 dark:border-slate-700 bg-white dark:bg-[#070E1C] text-sm text-ink-900 dark:text-white placeholder:text-ink-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/60 transition"
                       />
                     </div>
@@ -512,7 +383,7 @@ export function LoginScreen({
                     disabled={loginBusy || !dbConfigured}
                     className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-400 hover:from-sky-400 hover:to-cyan-300 disabled:opacity-50 text-slate-950 font-display text-sm font-extrabold shadow-[0_10px_28px_-6px_rgba(56,189,248,0.55)] inline-flex items-center justify-center gap-2 transition active:scale-[0.99]"
                   >
-                    <span>{loginBusy ? "Validando acesso..." : "Entrar no ExatasLab"}</span>
+                    <span>{loginBusy ? "Entrando..." : "Entrar"}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
 
@@ -525,14 +396,14 @@ export function LoginScreen({
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-ink-800 dark:text-slate-100">
-                        Primeiro acesso na plataforma?
+                        Primeiro acesso?
                       </div>
                       <div className="text-[11px] text-ink-500 dark:text-slate-400">
-                        Digite apenas seu e-mail autorizado para cadastrar sua senha agora.
+                        Use seu e-mail para criar sua senha.
                       </div>
                     </div>
                     <span className="shrink-0 font-mono text-[11px] font-extrabold text-ph dark:text-sky-300 group-hover:translate-x-0.5 transition">
-                      Ativar →
+                      Criar senha →
                     </span>
                   </button>
                 </form>
@@ -545,15 +416,11 @@ export function LoginScreen({
                   className="space-y-4"
                 >
                   <div className="space-y-1">
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-700 dark:text-amber-300 text-[10.5px] font-mono font-bold">
-                      <Sparkles className="w-3 h-3" />
-                      LIBERAÇÃO EXCLUSIVA · WHITELIST
-                    </div>
-                    <h2 className="font-display text-xl font-bold text-ink-900 dark:text-white pt-1">
-                      Primeiro Acesso
+                    <h2 className="font-display text-xl font-bold text-ink-900 dark:text-white">
+                      Primeiro acesso
                     </h2>
                     <p className="text-xs text-ink-500 dark:text-slate-400 leading-relaxed">
-                      Informe apenas o seu e-mail vinculado. Se você estiver na lista autorizada (ou for o acesso prioritário principal), o sistema pedirá sua nova senha na hora.
+                      Informe o e-mail liberado para você e crie sua senha.
                     </p>
                   </div>
 
@@ -573,7 +440,7 @@ export function LoginScreen({
                         autoComplete="email"
                         value={faEmail}
                         onChange={(e) => setFaEmail(e.target.value)}
-                        placeholder="Rafaelmodiecai@gmail.com"
+                        placeholder="seu@email.com"
                         className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-paper-300 dark:border-slate-700 bg-white dark:bg-[#070E1C] text-sm text-ink-900 dark:text-white placeholder:text-ink-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/60 transition"
                       />
                     </div>
@@ -594,7 +461,7 @@ export function LoginScreen({
                     disabled={faBusy || !dbConfigured}
                     className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-400 hover:from-sky-400 hover:to-cyan-300 disabled:opacity-50 text-slate-950 font-display text-sm font-extrabold shadow-[0_10px_28px_-6px_rgba(56,189,248,0.55)] inline-flex items-center justify-center gap-2 transition"
                   >
-                    <span>{faBusy ? "Verificando whitelist..." : "Verificar e-mail autorizado"}</span>
+                    <span>{faBusy ? "Verificando..." : "Continuar"}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </form>
@@ -622,8 +489,8 @@ export function LoginScreen({
                       <div className="min-w-0">
                         <div className="text-xs font-extrabold truncate">
                           {faVerified.isPrimaryOwner
-                            ? `Acesso Prioritário · Bem-vindo, ${faVerified.username}!`
-                            : `Whitelist confirmada · ${faVerified.username}`}
+                            ? `Bem-vindo, ${faVerified.username}!`
+                            : `E-mail confirmado · ${faVerified.username}`}
                         </div>
                         <div className="font-mono text-[11px] text-ink-600 dark:text-slate-300 truncate">
                           @{faVerified.username} · {faVerified.email}
@@ -637,10 +504,10 @@ export function LoginScreen({
 
                   <div className="space-y-1">
                     <h2 className="font-display text-lg font-bold text-ink-900 dark:text-white">
-                      Defina sua senha de acesso
+                      Crie sua senha
                     </h2>
                     <p className="text-xs text-ink-500 dark:text-slate-400">
-                      Após definir a senha, você entra direto — e nos próximos logins poderá usar{" "}
+                      Depois, você pode entrar com{" "}
                       <strong className="text-ink-800 dark:text-slate-200">{faVerified.username}</strong> ou{" "}
                       <strong className="text-ink-800 dark:text-slate-200">{faVerified.email}</strong>.
                     </p>
@@ -662,7 +529,7 @@ export function LoginScreen({
                         autoComplete="new-password"
                         value={faPassword}
                         onChange={(e) => setFaPassword(e.target.value)}
-                        placeholder="Crie sua senha pessoal"
+                        placeholder="Nova senha"
                         className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-paper-300 dark:border-slate-700 bg-white dark:bg-[#070E1C] text-sm text-ink-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/60 transition"
                       />
                       <button
@@ -737,13 +604,7 @@ export function LoginScreen({
                 </form>
               )}
 
-              <div className="pt-2 border-t border-paper-200/80 dark:border-slate-800/80 flex items-center justify-between text-[10px] font-mono text-ink-400 dark:text-slate-500">
-                <span>HASH SCRYPT · SESSÃO HTTPONLY</span>
-                <span>EXATASLAB · UERJ</span>
-              </div>
             </div>
-          </div>
-        </div>
       </main>
     </div>
   );

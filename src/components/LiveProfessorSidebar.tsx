@@ -275,9 +275,7 @@ export function LiveProfessorSidebar({
         : "from-ph-light/70 via-paper-50 to-paper-50 dark:from-sky-950/60 dark:via-blueprint-900 dark:to-blueprint-900";
 
   const subSubtitle =
-    voice.engine === "gemini-3.8"
-      ? voice.modelUsed
-      : subject === "fis1"
+    subject === "fis1"
         ? "Física Teórica 1 · Cinemática, Derivação & P1/P2"
         : subject === "calc1"
           ? "Pré-Cálculo & Cálculo I (UERJ)"

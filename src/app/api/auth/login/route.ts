@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Você ainda não definiu sua senha. Clique em 'Primeiro Acesso' e informe seu e-mail vinculado.",
+            "Você ainda não criou sua senha. Use 'Primeiro acesso' com seu e-mail.",
           code: "FIRST_ACCESS_REQUIRED",
           email: user.email,
           username: user.username,

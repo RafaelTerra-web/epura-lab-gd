@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
 
     if (!email || !email.includes("@")) {
       return NextResponse.json(
-        { error: "Digite um endereço de e-mail válido vinculado à whitelist." },
+        { error: "Digite um e-mail válido." },
         { status: 400 }
       );
     }
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "E-mail não encontrado na whitelist fechada do ExatasLab. Solicite liberação ao administrador.",
+            "Este e-mail ainda não foi liberado. Peça ao administrador para liberar seu acesso.",
           code: "NOT_WHITELISTED",
         },
         { status: 403 }
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
       );
     }
     return NextResponse.json(
-      { error: "Erro ao consultar a whitelist." },
+      { error: "Não foi possível verificar o e-mail agora." },
       { status: 500 }
     );
   }

@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
         dbConfigured: true,
         dbProvider,
         oauthDeprecated: true,
-        error: "Falha ao verificar sessão no banco de dados.",
+        error: "Não foi possível verificar sua sessão.",
       },
       { status: 500 }
     );

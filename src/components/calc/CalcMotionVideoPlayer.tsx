@@ -1673,7 +1673,7 @@ export function CalcMotionVideoPlayer({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="text-[11px] font-mono font-extrabold text-lt dark:text-teal-300">
-                {baseEp.number} · {baseEp.tag} · Voz Masculina Gemini 3.8 TTS
+                {baseEp.number} · {baseEp.tag}
               </div>
               <h3 className="font-display text-xl font-bold text-ink-900 dark:text-white mt-0.5">
                 {baseEp.title}

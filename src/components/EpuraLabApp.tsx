@@ -16,6 +16,7 @@ import {
   loadProgress,
   saveProgress,
   UserProgress,
+  withDefaultTheme,
 } from "@/lib/storage";
 import { useProfessorVoice } from "@/lib/voice";
 import type { AuthUser } from "@/lib/auth";
@@ -195,13 +196,6 @@ export function EpuraLabApp() {
     }
 
     const authParam = params.get("auth");
-    if (authParam === "ok") {
-      setAuthNotice("Login com Google realizado! Seu progresso agora fica vinculado à sua conta.");
-    } else if (authParam === "unconfigured") {
-      setAuthNotice("Configure GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET na Vercel para habilitar o login com Google.");
-    } else if (authParam === "cancelled") {
-      setAuthNotice("Login com Google cancelado. Você pode continuar usando normalmente.");
-    }
     if (authParam) {
       params.delete("auth");
       const nextQuery = params.toString();
@@ -237,7 +231,16 @@ export function EpuraLabApp() {
             if (pr.ok) {
               const pJson = (await pr.json()) as { data?: UserProgress | null };
               if (pJson.data && typeof pJson.data.xp === "number" && pJson.data.xp >= local.xp) {
-                const merged = { ...DEFAULT_PROGRESS, ...local, ...pJson.data };
+                const merged = withDefaultTheme({
+                  ...DEFAULT_PROGRESS,
+                  ...local,
+                  ...pJson.data,
+                  preferences: {
+                    ...DEFAULT_PROGRESS.preferences,
+                    ...local.preferences,
+                    ...(pJson.data.preferences ?? {}),
+                  },
+                });
                 setProgress(merged);
                 saveProgress(merged, data.user.sub);
               }
@@ -494,7 +497,11 @@ export function EpuraLabApp() {
   const updatePrefs = (patch: Partial<UserProgress["preferences"]>) => {
     updateProgress((prev) => ({
       ...prev,
-      preferences: { ...prev.preferences, ...patch },
+      preferences: {
+        ...prev.preferences,
+        ...patch,
+        ...(patch.theme ? { themeUserSet: true } : {}),
+      },
     }));
   };
 
@@ -778,10 +785,10 @@ export function EpuraLabApp() {
           </div>
           <div>
             <div className="font-display text-sm font-bold text-ink-900 dark:text-white">
-              ExatasLab · UERJ
+              ExatasLab
             </div>
-            <div className="font-mono text-[11px] text-ink-500 dark:text-slate-400">
-              Verificando sessão no banco de dados...
+            <div className="text-[11px] text-ink-500 dark:text-slate-400">
+              Carregando...
             </div>
           </div>
         </div>

@@ -37,7 +37,7 @@ export interface SafeUserRecord {
 export class DatabaseNotConfiguredError extends Error {
   constructor() {
     super(
-      "Banco de dados não configurado neste ambiente Vercel. Conecte o Neon Postgres na aba Storage e defina DATABASE_URL."
+      "O login está indisponível no momento. Tente novamente em alguns minutos."
     );
     this.name = "DatabaseNotConfiguredError";
   }

@@ -91,9 +91,6 @@ export function UserAccountMenu({
             <div className="text-[11px] font-mono text-ink-500 dark:text-slate-400 truncate">
               {user.email}
             </div>
-            <div className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 pt-0.5">
-              Sessão salva no banco próprio
-            </div>
           </div>
 
           {isAdmin && (
@@ -107,7 +104,7 @@ export function UserAccountMenu({
               className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-sky-400/35 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-bold text-ph dark:text-sky-300 transition"
             >
               <Users className="w-3.5 h-3.5" />
-              Gerenciar Whitelist Fechada
+              Gerenciar acessos
             </button>
           )}
 

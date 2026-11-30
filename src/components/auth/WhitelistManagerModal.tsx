@@ -42,12 +42,12 @@ export function WhitelistManagerModal({ open, onClose }: WhitelistManagerModalPr
         error?: string;
       };
       if (!res.ok || !json.users) {
-        setError(json.error || "Não foi possível carregar a whitelist.");
+        setError(json.error || "Não foi possível carregar a lista de acessos.");
         return;
       }
       setUsers(json.users);
     } catch {
-      setError("Erro de rede ao consultar whitelist.");
+      setError("Erro de rede ao carregar a lista.");
     } finally {
       setLoading(false);
     }
@@ -136,7 +136,7 @@ export function WhitelistManagerModal({ open, onClose }: WhitelistManagerModalPr
         return;
       }
       sfx.click();
-      setNotice(`Usuário ${userLabel} removido da whitelist.`);
+      setNotice(`Usuário ${userLabel} removido.`);
       await fetchUsers();
     } catch {
       setError("Erro de rede ao remover usuário.");
@@ -161,10 +161,10 @@ export function WhitelistManagerModal({ open, onClose }: WhitelistManagerModalPr
             </div>
             <div>
               <h3 className="font-display text-lg font-bold text-ink-900 dark:text-white leading-tight">
-                Whitelist Fechada de Usuários
+                Acessos liberados
               </h3>
               <p className="text-[11px] text-ink-500 dark:text-slate-400">
-                Somente e-mails autorizados aqui conseguem clicar em &ldquo;Primeiro Acesso&rdquo; e criar senha.
+                Só os e-mails desta lista conseguem criar senha no primeiro acesso.
               </p>
             </div>
           </div>
@@ -187,7 +187,7 @@ export function WhitelistManagerModal({ open, onClose }: WhitelistManagerModalPr
           >
             <div className="text-xs font-extrabold text-ink-800 dark:text-sky-300 flex items-center gap-1.5">
               <UserPlus className="w-4 h-4" />
-              Liberar Novo Usuário na Whitelist
+              Liberar novo usuário
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
@@ -229,7 +229,7 @@ export function WhitelistManagerModal({ open, onClose }: WhitelistManagerModalPr
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 text-xs font-extrabold transition"
               >
                 <UserPlus className="w-3.5 h-3.5" />
-                {submitting ? "Liberando..." : "Liberar na Whitelist"}
+                {submitting ? "Liberando..." : "Liberar acesso"}
               </button>
             </div>
           </form>
@@ -337,7 +337,7 @@ export function WhitelistManagerModal({ open, onClose }: WhitelistManagerModalPr
                           data-whitelist-delete={u.email.toLowerCase()}
                           onClick={() => void handleDelete(u.id, u.username)}
                           className="p-1.5 rounded-lg border border-rose-400/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-300 transition"
-                          title="Remover da whitelist"
+                          title="Remover acesso"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

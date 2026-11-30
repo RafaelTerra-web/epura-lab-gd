@@ -46,6 +46,8 @@ export interface UserProgress {
     notation: NotationMode;
     showXYZ: boolean;
     theme: "atelier" | "blueprint";
+    /** true once the student picked a theme manually (default is dark/blueprint) */
+    themeUserSet?: boolean;
     voiceRate: number;
     ttsModelTier: TtsModelTier;
     soundEffects: boolean;
@@ -100,13 +102,20 @@ export const DEFAULT_PROGRESS: UserProgress = {
   preferences: {
     notation: "uerj",
     showXYZ: true,
-    theme: "atelier",
+    theme: "blueprint",
     voiceRate: 1.0,
     ttsModelTier: "gemini-3.8-flash-tts",
     soundEffects: true,
   },
   updatedAt: new Date().toISOString(),
 };
+
+/** Dark ("blueprint") is the default; light only sticks if the student chose it. */
+export function withDefaultTheme(p: UserProgress): UserProgress {
+  if (p.preferences?.themeUserSet) return p;
+  if (p.preferences?.theme === "blueprint") return p;
+  return { ...p, preferences: { ...p.preferences, theme: "blueprint" } };
+}
 
 export function loadProgress(userId?: string | null): UserProgress {
   if (typeof window === "undefined") return DEFAULT_PROGRESS;
@@ -117,7 +126,7 @@ export function loadProgress(userId?: string | null): UserProgress {
       (userId ? window.localStorage.getItem(LEGACY_STORAGE_KEY) : null);
     if (!raw) return DEFAULT_PROGRESS;
     const parsed = JSON.parse(raw) as Partial<UserProgress>;
-    return {
+    return withDefaultTheme({
       ...DEFAULT_PROGRESS,
       ...parsed,
       watchedEpisodes: Array.isArray(parsed.watchedEpisodes)
@@ -166,7 +175,7 @@ export function loadProgress(userId?: string | null): UserProgress {
         ...DEFAULT_PROGRESS.preferences,
         ...(parsed.preferences ?? {}),
       },
-    };
+    });
   } catch {
     return DEFAULT_PROGRESS;
   }

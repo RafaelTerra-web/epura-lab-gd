@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
 
     if (!email || !email.includes("@")) {
       return NextResponse.json(
-        { error: "E-mail inválido para ativação de primeiro acesso." },
+        { error: "E-mail inválido." },
         { status: 400 }
       );
     }
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     if (!user) {
       return NextResponse.json(
         {
-          error: "E-mail não liberado na whitelist fechada do ExatasLab.",
+          error: "Este e-mail ainda não foi liberado.",
           code: "NOT_WHITELISTED",
         },
         { status: 403 }
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
     if (user.status !== "pending_first_access" || user.password_hash) {
       return NextResponse.json(
         {
-          error: "Este usuário já ativou a senha. Entre normalmente na aba 'Entrar'.",
+          error: "Você já criou sua senha. Entre na aba 'Entrar'.",
           code: "ALREADY_ACTIVATED",
         },
         { status: 409 }
