@@ -10,7 +10,7 @@ import { CALC_VIDEO_EPISODES } from "@/lib/calc-video-episodes";
 import { CALC_LIST_EPISODES } from "@/lib/calc-list-episodes";
 import { PHYSICS_VIDEO_EPISODES } from "@/lib/physics-video-episodes";
 import { PHYSICS_EXAM_QUESTIONS } from "@/lib/physics-exam-lists";
-import { GoogleAuthButton } from "./GoogleAuthButton";
+import { UserAccountMenu } from "./auth/UserAccountMenu";
 import { sfx } from "@/lib/sfx";
 import {
   ArrowRight,
@@ -30,16 +30,17 @@ import {
   Ruler,
   Sun,
   TrendingUp,
+  Users,
 } from "lucide-react";
 
 interface SubjectPortalProps {
   dark: boolean;
   onToggleTheme: () => void;
   progress: UserProgress;
-  authUser: AuthUser | null;
-  googleConfigured: boolean;
+  authUser: AuthUser;
   authNotice: string | null;
   onDismissAuthNotice: () => void;
+  onOpenWhitelistModal: () => void;
   onLogout: () => Promise<void>;
   onSelectGD: (section?: "lab" | "lessons" | "epura_list" | "practice" | "kit") => void;
   onSelectCalc1: (
@@ -74,9 +75,9 @@ export function SubjectPortal({
   onToggleTheme,
   progress,
   authUser,
-  googleConfigured,
   authNotice,
   onDismissAuthNotice,
+  onOpenWhitelistModal,
   onLogout,
   onSelectGD,
   onSelectCalc1,
@@ -130,7 +131,22 @@ export function SubjectPortal({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
+            {authUser.role === "admin" && (
+              <button
+                type="button"
+                data-hub-whitelist-btn
+                onClick={() => {
+                  sfx.click();
+                  onOpenWhitelistModal();
+                }}
+                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/30 text-ph dark:text-sky-300 text-xs font-extrabold transition"
+                title="Gerenciar Whitelist Fechada de Usuários"
+              >
+                <Users className="w-3.5 h-3.5" />
+                Whitelist
+              </button>
+            )}
             <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-100/80 dark:bg-amber-950/50 border border-amber-300/60 dark:border-amber-800 text-bisector dark:text-amber-300 text-xs font-mono font-extrabold">
               <Award className="w-3.5 h-3.5" /> {progress.xp} XP
             </span>
@@ -146,9 +162,9 @@ export function SubjectPortal({
                 <Moon className="w-4 h-4" />
               )}
             </button>
-            <GoogleAuthButton
+            <UserAccountMenu
               user={authUser}
-              googleConfigured={googleConfigured}
+              onOpenWhitelistModal={onOpenWhitelistModal}
               onLogout={onLogout}
             />
           </div>
@@ -171,10 +187,9 @@ export function SubjectPortal({
         )}
 
         <section className="space-y-3 max-w-4xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-ph/30 bg-ph-light/60 dark:bg-sky-950/50 text-ph dark:text-sky-300 font-mono text-[11px] font-extrabold">
-            {authUser
-              ? `OLÁ, ${authUser.name.split(" ")[0].toUpperCase()} · HUB DE ESTUDOS UERJ`
-              : "PLATAFORMA DE ESTUDOS · ENGENHARIA UERJ (3 DISCIPLINAS)"}
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-ph/30 bg-ph-light/60 dark:bg-sky-950/60 text-ph dark:text-sky-300 font-mono text-[11px] font-extrabold">
+            <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
+            {`OLÁ, ${(authUser.username || authUser.name).toUpperCase()} · HUB DE ESTUDOS UERJ`}
           </div>
           <h1 className="font-display text-3xl sm:text-5xl font-bold text-ink-900 dark:text-white tracking-tight leading-tight">
             Escolha a disciplina para entrar no laboratório
@@ -186,12 +201,18 @@ export function SubjectPortal({
           </p>
         </section>
 
-        {/* Resume Last Visit Banner */}
+        {/* Resume Last Visit Banner (Stitch elevated panel) */}
         {progress.lastVisit && resumeBadge && onResumeLastVisit && (
           <div
             data-resume-banner
-            className="rounded-2xl border border-amber-400/60 dark:border-amber-700/70 bg-gradient-to-r from-amber-50/90 via-paper-50 to-orange-50/70 dark:from-blueprint-900 dark:via-blueprint-900 dark:to-orange-950/30 p-4 shadow-draft flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="studio-glass-panel relative rounded-2xl border border-amber-400/60 dark:border-sky-400/30 bg-gradient-to-r from-amber-50/90 via-paper-50 to-orange-50/70 dark:from-[#121D35] dark:via-[#141F38] dark:to-orange-950/35 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
+            <span className="pointer-events-none hidden dark:block absolute top-1.5 left-2 font-mono text-[9px] text-sky-400/40 select-none">
+              + 00.1A
+            </span>
+            <span className="pointer-events-none hidden dark:block absolute top-1.5 right-2 font-mono text-[9px] text-sky-400/40 select-none">
+              + 00.1B
+            </span>
             <div className="flex items-start sm:items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                 <History className="w-5 h-5" />
@@ -230,7 +251,7 @@ export function SubjectPortal({
           {/* CARD 1: GEOMETRIA DESCRITIVA */}
           <div
             data-subject-card="gd"
-            className="group overflow-hidden rounded-3xl border border-paper-300 dark:border-blueprint-700 bg-paper-50 dark:bg-blueprint-900 shadow-draft hover:border-ph/70 transition-[border-color,box-shadow] flex flex-col justify-between"
+            className="studio-glass-panel group overflow-hidden rounded-3xl border border-paper-300 dark:border-sky-400/25 hover:border-ph/80 transition-[border-color,box-shadow] flex flex-col justify-between"
           >
             <div>
               {/* 16:9 Editorial Art Cover */}
@@ -309,7 +330,7 @@ export function SubjectPortal({
           {/* CARD 2: CÁLCULO 1 */}
           <div
             data-subject-card="calc1"
-            className="group overflow-hidden rounded-3xl border border-paper-300 dark:border-blueprint-700 bg-paper-50 dark:bg-blueprint-900 shadow-draft hover:border-lt/70 transition-[border-color,box-shadow] flex flex-col justify-between"
+            className="studio-glass-panel group overflow-hidden rounded-3xl border border-paper-300 dark:border-teal-400/25 hover:border-lt/80 transition-[border-color,box-shadow] flex flex-col justify-between"
           >
             <div>
               {/* 16:9 Editorial Art Cover */}
@@ -388,7 +409,7 @@ export function SubjectPortal({
           {/* CARD 3: FÍSICA TEÓRICA 1 */}
           <div
             data-subject-card="fis1"
-            className="group overflow-hidden rounded-3xl border border-orange-300/80 dark:border-orange-700/80 bg-paper-50 dark:bg-blueprint-900 shadow-draft hover:border-orange-500 transition-[border-color,box-shadow] flex flex-col justify-between md:col-span-2 xl:col-span-1"
+            className="studio-glass-panel group overflow-hidden rounded-3xl border border-orange-300/80 dark:border-orange-400/30 hover:border-orange-500 transition-[border-color,box-shadow] flex flex-col justify-between md:col-span-2 xl:col-span-1"
           >
             <div>
               {/* 16:9 Editorial Art Cover */}

@@ -32,6 +32,7 @@ interface CalcLessonsViewProps {
   onToggleComplete: (id: string) => void;
   onEpisodeWatched: (episodeId: string) => void;
   onToggleEpisodeWatched?: (episodeId: string) => void;
+  onCheckpointXp?: (xp: number, topicKey: string, isCorrect: boolean) => void;
   onOpenInCalcLab: (state: CalcLabState) => void;
   onJumpToPhysicsEpisode?: (episodeId: string) => void;
   voice: VoiceState;
@@ -47,6 +48,7 @@ export function CalcLessonsView({
   onToggleComplete,
   onEpisodeWatched,
   onToggleEpisodeWatched,
+  onCheckpointXp,
   onOpenInCalcLab,
   onJumpToPhysicsEpisode,
   voice,
@@ -136,6 +138,7 @@ export function CalcLessonsView({
         <CalcMotionVideoPlayer
           watchedEpisodes={watchedEpisodes}
           onEpisodeWatched={onEpisodeWatched}
+          onCheckpointXp={onCheckpointXp}
           onOpenInCalcLab={onOpenInCalcLab}
         />
       ) : viewMode === "list" ? (
@@ -143,6 +146,7 @@ export function CalcLessonsView({
           watchedEpisodes={watchedEpisodes}
           onEpisodeWatched={onEpisodeWatched}
           onToggleWatched={onToggleEpisodeWatched}
+          onCheckpointXp={onCheckpointXp}
           onOpenInCalcLab={onOpenInCalcLab}
           onJumpToPhysicsEpisode={onJumpToPhysicsEpisode}
         />

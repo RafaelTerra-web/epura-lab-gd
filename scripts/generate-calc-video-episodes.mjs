@@ -323,53 +323,89 @@ const EPISODES = [
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function fetchScenePcm(apiKey, scriptText, model) {
-  const prompt = `Leia em português do Brasil com voz masculina jovem, didática, natural e entusiasmada de professor universitário de Cálculo I (UERJ), em ritmo fluido e claro, sem pausas longas no fim:\n\n${scriptText}`;
+  const words = scriptText.trim().split(/\s+/).length;
+  const maxAllowedSec = Math.max(14, words / 1.45);
+  let lastValidPcm = null;
 
-  for (let attempt = 1; attempt <= 6; attempt++) {
-    const activeModel =
-      attempt >= 4 ? "gemini-3.8-flash-lite-tts" : model;
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName: "Charon" },
+  for (let sanityTry = 1; sanityTry <= 2; sanityTry++) {
+    let scenePcm = null;
+    let currentModel = model;
+    for (let attempt = 1; attempt <= 8; attempt++) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          body: JSON.stringify({
+            // Pure spoken text only: never prepend style/persona instructions inside parts[0].text
+            contents: [{ parts: [{ text: scriptText }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: "Charon" },
+                },
               },
             },
-          },
-        }),
-      }
-    );
-
-    if (res.status === 429 || res.status === 503) {
-      const waitMs = 12000 + attempt * 8000;
-      console.log(
-        `   ⏳ Rate limit (${res.status}) em ${activeModel}, aguardando ${Math.round(waitMs / 1000)}s...`
+          }),
+        }
       );
-      await sleep(waitMs);
-      continue;
+
+      if (res.status === 429 || res.status === 503) {
+        const errBody = await res.text().catch(() => "");
+        const isDailyQuota =
+          errBody.includes("GenerateRequestsPerDay") ||
+          errBody.includes("generate_requests_per_model_per_day");
+        if (isDailyQuota && currentModel === "gemini-3.8-flash-tts") {
+          console.log(
+            "   ⚠️ Cota diária (RPD 100/dia) atingida em gemini-3.8-flash-tts — alternando para gemini-3.8-flash-lite-tts..."
+          );
+          currentModel = "gemini-3.8-flash-lite-tts";
+          await sleep(1500);
+          continue;
+        }
+        if (isDailyQuota) {
+          throw new Error(`Daily RPD quota exhausted on ${currentModel}: ${errBody.slice(0, 220)}`);
+        }
+        const waitMs = 12000 + attempt * 8000;
+        console.log(
+          `   ⏳ Rate limit (${res.status}) em ${currentModel}, aguardando ${Math.round(waitMs / 1000)}s...`
+        );
+        await sleep(waitMs);
+        continue;
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 260)}`);
+      }
+      const j = await res.json();
+      const inline = j.candidates?.[0]?.content?.parts?.find(
+        (p) => p.inlineData?.data
+      )?.inlineData;
+      if (!inline?.data) throw new Error("Empty audio payload");
+      const raw = Buffer.from(inline.data, "base64");
+      scenePcm = cleanGeminiTtsPcm(stripWavHeaderIfNeeded(raw));
+      break;
     }
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 260)}`);
+
+    if (!scenePcm) {
+      throw new Error("Exceeded retry attempts after HTTP 429/503");
     }
-    const j = await res.json();
-    const inline = j.candidates?.[0]?.content?.parts?.find(
-      (p) => p.inlineData?.data
-    )?.inlineData;
-    if (!inline?.data) throw new Error("Empty audio payload");
-    const raw = Buffer.from(inline.data, "base64");
-    return cleanGeminiTtsPcm(stripWavHeaderIfNeeded(raw));
+
+    lastValidPcm = scenePcm;
+    const pcmDurationSec = scenePcm.length / (24000 * 2);
+    if (pcmDurationSec <= maxAllowedSec) {
+      return scenePcm;
+    }
+    console.log(
+      `   ⚠️ Cena anormalmente longa (${pcmDurationSec.toFixed(1)}s > ${maxAllowedSec.toFixed(1)}s para ${words} palavras) — regerando (tentativa ${sanityTry}/2)...`
+    );
+    await sleep(3000);
   }
-  throw new Error("Exceeded retry attempts after HTTP 429/503");
+
+  return lastValidPcm;
 }
 
 async function main() {
@@ -381,7 +417,7 @@ async function main() {
     return;
   }
 
-  const model = "gemini-3.8-flash-tts";
+  const model = process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-tts";
   const sampleRate = 24000;
   const bytesPerSec = sampleRate * 2;
   const pauseBuf = Buffer.alloc(Math.round(0.32 * bytesPerSec));

@@ -44,4 +44,6 @@ next-env.d.ts
 
 # local data
 /data/*.db
+/data/*.db-wal
+/data/*.db-shm
 /data/*.sqlite

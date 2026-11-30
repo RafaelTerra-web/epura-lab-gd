@@ -1,33 +1,30 @@
 import crypto from "node:crypto";
+import type { NextRequest, NextResponse } from "next/server";
+import {
+  createDbSession,
+  deleteSessionByHash,
+  findActiveUserBySessionHash,
+  type DbUserRow,
+  type UserRole,
+} from "./db";
 
 export interface AuthUser {
+  id: string;
+  /** Kept equal to `id` for backward compatibility with localStorage progress namespaces */
   sub: string;
+  username: string;
   name: string;
   email: string;
+  role: UserRole;
+  isPrimaryOwner: boolean;
   picture?: string;
 }
 
-interface SessionPayload extends AuthUser {
-  exp: number;
-}
-
 export const SESSION_COOKIE_NAME = "exataslab_session";
+/** @deprecated Google OAuth was replaced by ExatasLab native DB-backed auth. */
 export const OAUTH_STATE_COOKIE_NAME = "exataslab_oauth";
 
-export function isGoogleAuthConfigured(): boolean {
-  return Boolean(
-    process.env.GOOGLE_CLIENT_ID?.trim() &&
-      process.env.GOOGLE_CLIENT_SECRET?.trim()
-  );
-}
-
-function getSigningSecret(): string {
-  const secret =
-    process.env.AUTH_SECRET?.trim() ||
-    process.env.GOOGLE_CLIENT_SECRET?.trim() ||
-    "exataslab-dev-fallback-secret-change-in-prod";
-  return secret;
-}
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
 function base64UrlEncode(input: Buffer | string): string {
   return Buffer.from(input)
@@ -35,68 +32,6 @@ function base64UrlEncode(input: Buffer | string): string {
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=+$/g, "");
-}
-
-function base64UrlDecode(input: string): Buffer {
-  const normalized = input.replace(/-/g, "+").replace(/_/g, "/");
-  const pad = normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
-  return Buffer.from(normalized + pad, "base64");
-}
-
-function sign(data: string): string {
-  return base64UrlEncode(
-    crypto.createHmac("sha256", getSigningSecret()).update(data).digest()
-  );
-}
-
-export function createSessionToken(user: AuthUser, ttlSeconds = 60 * 60 * 24 * 30): string {
-  const payload: SessionPayload = {
-    ...user,
-    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
-  };
-  const encoded = base64UrlEncode(JSON.stringify(payload));
-  const signature = sign(encoded);
-  return `${encoded}.${signature}`;
-}
-
-export function verifySessionToken(token: string | undefined): AuthUser | null {
-  if (!token) return null;
-  const parts = token.split(".");
-  if (parts.length !== 2) return null;
-  const [encoded, providedSig] = parts;
-  const expectedSig = sign(encoded);
-  const a = Buffer.from(providedSig);
-  const b = Buffer.from(expectedSig);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-    return null;
-  }
-  try {
-    const parsed = JSON.parse(base64UrlDecode(encoded).toString("utf8")) as SessionPayload;
-    if (!parsed.sub || !parsed.email || parsed.exp < Math.floor(Date.now() / 1000)) {
-      return null;
-    }
-    return {
-      sub: parsed.sub,
-      name: parsed.name || parsed.email,
-      email: parsed.email,
-      picture: parsed.picture,
-    };
-  } catch {
-    return null;
-  }
-}
-
-export function generateOAuthPkce(): {
-  state: string;
-  codeVerifier: string;
-  codeChallenge: string;
-} {
-  const state = base64UrlEncode(crypto.randomBytes(24));
-  const codeVerifier = base64UrlEncode(crypto.randomBytes(32));
-  const codeChallenge = base64UrlEncode(
-    crypto.createHash("sha256").update(codeVerifier).digest()
-  );
-  return { state, codeVerifier, codeChallenge };
 }
 
 export function getRequestOrigin(req: Request): string {
@@ -107,4 +42,93 @@ export function getRequestOrigin(req: Request): string {
   }
   const url = new URL(req.url);
   return url.origin;
+}
+
+/**
+ * Generates a salted scrypt password hash: `scrypt$<saltHex>$<hashHex>`.
+ */
+export function hashPassword(plainPassword: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(plainPassword, salt, 64).toString("hex");
+  return `scrypt$${salt}$${derived}`;
+}
+
+/**
+ * Constant-time scrypt password verification.
+ */
+export function verifyPassword(plainPassword: string, storedHash: string | null): boolean {
+  if (!storedHash || !storedHash.startsWith("scrypt$")) return false;
+  const parts = storedHash.split("$");
+  if (parts.length !== 3) return false;
+  const [, salt, expectedHex] = parts;
+  if (!salt || !expectedHex) return false;
+  try {
+    const derived = crypto.scryptSync(plainPassword, salt, 64);
+    const expected = Buffer.from(expectedHex, "hex");
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
+export function hashSessionToken(rawToken: string): string {
+  return crypto.createHash("sha256").update(rawToken).digest("hex");
+}
+
+export function toAuthUser(row: DbUserRow): AuthUser {
+  return {
+    id: row.id,
+    sub: row.id,
+    username: row.username,
+    name: row.username,
+    email: row.email,
+    role: row.role === "admin" ? "admin" : "student",
+    isPrimaryOwner: Number(row.is_primary_owner) === 1,
+  };
+}
+
+export async function issueSessionCookie(params: {
+  res: NextResponse;
+  user: DbUserRow;
+  req: Request;
+}): Promise<AuthUser> {
+  const rawToken = base64UrlEncode(crypto.randomBytes(32));
+  const tokenHash = hashSessionToken(rawToken);
+  const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString();
+  await createDbSession({
+    tokenHash,
+    userId: params.user.id,
+    expiresAt,
+    userAgent: params.req.headers.get("user-agent")?.slice(0, 180) ?? null,
+  });
+
+  const origin = getRequestOrigin(params.req);
+  params.res.cookies.set(SESSION_COOKIE_NAME, rawToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: origin.startsWith("https://"),
+    path: "/",
+    maxAge: SESSION_TTL_SECONDS,
+  });
+  return toAuthUser(params.user);
+}
+
+export async function getAuthenticatedUser(req: NextRequest): Promise<AuthUser | null> {
+  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  if (!token) return null;
+  const tokenHash = hashSessionToken(token);
+  const row = await findActiveUserBySessionHash(tokenHash);
+  return row ? toAuthUser(row) : null;
+}
+
+export async function revokeSessionFromRequest(req: NextRequest): Promise<void> {
+  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  if (!token) return;
+  await deleteSessionByHash(hashSessionToken(token)).catch(() => {});
+}
+
+/** @deprecated Google OAuth was replaced by ExatasLab native DB-backed auth. */
+export function isGoogleAuthConfigured(): boolean {
+  return false;
 }

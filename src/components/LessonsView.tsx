@@ -30,6 +30,7 @@ interface LessonsViewProps {
   completedLessons: string[];
   watchedEpisodes: string[];
   onEpisodeWatched: (episodeId: string) => void;
+  onCheckpointXp?: (xp: number, topicKey: string, isCorrect: boolean) => void;
   onToggleComplete: (id: string) => void;
   onOpenInLab: (payload: LabLaunchPayload) => void;
   voice: VoiceState;
@@ -88,6 +89,7 @@ export function LessonsView({
   completedLessons,
   watchedEpisodes,
   onEpisodeWatched,
+  onCheckpointXp,
   onToggleComplete,
   onOpenInLab,
   voice,
@@ -182,6 +184,7 @@ export function LessonsView({
         <MotionVideoPlayer
           watchedEpisodes={watchedEpisodes}
           onEpisodeWatched={onEpisodeWatched}
+          onCheckpointXp={onCheckpointXp}
           onOpenInLab={onOpenInLab}
         />
       )}

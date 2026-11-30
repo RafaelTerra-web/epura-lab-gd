@@ -10,6 +10,12 @@ import {
 } from "@/lib/calc-video-episodes";
 import { CalcLabState } from "@/lib/calc-math";
 import { LipSyncMascot, MouthFrame } from "@/components/LipSyncMascot";
+import { InteractivePauseCard } from "@/components/video/InteractivePauseCard";
+import {
+  CheckpointMarkersOverlay,
+  CheckpointToggleButton,
+  useCheckpointController,
+} from "@/components/video/useCheckpointController";
 import { playVideoSound, type VideoSound } from "@/lib/video-effects";
 import { sfx } from "@/lib/sfx";
 import styles from "@/components/MotionVideoPlayer.module.css";
@@ -31,6 +37,7 @@ import {
 interface CalcMotionVideoPlayerProps {
   watchedEpisodes?: string[];
   onEpisodeWatched?: (episodeId: string) => void;
+  onCheckpointXp?: (xp: number, topicKey: string, isCorrect: boolean) => void;
   onOpenInCalcLab: (state: CalcLabState) => void;
 }
 
@@ -961,6 +968,7 @@ function CalcSceneCanvas({
 export function CalcMotionVideoPlayer({
   watchedEpisodes = [],
   onEpisodeWatched,
+  onCheckpointXp,
   onOpenInCalcLab,
 }: CalcMotionVideoPlayerProps) {
   const [epIndex, setEpIndex] = useState(0);
@@ -1243,6 +1251,39 @@ export function CalcMotionVideoPlayer({
     [effectiveDuration]
   );
 
+  const pauseForCheckpoint = useCallback(() => {
+    audioRef.current?.pause();
+    setIsPlaying(false);
+  }, []);
+
+  const resumeFromCheckpoint = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    ensureAudioGraph();
+    audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+  }, [ensureAudioGraph]);
+
+  const cpCtrl = useCheckpointController({
+    episodeId: baseEp.id,
+    scenes,
+    currentTime,
+    isPlaying,
+    pausePlayback: pauseForCheckpoint,
+    resumePlayback: resumeFromCheckpoint,
+    onCheckpointAnswer: (cp, isCorrect, xp) => {
+      onCheckpointXp?.(xp, `video:${cp.episodeId}`, isCorrect);
+    },
+  });
+
+  const handleSeek = useCallback(
+    (sec: number) => {
+      const clamped = Math.max(0, Math.min(effectiveDuration, sec));
+      cpCtrl.notifySeek(clamped);
+      seekToSeconds(clamped);
+    },
+    [cpCtrl, effectiveDuration, seekToSeconds]
+  );
+
   const selectEpisode = useCallback((idx: number) => {
     const safe = ((idx % CALC_VIDEO_EPISODES.length) + CALC_VIDEO_EPISODES.length) % CALC_VIDEO_EPISODES.length;
     const audio = audioRef.current;
@@ -1390,12 +1431,21 @@ export function CalcMotionVideoPlayer({
             )}
 
             {/* Big Play Overlay when paused at t = 0 */}
-            {!isPlaying && currentTime < 0.25 && (
+            {!isPlaying && !cpCtrl.activeCheckpoint && currentTime < 0.25 && (
               <div className="absolute inset-0 flex items-center justify-center bg-slate-950/35 pointer-events-none">
                 <div className="w-16 h-16 rounded-full bg-sky-500/95 text-slate-950 flex items-center justify-center shadow-2xl">
                   <Play className="w-7 h-7 fill-current ml-0.5" />
                 </div>
               </div>
+            )}
+
+            {cpCtrl.activeCheckpoint && (
+              <InteractivePauseCard
+                checkpoint={cpCtrl.activeCheckpoint}
+                accentColor={baseEp.themeAccent}
+                onAnswer={cpCtrl.handleAnswer}
+                onResume={cpCtrl.handleResume}
+              />
             )}
           </div>
 
@@ -1455,6 +1505,10 @@ export function CalcMotionVideoPlayer({
                     );
                   })}
                 </div>
+                <CheckpointMarkersOverlay
+                  checkpoints={cpCtrl.resolvedCheckpoints}
+                  effectiveDuration={effectiveDuration}
+                />
                 <input
                   type="range"
                   min={0}
@@ -1472,7 +1526,7 @@ export function CalcMotionVideoPlayer({
                   }}
                   onClick={(e) => e.stopPropagation()}
                   onChange={(e) => {
-                    seekToSeconds((Number(e.target.value) / 1000) * effectiveDuration);
+                    handleSeek((Number(e.target.value) / 1000) * effectiveDuration);
                     if (isFullscreen) revealControls();
                   }}
                   aria-label="Linha do tempo do vídeo de Cálculo 1"
@@ -1488,7 +1542,7 @@ export function CalcMotionVideoPlayer({
                     type="button"
                     onClick={() => {
                       playCueSound("click");
-                      seekToSeconds(sc.startSec + 0.05);
+                      handleSeek(sc.startSec + 0.05);
                     }}
                     className={`shrink-0 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold transition ${
                       idx === sceneIndex
@@ -1521,7 +1575,7 @@ export function CalcMotionVideoPlayer({
                 </button>
                 <button
                   type="button"
-                  onClick={() => seekToSeconds(currentTime - 5)}
+                  onClick={() => handleSeek(currentTime - 5)}
                   className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300"
                   aria-label="Voltar 5 segundos"
                 >
@@ -1586,6 +1640,11 @@ export function CalcMotionVideoPlayer({
                 >
                   {playbackRate}x
                 </button>
+                <CheckpointToggleButton
+                  enabled={cpCtrl.checkpointsEnabled}
+                  count={cpCtrl.resolvedCheckpoints.length}
+                  onToggle={() => cpCtrl.setCheckpointsEnabled((v) => !v)}
+                />
                 <button
                   type="button"
                   onClick={() => setShowCaptions((v) => !v)}

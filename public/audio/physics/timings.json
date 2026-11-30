@@ -1,205 +1,205 @@
 {
   "fis-ep01": {
     "audioSrc": "/audio/physics/fis-ep01.mp3",
-    "duration": 194.88,
+    "duration": 150.72,
     "scenes": [
       {
         "id": "ref-frame",
         "label": "1. Movimento Depende do Referencial",
         "subtitle": "Você sentado no ônibus está parado para o motorista, mas a 60 km/h para quem está no ponto!",
         "startSec": 0,
-        "endSec": 37.55
+        "endSec": 34.44
       },
       {
         "id": "axis-dx",
         "label": "2. Eixo Orientado, Posição x(t) e Deslocamento Δx",
         "subtitle": "A posição x(t) marca onde o corpo está no instante t. O deslocamento Δx = x₂ − x₁ mede a mudança líquida!",
-        "startSec": 37.55,
-        "endSec": 99.659
+        "startSec": 34.44,
+        "endSec": 78.309
       },
       {
         "id": "xt-graph",
         "label": "3. O Gráfico x(t): Transformando Movimento em Filme",
         "subtitle": "O gráfico x por t não é a estrada curva — é a história de cada instante registrada no papel!",
-        "startSec": 99.659,
-        "endSec": 153.569
+        "startSec": 78.309,
+        "endSec": 109.989
       },
       {
         "id": "vmed-secant",
         "label": "4. Velocidade Média = Inclinação da Reta Secante",
         "subtitle": "v_méd = Δx / Δt mede o passo médio no intervalo, ligando dois pontos por uma reta secante.",
-        "startSec": 153.569,
-        "endSec": 194.879
+        "startSec": 109.989,
+        "endSec": 150.719
       }
     ]
   },
   "fis-ep02": {
     "audioSrc": "/audio/physics/fis-ep02.mp3",
-    "duration": 147.82,
+    "duration": 127.77,
     "scenes": [
       {
         "id": "bolt-start-20m",
         "label": "1. Largada & Primeiros 20m: Bolt Estava Atrás!",
         "subtitle": "Com 1,95m de altura, Bolt demora mais para embalar: em t = 2,88 s (20 m) sua média parcial ainda é 6,9 m/s!",
         "startSec": 0,
-        "endSec": 36.1
+        "endSec": 41.23
       },
       {
         "id": "bolt-surge-80m",
         "label": "2. Entre 60m e 80m: O Pico de 44,2 km/h Passando Todos!",
         "subtitle": "Na metade final da pista, Bolt embala para ~12,3 m/s (44,2 km/h), engole o pelotão e dispara isolado!",
-        "startSec": 36.1,
-        "endSec": 81.559
+        "startSec": 41.23,
+        "endSec": 68.149
       },
       {
         "id": "bolt-vs-ghost",
         "label": "3. Duelo: Bolt Real vs. 'Bolt Fantasma' (10,44 m/s)",
         "subtitle": "Um corredor fantasma a v_méd constante de 10,44 m/s cruza os 100m junto, mas está 10 metros na frente aos 2,88s!",
-        "startSec": 81.559,
-        "endSec": 113.689
+        "startSec": 68.149,
+        "endSec": 95.159
       },
       {
         "id": "bolt-question",
         "label": "4. Por que v_méd Não É Confiável & O que Falta?",
         "subtitle": "Velocidade média apaga arrancada, pico e desaceleração. Precisamos da velocidade em CADA instante!",
-        "startSec": 113.689,
-        "endSec": 147.819
+        "startSec": 95.159,
+        "endSec": 127.769
       }
     ]
   },
   "fis-ep03": {
     "audioSrc": "/audio/physics/fis-ep03.mp3",
-    "duration": 198.35,
+    "duration": 156.5,
     "scenes": [
       {
         "id": "slice-time",
         "label": "1. Fatiando o Tempo (10s → 1s → 0,1s → 0,001s)",
         "subtitle": "Quanto menor a janela de medição Δt ao redor de t, menos a velocidade muda lá dentro!",
         "startSec": 0,
-        "endSec": 62.11
+        "endSec": 36.68
       },
       {
         "id": "secant-to-tangent",
         "label": "2. Zoom Geométrico: Reta Secante → Reta Tangente",
         "subtitle": "Quando Δt encolhe, o segundo ponto desliza pela curva até beijar o primeiro ponto na tangente!",
-        "startSec": 62.11,
-        "endSec": 97.149
+        "startSec": 36.68,
+        "endSec": 72.099
       },
       {
         "id": "zero-over-zero",
         "label": "3. O Enigma do 0/0: Por que Não Jogar Δt = 0 Direto?",
         "subtitle": "Se trocarmos Δt = 0 antes de fatorar, dá (x(t)−x(t))/0 = 0/0! O truque é cortar Δt em cima e embaixo!",
-        "startSec": 97.149,
-        "endSec": 135.009
+        "startSec": 72.099,
+        "endSec": 111.349
       },
       {
         "id": "cubic-board",
         "label": "4. Na Lousa: x = t³  ⇒  v_méd = 3t² | + 3tΔt + Δt² → 3t²",
         "subtitle": "Exatamente como na Foto 2 do quadro: separamos com uma barra vertical quem fica e quem morre no limite!",
-        "startSec": 135.009,
-        "endSec": 198.349
+        "startSec": 111.349,
+        "endSec": 156.499
       }
     ]
   },
   "fis-ep04": {
     "audioSrc": "/audio/physics/fis-ep04.mp3",
-    "duration": 208.58,
+    "duration": 162.29,
     "scenes": [
       {
         "id": "pascal-ladder",
         "label": "1. A Escada do Binômio de Newton na Lousa (n = 0 até 6)",
         "subtitle": "Olhando a Foto 1 da lousa: o coeficiente do 2º termo em (t + Δt)ⁿ é SEMPRE o próprio expoente n!",
         "startSec": 0,
-        "endSec": 53.71
+        "endSec": 48.73
       },
       {
         "id": "cancel-t4",
         "label": "2. Provando com x = t⁴: Cortando Δt na Lousa!",
         "subtitle": "v_méd = [(t + Δt)⁴ − t⁴] / Δt = Δt(4t³ + ...) / Δt = 4t³ + ...  ⇒  v = 4t³!",
-        "startSec": 53.71,
-        "endSec": 96.089
+        "startSec": 48.73,
+        "endSec": 93.909
       },
       {
         "id": "power-rule-box",
         "label": "3. O Retângulo Mágico: x = tⁿ  →  v = n · tⁿ⁻¹",
         "subtitle": "Não precisamos expandir binômio toda vida! Descobrimos a lei universal: tomba n e reduz o expoente em 1!",
-        "startSec": 96.089,
-        "endSec": 152.419
+        "startSec": 93.909,
+        "endSec": 124.559
       },
       {
         "id": "any-variable",
         "label": "4. 'Derivação' Não Depende das Letras (z = w³)",
         "subtitle": "No cantinho direito da Foto 1: z = w³ ⇒ lim (Δz / Δw) = 3w². É uma operação matemática pura!",
-        "startSec": 152.419,
-        "endSec": 208.579
+        "startSec": 124.559,
+        "endSec": 162.289
       }
     ]
   },
   "fis-ep05": {
     "audioSrc": "/audio/physics/fis-ep05.mp3",
-    "duration": 202.38,
+    "duration": 183.76,
     "scenes": [
       {
         "id": "exponent-drop",
         "label": "1. O 'Tombo do Expoente' + Casos c e t",
         "subtitle": "Expoente desce multiplicando e perde 1. Constante c = c·t⁰ ⇒ 0·c = 0! Reta y = t = 1·t¹ ⇒ 1·t⁰ = 1!",
         "startSec": 0,
-        "endSec": 68.22
+        "endSec": 48.88
       },
       {
         "id": "constant-mult",
         "label": "2. Número na Frente Multiplica: x = 3t⁴  ⇒  v = 12t³",
         "subtitle": "Direto da Foto 2 da lousa: a constante na frente NÃO zera quando multiplica t⁴ — ela espera e multiplica o tombo!",
-        "startSec": 68.22,
-        "endSec": 115.089
+        "startSec": 48.88,
+        "endSec": 99.769
       },
       {
         "id": "sum-rule",
         "label": "3. Regra da Soma: Derive Pedaço por Pedaço!",
         "subtitle": "x = f(t) + g(t) ⇒ v = df/dt + dg/dt. Exemplo da lousa: x = t² + t³ ⇒ v = 2t + 3t²!",
-        "startSec": 115.089,
-        "endSec": 156.709
+        "startSec": 99.769,
+        "endSec": 142.459
       },
       {
         "id": "neg-roots-traps",
         "label": "4. Frações, Raízes (t⁻², t¹⁄²) e os 4 Erros Clássicos",
         "subtitle": "Reescreva como potência antes de tombar! Cuidado com sinal negativo no expoente: −2 − 1 = −3!",
-        "startSec": 156.709,
-        "endSec": 202.379
+        "startSec": 142.459,
+        "endSec": 183.759
       }
     ]
   },
   "fis-ep06": {
     "audioSrc": "/audio/physics/fis-ep06.mp3",
-    "duration": 189.44,
+    "duration": 147.54,
     "scenes": [
       {
         "id": "acc-def",
         "label": "1. Definição na Lousa: a ≡ lim (Δv / Δt) = dv/dt",
         "subtitle": "Velocidade mede quão rápido x muda; aceleração mede quão rápido a própria velocidade v muda!",
         "startSec": 0,
-        "endSec": 51.78
+        "endSec": 36.67
       },
       {
         "id": "t10-cascade",
         "label": "2. A Cascata da Foto 4: x = t¹⁰  →  v = 10t⁹  →  a = 90t⁸",
         "subtitle": "Derivando duas vezes seguidas: 10 tomba primeiro, depois o 9 tomba e multiplica o 10 (10 · 9 = 90)!",
-        "startSec": 51.78,
-        "endSec": 107.769
+        "startSec": 36.67,
+        "endSec": 73.469
       },
       {
         "id": "sign-speedup-brake",
         "label": "3. Pegadinha dos Sinais: Acelerar vs. Frear!",
         "subtitle": "v e a com MESMO sinal = módulo da velocidade cresce. SINAIS OPOSTOS = o corpo está freando!",
-        "startSec": 107.769,
-        "endSec": 148.429
+        "startSec": 73.469,
+        "endSec": 110.129
       },
       {
         "id": "mruv-origin",
         "label": "4. De Onde Vem o 'Sorvetão' do Ensino Médio!",
         "subtitle": "Derivando x(t) = x₀ + v₀t + ½at² nasce v(t) = v₀ + at e depois a constante a!",
-        "startSec": 148.429,
-        "endSec": 189.439
+        "startSec": 110.129,
+        "endSec": 147.539
       }
     ]
   },
@@ -239,69 +239,69 @@
   },
   "fis-ep08": {
     "audioSrc": "/audio/physics/fis-ep08.mp3",
-    "duration": 216.42,
+    "duration": 174.42,
     "scenes": [
       {
         "id": "top10-setup",
         "label": "1. O 'Top 10' da Lousa (e Questão 11 da Lista P1!)",
         "subtitle": "r⃗(t) = (40t, −5t² + 30t) descreve um projétil: sombra em X anda uniforme (40t); sombra em Y sobe e cai (−5t² + 30t)!",
         "startSec": 0,
-        "endSec": 41.64
+        "endSec": 37.86
       },
       {
         "id": "top10-item-a",
         "label": "2. Item (a): Derivando v⃗(t) = (40, −10t + 30) e a⃗(t) = (0, −10)",
         "subtitle": "Aplicando a regra do tombo em cada coordenada duas vezes seguidas — sem mistura entre X e Y!",
-        "startSec": 41.64,
-        "endSec": 107.909
+        "startSec": 37.86,
+        "endSec": 82.589
       },
       {
         "id": "top10-vmed-amed",
         "label": "3. Item (b): v⃗_méd e a⃗_méd (t = 0→1 s da Lousa e 0→2 s da P1)",
         "subtitle": "Na lousa (0→1 s): v⃗_méd = (40, 25). Na P1 Q11 (0→2 s): v⃗_méd = (40, 20). Já a⃗_méd = (0, −10) nos dois!",
-        "startSec": 107.909,
-        "endSec": 165.329
+        "startSec": 82.589,
+        "endSec": 128.959
       },
       {
         "id": "top10-ymax-solo",
         "label": "4. Itens (c), (d), (e) da Prova: Altura Máxima e Solo!",
         "subtitle": "No topo da trajetória a sombra vertical PARA de subir (v_y = 0)! E ao bater no solo, a altura y(t) zera!",
-        "startSec": 165.329,
-        "endSec": 216.419
+        "startSec": 128.959,
+        "endSec": 174.419
       }
     ]
   },
   "fis-ep09": {
     "audioSrc": "/audio/physics/fis-ep09.mp3",
-    "duration": 204.13,
+    "duration": 167.47,
     "scenes": [
       {
         "id": "p1-5step-recipe",
         "label": "1. Um Terço da Prova P1 Segue os Mesmos 5 Passos!",
         "subtitle": "As questões Q01, Q05, Q09, Q11, Q14 e Q15 perguntam os MESMOS itens (a)–(e)! Basta dominar a receita!",
         "startSec": 0,
-        "endSec": 75.59
+        "endSec": 48.04
       },
       {
         "id": "p1-q09-cubic-x",
         "label": "2. Alerta na Q09: r⃗(t) = (t³, −5t² + 20t) · aₓ Varia!",
         "subtitle": "Aqui x = t³ ⇒ vₓ = 3t² ⇒ aₓ = 6t! Então a_méd(0→2 s) = (6, −10), mas a(t) = (6t, −10) muda a cada segundo!",
-        "startSec": 75.59,
-        "endSec": 139.399
+        "startSec": 48.04,
+        "endSec": 94.319
       },
       {
         "id": "p1-q15-trap",
         "label": "3. A Grande Pegadinha da Q15: r⃗(t) = (t, t³ − 2t²)",
         "subtitle": "v_y = 3t² − 4t = 0 em t = 4/3 s é um VALE MÍNIMO (y = −32/27 m)! A curva desce abaixo do solo e só zera em t = 2 s!",
-        "startSec": 139.399,
-        "endSec": 181.229
+        "startSec": 94.319,
+        "endSec": 144.459
       },
       {
         "id": "p1-checklist-master",
         "label": "4. Seu Checklist Invencível para a P1",
         "subtitle": "Confira todas as 18 questões na aba Listas P1 & P2 e teste cada uma no Lab Interativo 2D!",
-        "startSec": 181.229,
-        "endSec": 204.129
+        "startSec": 144.459,
+        "endSec": 167.469
       }
     ]
   }

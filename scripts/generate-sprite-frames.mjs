@@ -48,7 +48,7 @@ const FRAMES_TO_GENERATE = [
 ];
 
 async function generateFrame(apiKey, refB64, spec) {
-  const models = ["gemini-3.1-flash-image", "gemini-2.5-flash-image"];
+  const models = ["gemini-3.1-flash-image", "gemini-3-pro-image"];
   let lastErr = null;
 
   for (const model of models) {

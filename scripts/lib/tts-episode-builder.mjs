@@ -178,53 +178,75 @@ function cleanGeminiTtsPcm(pcmBuffer, sampleRate = 24000) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function fetchScenePcm(apiKey, scriptText, model, promptStyle) {
-  const prompt = `${promptStyle}\n\n${scriptText}`;
+async function fetchScenePcm(apiKey, scriptText, model) {
+  const words = scriptText.trim().split(/\s+/).length;
+  const maxAllowedSec = Math.max(14, words / 1.45);
+  let lastValidPcm = null;
 
-  for (let attempt = 1; attempt <= 8; attempt++) {
-    const activeModel = attempt >= 4 ? "gemini-3.8-flash-lite-tts" : model;
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName: "Charon" },
+  for (let sanityTry = 1; sanityTry <= 2; sanityTry++) {
+    let scenePcm = null;
+    for (let attempt = 1; attempt <= 8; attempt++) {
+      const activeModel = model;
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          body: JSON.stringify({
+            // Pure spoken text only: never prepend style/persona instructions inside parts[0].text
+            contents: [{ parts: [{ text: scriptText }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: "Charon" },
+                },
               },
             },
-          },
-        }),
-      }
-    );
-
-    if (res.status === 429 || res.status === 503) {
-      const waitMs = 15000 + attempt * 10000;
-      console.log(
-        `   ⏳ Rate limit (${res.status}) em ${activeModel}, aguardando ${Math.round(waitMs / 1000)}s...`
+          }),
+        }
       );
-      await sleep(waitMs);
-      continue;
+
+      if (res.status === 429 || res.status === 503) {
+        const waitMs = 15000 + attempt * 10000;
+        console.log(
+          `   ⏳ Rate limit (${res.status}) em ${activeModel}, aguardando ${Math.round(waitMs / 1000)}s...`
+        );
+        await sleep(waitMs);
+        continue;
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 260)}`);
+      }
+      const j = await res.json();
+      const inline = j.candidates?.[0]?.content?.parts?.find(
+        (p) => p.inlineData?.data
+      )?.inlineData;
+      if (!inline?.data) throw new Error("Empty audio payload");
+      const raw = Buffer.from(inline.data, "base64");
+      scenePcm = cleanGeminiTtsPcm(stripWavHeaderIfNeeded(raw));
+      break;
     }
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 260)}`);
+
+    if (!scenePcm) {
+      throw new Error("Exceeded retry attempts after HTTP 429/503");
     }
-    const j = await res.json();
-    const inline = j.candidates?.[0]?.content?.parts?.find(
-      (p) => p.inlineData?.data
-    )?.inlineData;
-    if (!inline?.data) throw new Error("Empty audio payload");
-    const raw = Buffer.from(inline.data, "base64");
-    return cleanGeminiTtsPcm(stripWavHeaderIfNeeded(raw));
+
+    lastValidPcm = scenePcm;
+    const pcmDurationSec = scenePcm.length / (24000 * 2);
+    if (pcmDurationSec <= maxAllowedSec) {
+      return scenePcm;
+    }
+    console.log(
+      `   ⚠️ Cena anormalmente longa (${pcmDurationSec.toFixed(1)}s > ${maxAllowedSec.toFixed(1)}s para ${words} palavras) — regerando (tentativa ${sanityTry}/2)...`
+    );
+    await sleep(3000);
   }
-  throw new Error("Exceeded retry attempts after HTTP 429/503");
+
+  return lastValidPcm;
 }
 
 export async function runEpisodeTtsBuild({
@@ -233,7 +255,6 @@ export async function runEpisodeTtsBuild({
   idField = "id",
   outSubdir,
   audioBaseUrl,
-  promptStyle,
   bannerTitle,
 }) {
   loadEnvLocal();
@@ -293,7 +314,7 @@ export async function runEpisodeTtsBuild({
 
     for (let i = 0; i < ep.scenes.length; i++) {
       const sc = ep.scenes[i];
-      const pcm = await fetchScenePcm(apiKey, sc.script, model, promptStyle);
+      const pcm = await fetchScenePcm(apiKey, sc.script, model);
       await sleep(5500);
       const scDur = pcm.length / bytesPerSec;
       const startSec = Number(cursorSec.toFixed(3));

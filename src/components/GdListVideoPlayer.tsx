@@ -10,6 +10,12 @@ import {
 } from "@/lib/gd-epura-list";
 import { GDPoint, GDSegment, formatSigned } from "@/lib/gd-math";
 import { LipSyncMascot, MouthFrame } from "@/components/LipSyncMascot";
+import { InteractivePauseCard } from "@/components/video/InteractivePauseCard";
+import {
+  CheckpointMarkersOverlay,
+  CheckpointToggleButton,
+  useCheckpointController,
+} from "@/components/video/useCheckpointController";
 import { playVideoSound, type VideoSound } from "@/lib/video-effects";
 import { TtsModelTier, VoiceState } from "@/lib/voice";
 import { sfx } from "@/lib/sfx";
@@ -32,6 +38,7 @@ import {
 interface GdListVideoPlayerProps {
   watchedEpisodes?: string[];
   onEpisodeWatched?: (episodeId: string) => void;
+  onCheckpointXp?: (xp: number, topicKey: string, isCorrect: boolean) => void;
   onOpenInLab: (payload: {
     points: GDPoint[];
     segments: GDSegment[];
@@ -218,6 +225,7 @@ function GdBlockCanvas({
 export function GdListVideoPlayer({
   watchedEpisodes = [],
   onEpisodeWatched,
+  onCheckpointXp,
   onOpenInLab,
   voice,
   voiceRate,
@@ -522,6 +530,46 @@ export function GdListVideoPlayer({
     [audioFailed, effectiveDuration]
   );
 
+  const pauseForCheckpoint = useCallback(() => {
+    audioRef.current?.pause();
+    voice.stop();
+    setIsPlaying(false);
+  }, [voice]);
+
+  const resumeFromCheckpoint = useCallback(() => {
+    ensureAudioGraph();
+    const audio = audioRef.current;
+    if (!audioFailed && audio) {
+      audio.play().then(() => setIsPlaying(true)).catch(() => {
+        setAudioFailed(true);
+        setIsPlaying(true);
+      });
+    } else {
+      setIsPlaying(true);
+    }
+  }, [audioFailed, ensureAudioGraph]);
+
+  const cpCtrl = useCheckpointController({
+    episodeId: block.episodeId,
+    scenes,
+    currentTime,
+    isPlaying,
+    pausePlayback: pauseForCheckpoint,
+    resumePlayback: resumeFromCheckpoint,
+    onCheckpointAnswer: (cp, isCorrect, xp) => {
+      onCheckpointXp?.(xp, `video:${cp.episodeId}`, isCorrect);
+    },
+  });
+
+  const handleSeek = useCallback(
+    (sec: number) => {
+      const clamped = Math.max(0, Math.min(effectiveDuration, sec));
+      cpCtrl.notifySeek(clamped);
+      seekToSeconds(clamped);
+    },
+    [cpCtrl, effectiveDuration, seekToSeconds]
+  );
+
   const selectBlock = (idx: number) => {
     const safe = ((idx % GD_EPURA_BLOCKS.length) + GD_EPURA_BLOCKS.length) % GD_EPURA_BLOCKS.length;
     if (audioRef.current) {
@@ -616,12 +664,21 @@ export function GdListVideoPlayer({
               </div>
             )}
 
-            {!isPlaying && currentTime < 0.25 && (
+            {!isPlaying && !cpCtrl.activeCheckpoint && currentTime < 0.25 && (
               <div className="absolute inset-0 flex items-center justify-center bg-slate-950/35 pointer-events-none">
                 <div className="w-16 h-16 rounded-full bg-sky-500/95 text-slate-950 flex items-center justify-center shadow-2xl">
                   <Play className="w-7 h-7 fill-current ml-0.5" />
                 </div>
               </div>
+            )}
+
+            {cpCtrl.activeCheckpoint && (
+              <InteractivePauseCard
+                checkpoint={cpCtrl.activeCheckpoint}
+                accentColor={block.themeAccent}
+                onAnswer={cpCtrl.handleAnswer}
+                onResume={cpCtrl.handleResume}
+              />
             )}
           </div>
 
@@ -645,12 +702,16 @@ export function GdListVideoPlayer({
                     );
                   })}
                 </div>
+                <CheckpointMarkersOverlay
+                  checkpoints={cpCtrl.resolvedCheckpoints}
+                  effectiveDuration={effectiveDuration}
+                />
                 <input
                   type="range"
                   min={0}
                   max={1000}
                   value={Math.round(progress * 1000)}
-                  onChange={(e) => seekToSeconds((Number(e.target.value) / 1000) * effectiveDuration)}
+                  onChange={(e) => handleSeek((Number(e.target.value) / 1000) * effectiveDuration)}
                   aria-label="Linha do tempo do bloco"
                   className={styles.scrubber}
                 />
@@ -661,7 +722,7 @@ export function GdListVideoPlayer({
                   <button
                     key={sc.id}
                     type="button"
-                    onClick={() => seekToSeconds(sc.startSec + 0.05)}
+                    onClick={() => handleSeek(sc.startSec + 0.05)}
                     className={`shrink-0 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold transition ${
                       idx === sceneIndex
                         ? "bg-sky-500/25 text-sky-300 border border-sky-400/50"
@@ -684,7 +745,7 @@ export function GdListVideoPlayer({
                   {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                   {isPlaying ? "Pausar" : "Assistir"}
                 </button>
-                <button type="button" onClick={() => seekToSeconds(currentTime - 10)} className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300" aria-label="Voltar 10s">
+                <button type="button" onClick={() => handleSeek(currentTime - 10)} className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300" aria-label="Voltar 10s">
                   <RotateCcw className="w-4 h-4" />
                 </button>
                 <button type="button" onClick={() => selectBlock(epIndex - 1)} className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300" aria-label="Bloco anterior">
@@ -712,6 +773,11 @@ export function GdListVideoPlayer({
                 >
                   {playbackRate}x
                 </button>
+                <CheckpointToggleButton
+                  enabled={cpCtrl.checkpointsEnabled}
+                  count={cpCtrl.resolvedCheckpoints.length}
+                  onToggle={() => cpCtrl.setCheckpointsEnabled((v) => !v)}
+                />
                 <button
                   type="button"
                   onClick={() => setShowCaptions((v) => !v)}

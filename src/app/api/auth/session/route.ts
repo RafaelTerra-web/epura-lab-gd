@@ -1,15 +1,45 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  isGoogleAuthConfigured,
-  SESSION_COOKIE_NAME,
-  verifySessionToken,
-} from "@/lib/auth";
+import { getAuthenticatedUser } from "@/lib/auth";
+import { DatabaseNotConfiguredError, getDbProvider, isDbConfigured } from "@/lib/db";
 
-export function GET(req: NextRequest) {
-  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-  const user = verifySessionToken(token);
-  return NextResponse.json({
-    user,
-    googleConfigured: isGoogleAuthConfigured(),
-  });
+export async function GET(req: NextRequest) {
+  const dbProvider = getDbProvider();
+  const dbConfigured = isDbConfigured();
+  if (!dbConfigured) {
+    return NextResponse.json({
+      user: null,
+      dbConfigured: false,
+      dbProvider,
+      oauthDeprecated: true,
+    });
+  }
+
+  try {
+    const user = await getAuthenticatedUser(req);
+    return NextResponse.json({
+      user,
+      dbConfigured: true,
+      dbProvider,
+      oauthDeprecated: true,
+    });
+  } catch (err) {
+    if (err instanceof DatabaseNotConfiguredError) {
+      return NextResponse.json({
+        user: null,
+        dbConfigured: false,
+        dbProvider: "unconfigured",
+        oauthDeprecated: true,
+      });
+    }
+    return NextResponse.json(
+      {
+        user: null,
+        dbConfigured: true,
+        dbProvider,
+        oauthDeprecated: true,
+        error: "Falha ao verificar sessão no banco de dados.",
+      },
+      { status: 500 }
+    );
+  }
 }

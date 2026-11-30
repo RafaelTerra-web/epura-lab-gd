@@ -1,5 +1,9 @@
 "use client";
 
+/**
+ * @deprecated Google OAuth UI was replaced by ExatasLab native DB-backed
+ * `LoginScreen` + `UserAccountMenu`. Kept only as reference for legacy branches.
+ */
 import React, { useState } from "react";
 import type { AuthUser } from "@/lib/auth";
 import { LogOut, X } from "lucide-react";

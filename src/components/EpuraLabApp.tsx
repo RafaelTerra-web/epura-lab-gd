@@ -34,7 +34,9 @@ import { TutorDrawer } from "./TutorDrawer";
 import { LiveProfessorSidebar } from "./LiveProfessorSidebar";
 import { ProfessorAvatar } from "./ProfessorAvatar";
 import { SubjectPortal } from "./SubjectPortal";
-import { GoogleAuthButton } from "./GoogleAuthButton";
+import { LoginScreen } from "./auth/LoginScreen";
+import { UserAccountMenu } from "./auth/UserAccountMenu";
+import { WhitelistManagerModal } from "./auth/WhitelistManagerModal";
 import { CalcLabStudio } from "./calc/CalcLabStudio";
 import { CalcListVideoPlayer } from "./calc/CalcListVideoPlayer";
 import { CalcLessonsView } from "./calc/CalcLessonsView";
@@ -118,7 +120,10 @@ export function EpuraLabApp() {
   const [fisInitialEpisodeId, setFisInitialEpisodeId] = useState<string | null>(null);
 
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
-  const [googleConfigured, setGoogleConfigured] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [dbConfigured, setDbConfigured] = useState(true);
+  const [dbProvider, setDbProvider] = useState<string>("sqlite");
+  const [whitelistModalOpen, setWhitelistModalOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [progress, setProgress] = useState<UserProgress>(DEFAULT_PROGRESS);
   const [hydrated, setHydrated] = useState(false);
@@ -212,21 +217,59 @@ export function EpuraLabApp() {
     if (window.innerWidth >= 1280) setLiveChatOpen(true);
     setHydrated(true);
 
-    fetch("/api/auth/session")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { user: AuthUser | null; googleConfigured: boolean } | null) => {
-        if (!data) return;
-        setAuthUser(data.user);
-        setGoogleConfigured(Boolean(data.googleConfigured));
+    const hydrateSession = async () => {
+      try {
+        const r = await fetch("/api/auth/session");
+        if (!r.ok) return;
+        const data = (await r.json()) as {
+          user: AuthUser | null;
+          dbConfigured?: boolean;
+          dbProvider?: string;
+        };
+        setDbConfigured(data.dbConfigured !== false);
+        if (data.dbProvider) setDbProvider(data.dbProvider);
+        setAuthUser(data.user ?? null);
         if (data.user?.sub) {
-          setProgress(loadProgress(data.user.sub));
+          const local = loadProgress(data.user.sub);
+          setProgress(local);
+          try {
+            const pr = await fetch("/api/progress");
+            if (pr.ok) {
+              const pJson = (await pr.json()) as { data?: UserProgress | null };
+              if (pJson.data && typeof pJson.data.xp === "number" && pJson.data.xp >= local.xp) {
+                const merged = { ...DEFAULT_PROGRESS, ...local, ...pJson.data };
+                setProgress(merged);
+                saveProgress(merged, data.user.sub);
+              }
+            }
+          } catch {
+            // keep local progress silently if network hiccups
+          }
         }
-      })
-      .catch(() => {});
+      } catch {
+        // leave authUser null -> LoginScreen renders safely
+      } finally {
+        setAuthLoading(false);
+      }
+    };
+    void hydrateSession();
 
     window.addEventListener("hashchange", openSharedScene);
     return () => window.removeEventListener("hashchange", openSharedScene);
   }, []);
+
+  // Debounced sync of authenticated student/admin progress to ExatasLab database
+  useEffect(() => {
+    if (!hydrated || authLoading || !authUser?.id) return;
+    const timer = window.setTimeout(() => {
+      void fetch("/api/progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(progress),
+      }).catch(() => {});
+    }, 1100);
+    return () => window.clearTimeout(timer);
+  }, [authLoading, authUser?.id, hydrated, progress]);
 
   // Sync URL query params (?disciplina=...&aba=...) and persist lastVisit
   useEffect(() => {
@@ -302,9 +345,30 @@ export function EpuraLabApp() {
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    setWhitelistModalOpen(false);
     setAuthUser(null);
+    setActiveSubject("hub");
     setProgress(loadProgress(null));
-    setAuthNotice("Você saiu da conta Google.");
+    setAuthNotice(null);
+  };
+
+  const handleAuthenticated = async (user: AuthUser) => {
+    setAuthUser(user);
+    const local = loadProgress(user.sub);
+    setProgress(local);
+    try {
+      const pr = await fetch("/api/progress");
+      if (pr.ok) {
+        const pJson = (await pr.json()) as { data?: UserProgress | null };
+        if (pJson.data && typeof pJson.data.xp === "number" && pJson.data.xp >= local.xp) {
+          const merged = { ...DEFAULT_PROGRESS, ...local, ...pJson.data };
+          setProgress(merged);
+          saveProgress(merged, user.sub);
+        }
+      }
+    } catch {
+      // local progress preserved
+    }
   };
 
   /* ---- Cálculo 1 Handlers ---- */
@@ -705,34 +769,74 @@ export function EpuraLabApp() {
     { id: "guide", label: "Guia", shortLabel: "Guia", icon: BookOpen },
   ];
 
-  if (activeSubject === "hub") {
+  if (authLoading) {
     return (
-      <SubjectPortal
+      <div className="min-h-screen drafting-bg bg-paper-50 dark:bg-[#0B1324] flex items-center justify-center p-6">
+        <div className="studio-glass-panel rounded-2xl border border-paper-300 dark:border-sky-400/25 px-6 py-5 flex items-center gap-3">
+          <div className="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-400 flex items-center justify-center animate-pulse">
+            <Layers className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="font-display text-sm font-bold text-ink-900 dark:text-white">
+              ExatasLab · UERJ
+            </div>
+            <div className="font-mono text-[11px] text-ink-500 dark:text-slate-400">
+              Verificando sessão no banco de dados...
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!authUser) {
+    return (
+      <LoginScreen
         dark={dark}
         onToggleTheme={() => updatePrefs({ theme: dark ? "atelier" : "blueprint" })}
-        progress={progress}
-        authUser={authUser}
-        googleConfigured={googleConfigured}
-        authNotice={authNotice}
-        onDismissAuthNotice={() => setAuthNotice(null)}
-        onLogout={handleLogout}
-        onResumeLastVisit={handleResumeLastVisit}
-        onSelectGD={(sec = "lab") => {
-          setActiveSubject("gd");
-          setSection(sec);
-        }}
-        onSelectCalc1={(sec = "list", tab, listEpisodeId) => {
-          setActiveSubject("calc1");
-          setCalcSection(sec);
-          if (tab) setCalcLessonsTab(tab);
-          if (listEpisodeId) setCalcListInitialEpId(listEpisodeId);
-        }}
-        onSelectFis1={(sec = "videos", episodeId) => {
-          setActiveSubject("fis1");
-          setFisSection(sec);
-          if (episodeId) setFisInitialEpisodeId(episodeId);
-        }}
+        dbConfigured={dbConfigured}
+        dbProvider={dbProvider}
+        onAuthenticated={handleAuthenticated}
       />
+    );
+  }
+
+  if (activeSubject === "hub") {
+    return (
+      <>
+        <SubjectPortal
+          dark={dark}
+          onToggleTheme={() => updatePrefs({ theme: dark ? "atelier" : "blueprint" })}
+          progress={progress}
+          authUser={authUser}
+          authNotice={authNotice}
+          onDismissAuthNotice={() => setAuthNotice(null)}
+          onOpenWhitelistModal={() => setWhitelistModalOpen(true)}
+          onLogout={handleLogout}
+          onResumeLastVisit={handleResumeLastVisit}
+          onSelectGD={(sec = "lab") => {
+            setActiveSubject("gd");
+            setSection(sec);
+          }}
+          onSelectCalc1={(sec = "list", tab, listEpisodeId) => {
+            setActiveSubject("calc1");
+            setCalcSection(sec);
+            if (tab) setCalcLessonsTab(tab);
+            if (listEpisodeId) setCalcListInitialEpId(listEpisodeId);
+          }}
+          onSelectFis1={(sec = "videos", episodeId) => {
+            setActiveSubject("fis1");
+            setFisSection(sec);
+            if (episodeId) setFisInitialEpisodeId(episodeId);
+          }}
+        />
+        {authUser.role === "admin" && (
+          <WhitelistManagerModal
+            open={whitelistModalOpen}
+            onClose={() => setWhitelistModalOpen(false)}
+          />
+        )}
+      </>
     );
   }
 
@@ -982,12 +1086,12 @@ export function EpuraLabApp() {
               <SlidersHorizontal className="w-4 h-4" />
             </button>
 
-            {/* Google Auth */}
-            <GoogleAuthButton
+            {/* ExatasLab User Account Menu + Whitelist Admin */}
+            <UserAccountMenu
               user={authUser}
-              googleConfigured={googleConfigured}
-              onLogout={handleLogout}
               compact
+              onOpenWhitelistModal={() => setWhitelistModalOpen(true)}
+              onLogout={handleLogout}
             />
 
             {/* Live Professor Chat Sidebar Toggle */}
@@ -1161,6 +1265,9 @@ export function EpuraLabApp() {
               watchedEpisodes={progress.gdListWatchedEpisodes}
               epuraChecklist={progress.gdEpuraChecklist}
               onEpisodeWatched={handleGdListEpisodeWatched}
+              onCheckpointXp={(xp, topicKey, isCorrect) =>
+                handleRecordAnswer(topicKey, isCorrect, xp)
+              }
               onTogglePoint={handleToggleGdEpuraPoint}
               onOpenInLab={handleOpenInLab}
               onJumpToPracticeList={() => {
@@ -1180,6 +1287,9 @@ export function EpuraLabApp() {
               completedLessons={progress.completedLessons}
               watchedEpisodes={progress.watchedEpisodes}
               onEpisodeWatched={handleEpisodeWatched}
+              onCheckpointXp={(xp, topicKey, isCorrect) =>
+                handleRecordAnswer(topicKey, isCorrect, xp)
+              }
               onToggleComplete={handleToggleLesson}
               onOpenInLab={handleOpenInLab}
               voice={voice}
@@ -1224,6 +1334,9 @@ export function EpuraLabApp() {
               initialEpisodeId={calcListInitialEpId}
               onEpisodeWatched={handleCalcEpisodeWatched}
               onToggleWatched={handleToggleCalcWatched}
+              onCheckpointXp={(xp, topicKey, isCorrect) =>
+                handleRecordAnswer(topicKey, isCorrect, xp)
+              }
               onOpenInCalcLab={handleOpenInCalcLab}
               onJumpToPhysicsEpisode={handleJumpToPhysicsEpisode}
             />
@@ -1249,6 +1362,9 @@ export function EpuraLabApp() {
               onToggleComplete={handleToggleCalcLesson}
               onEpisodeWatched={handleCalcEpisodeWatched}
               onToggleEpisodeWatched={handleToggleCalcWatched}
+              onCheckpointXp={(xp, topicKey, isCorrect) =>
+                handleRecordAnswer(topicKey, isCorrect, xp)
+              }
               onOpenInCalcLab={handleOpenInCalcLab}
               onJumpToPhysicsEpisode={handleJumpToPhysicsEpisode}
               voice={voice}
@@ -1280,6 +1396,9 @@ export function EpuraLabApp() {
               watchedEpisodes={progress.fisWatchedEpisodes}
               initialEpisodeId={fisInitialEpisodeId}
               onEpisodeWatched={handleFisEpisodeWatched}
+              onCheckpointXp={(xp, topicKey, isCorrect) =>
+                handleRecordAnswer(topicKey, isCorrect, xp)
+              }
               onOpenInPhysicsLab={handleOpenInPhysicsLab}
               onJumpToCalcQ05={handleJumpToCalcQ05}
               voice={voice}
@@ -1469,6 +1588,13 @@ export function EpuraLabApp() {
         }}
         voice={voice}
       />
+
+      {authUser.role === "admin" && (
+        <WhitelistManagerModal
+          open={whitelistModalOpen}
+          onClose={() => setWhitelistModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

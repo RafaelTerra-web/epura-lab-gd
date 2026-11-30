@@ -23,6 +23,7 @@ interface GdEpuraListViewProps {
   watchedEpisodes: string[];
   epuraChecklist: Record<string, boolean>;
   onEpisodeWatched: (epId: string) => void;
+  onCheckpointXp?: (xp: number, topicKey: string, isCorrect: boolean) => void;
   onTogglePoint: (ptId: string) => void;
   onOpenInLab: (payload: {
     points: GDPoint[];
@@ -41,6 +42,7 @@ export function GdEpuraListView({
   watchedEpisodes,
   epuraChecklist,
   onEpisodeWatched,
+  onCheckpointXp,
   onTogglePoint,
   onOpenInLab,
   onJumpToPracticeList,
@@ -97,6 +99,7 @@ export function GdEpuraListView({
       <GdListVideoPlayer
         watchedEpisodes={watchedEpisodes}
         onEpisodeWatched={onEpisodeWatched}
+        onCheckpointXp={onCheckpointXp}
         onOpenInLab={onOpenInLab}
         voice={voice}
         voiceRate={voiceRate}

@@ -8,6 +8,12 @@ import {
   VideoSceneCue,
 } from "@/lib/video-episodes";
 import { LipSyncMascot, MouthFrame } from "./LipSyncMascot";
+import { InteractivePauseCard } from "@/components/video/InteractivePauseCard";
+import {
+  CheckpointMarkersOverlay,
+  CheckpointToggleButton,
+  useCheckpointController,
+} from "@/components/video/useCheckpointController";
 import { sfx } from "@/lib/sfx";
 import { getVideoSoundCues, MONGE_BEATS, playVideoSound, type VideoSound } from "@/lib/video-effects";
 import { type BeatVisualFx, getNarrationBeats, type NarrationBeat } from "@/lib/video-narration-beats";
@@ -35,6 +41,7 @@ import {
 interface MotionVideoPlayerProps {
   watchedEpisodes?: string[];
   onEpisodeWatched?: (episodeId: string) => void;
+  onCheckpointXp?: (xp: number, topicKey: string, isCorrect: boolean) => void;
   onOpenInLab: (payload: LabLaunchPayload) => void;
 }
 
@@ -2320,6 +2327,7 @@ function MotionCanvas({
 export function MotionVideoPlayer({
   watchedEpisodes = [],
   onEpisodeWatched,
+  onCheckpointXp,
   onOpenInLab,
 }: MotionVideoPlayerProps) {
   const [epIndex, setEpIndex] = useState(0);
@@ -2618,6 +2626,37 @@ export function MotionVideoPlayer({
     setCurrentTime(audio.currentTime);
   }, [effectiveDuration]);
 
+  const pauseForCheckpoint = useCallback(() => {
+    audioRef.current?.pause();
+    setIsPlaying(false);
+  }, []);
+
+  const resumeFromCheckpoint = useCallback(() => {
+    setUpNextVisible(false);
+    startPlayback("click");
+  }, [startPlayback]);
+
+  const cpCtrl = useCheckpointController({
+    episodeId: baseEp.id,
+    scenes,
+    currentTime,
+    isPlaying,
+    pausePlayback: pauseForCheckpoint,
+    resumePlayback: resumeFromCheckpoint,
+    onCheckpointAnswer: (cp, isCorrect, xp) => {
+      onCheckpointXp?.(xp, `video:${cp.episodeId}`, isCorrect);
+    },
+  });
+
+  const handleSeek = useCallback(
+    (sec: number) => {
+      const clamped = Math.max(0, Math.min(effectiveDuration, sec));
+      cpCtrl.notifySeek(clamped);
+      seekToSeconds(clamped);
+    },
+    [cpCtrl, effectiveDuration, seekToSeconds]
+  );
+
   const revealControls = useCallback((keepOpen = false) => {
     setControlsVisible(true);
     window.clearTimeout(controlTimer.current);
@@ -2757,11 +2796,11 @@ export function MotionVideoPlayer({
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         if (isFullscreen) revealControls();
-        seekToSeconds((audioRef.current?.currentTime ?? 0) - 5);
+        handleSeek((audioRef.current?.currentTime ?? 0) - 5);
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
         if (isFullscreen) revealControls();
-        seekToSeconds((audioRef.current?.currentTime ?? 0) + 5);
+        handleSeek((audioRef.current?.currentTime ?? 0) + 5);
       } else if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         if (isFullscreen) revealControls();
@@ -2773,7 +2812,7 @@ export function MotionVideoPlayer({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [expandedFullscreen, isFullscreen, revealControls, seekToSeconds, toggleFullscreen, togglePlay]);
+  }, [expandedFullscreen, handleSeek, isFullscreen, revealControls, toggleFullscreen, togglePlay]);
 
   const nextEpisode =
     epIndex < VIDEO_EPISODES.length - 1 ? VIDEO_EPISODES[epIndex + 1] : null;
@@ -2845,7 +2884,7 @@ export function MotionVideoPlayer({
                 <p className={styles.caption}>{activeScene.subtitle}</p>
               </div>
             )}
-            {!upNextVisible && (
+            {!upNextVisible && !cpCtrl.activeCheckpoint && (
               <button
                 type="button"
                 aria-label={isFullscreen && isPlaying ? "Mostrar controles do vídeo" : isPlaying ? "Pausar no vídeo" : "Reproduzir vídeo"}
@@ -2861,6 +2900,14 @@ export function MotionVideoPlayer({
                   </span>
                 )}
               </button>
+            )}
+            {cpCtrl.activeCheckpoint && (
+              <InteractivePauseCard
+                checkpoint={cpCtrl.activeCheckpoint}
+                accentColor={baseEp.themeAccent}
+                onAnswer={cpCtrl.handleAnswer}
+                onResume={cpCtrl.handleResume}
+              />
             )}
             {/* NETFLIX-STYLE "PRÓXIMO EPISÓDIO" AUTO-FILL OVERLAY */}
             {upNextVisible && (
@@ -3032,6 +3079,10 @@ export function MotionVideoPlayer({
                     );
                   })}
                 </div>
+                <CheckpointMarkersOverlay
+                  checkpoints={cpCtrl.resolvedCheckpoints}
+                  effectiveDuration={effectiveDuration}
+                />
                 <input
                   type="range"
                   min={0}
@@ -3054,7 +3105,7 @@ export function MotionVideoPlayer({
                   }}
                   onClick={(event) => event.stopPropagation()}
                   onChange={(event) => {
-                    seekToSeconds(Number(event.target.value) / 1000 * effectiveDuration);
+                    handleSeek(Number(event.target.value) / 1000 * effectiveDuration);
                     if (isFullscreen) revealControls();
                   }}
                   aria-label="Linha do tempo do vídeo"
@@ -3070,7 +3121,7 @@ export function MotionVideoPlayer({
                     type="button"
                     onClick={() => {
                       playSound("click");
-                      seekToSeconds(sc.startSec + 0.05);
+                      handleSeek(sc.startSec + 0.05);
                     }}
                     className={`shrink-0 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold transition ${
                       idx === sceneIndex
@@ -3103,7 +3154,7 @@ export function MotionVideoPlayer({
                 </button>
                 <button
                   type="button"
-                  onClick={() => seekToSeconds(currentTime - 5)}
+                  onClick={() => handleSeek(currentTime - 5)}
                   className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300"
                   title="Voltar 5s"
                   aria-label="Voltar 5 segundos"
@@ -3176,6 +3227,12 @@ export function MotionVideoPlayer({
                 >
                   {playbackRate}x
                 </button>
+                <CheckpointToggleButton
+                  enabled={cpCtrl.checkpointsEnabled}
+                  count={cpCtrl.resolvedCheckpoints.length}
+                  onToggle={() => cpCtrl.setCheckpointsEnabled((v) => !v)}
+                />
+
                 <button
                   type="button"
                   onClick={() => setShowCaptions((v) => !v)}
