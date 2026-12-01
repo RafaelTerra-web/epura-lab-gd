@@ -48,7 +48,7 @@ import { ProfessorCopilot } from "./ProfessorCopilot";
 import { SubjectPortal } from "./SubjectPortal";
 import { ExatasLabMark } from "./ExatasLabMark";
 import { LoginScreen } from "./auth/LoginScreen";
-import { UserAccountMenu } from "./auth/UserAccountMenu";
+import { type SyncStatus, UserAccountMenu } from "./auth/UserAccountMenu";
 import {
   Award,
   BookOpen,
@@ -265,6 +265,7 @@ export function EpuraLabApp() {
   const progressRevision = useRef<{ owner: string; value: string | null } | null>(null);
   const progressWrite = useRef<Promise<boolean> | null>(null);
   const [syncGeneration, setSyncGeneration] = useState(0);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>("synced");
   const latestProgressRef = useRef(progress);
   latestProgressRef.current = progress;
   const mountedSubjectRef = useRef(false);
@@ -273,9 +274,23 @@ export function EpuraLabApp() {
   const voiceStopRef = useRef(voice.stop);
   voiceStopRef.current = voice.stop;
 
-  // Bind global browser audio unlock on first gesture
+  // Bind global browser audio unlock on first gesture + online/offline sync status
   useEffect(() => {
-    return audioCoordinator.bindAutoUnlock();
+    audioCoordinator.bindAutoUnlock();
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setSyncStatus("offline");
+    }
+    const onOffline = () => setSyncStatus("offline");
+    const onOnline = () => {
+      setSyncStatus("syncing");
+      setSyncGeneration((g) => g + 1);
+    };
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+    };
   }, []);
 
   // Reset context before the new view reports its own context in passive effects.
@@ -418,8 +433,10 @@ export function EpuraLabApp() {
         }
         progressRevision.current = { owner: account.id, value: payload.revision ?? null };
         setLoadedProgressUser(sub);
+        setSyncStatus("synced");
       } catch {
         if (request.signal.aborted) return;
+        setSyncStatus(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error");
         retry = window.setTimeout(() => void hydrateProgress(), delay);
         delay = Math.min(delay * 2, 30_000);
       }
@@ -447,6 +464,11 @@ export function EpuraLabApp() {
     }
     if ((!signingOut && progressOwnerRef.current !== user.sub) ||
         progressRevision.current?.owner !== user.id) return false;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setSyncStatus("offline");
+      return false;
+    }
+    setSyncStatus("syncing");
     const write = (async () => {
       try {
         const response = await fetch("/api/progress", {
@@ -464,13 +486,18 @@ export function EpuraLabApp() {
           setLoadedProgressUser(null);
           setSyncGeneration((previous) => previous + 1);
         }
-        if (!response.ok) return false;
+        if (!response.ok) {
+          setSyncStatus("error");
+          return false;
+        }
         const payload = await response.json() as { syncedAt: string };
         if (progressRevision.current?.owner === user.id) {
           progressRevision.current.value = payload.syncedAt;
         }
+        setSyncStatus("synced");
         return true;
       } catch {
+        setSyncStatus(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error");
         return false;
       }
     })();
@@ -1632,7 +1659,27 @@ export function EpuraLabApp() {
               </nav>
 
               {/* Right Action Cluster */}
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                {syncStatus !== "synced" && (
+                  <span
+                    data-sync-status-pill={syncStatus}
+                    className="hidden xl:inline-flex items-center gap-1.5 px-2 py-1 rounded-xl border border-paper-300 dark:border-blueprint-700 bg-paper-100/80 dark:bg-blueprint-900/80 text-[10.5px] font-mono text-ink-600 dark:text-slate-300"
+                    title="Estado da sincronização na nuvem"
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        syncStatus === "syncing"
+                          ? "bg-sky-400 animate-pulse"
+                          : "bg-amber-400"
+                      }`}
+                    />
+                    {syncStatus === "syncing"
+                      ? "Sincronizando"
+                      : syncStatus === "offline"
+                        ? "Offline"
+                        : "Pendente"}
+                  </span>
+                )}
                 {/* XP / Progress Pill */}
                 <button
                   type="button"
@@ -1680,6 +1727,7 @@ export function EpuraLabApp() {
                   user={authUser}
                   compact
                   xp={progress.xp}
+                  syncStatus={syncStatus}
                   onOpenProfile={() => openDrawer("profile")}
                   onOpenSettings={() => openDrawer("settings")}
                   onOpenWhitelistModal={() => setWhitelistModalOpen(true)}
@@ -1840,7 +1888,6 @@ export function EpuraLabApp() {
                   dark={dark}
                   voice={voice}
                   voiceRate={progress.preferences.voiceRate}
-                  customApiKey={progress.preferences.customGeminiKey}
                   ttsModelTier={progress.preferences.ttsModelTier}
                   spotlight={spotlight}
                   onClearSpotlight={() => setSpotlight(null)}
@@ -1867,7 +1914,6 @@ export function EpuraLabApp() {
                   }}
                   voice={voice}
                   voiceRate={progress.preferences.voiceRate}
-                  customApiKey={progress.preferences.customGeminiKey}
                   ttsModelTier={progress.preferences.ttsModelTier}
                   {...sharedPlayerProps}
                 />
@@ -1887,7 +1933,6 @@ export function EpuraLabApp() {
                   onReadingContextChange={setActiveReadingContext}
                   voice={voice}
                   voiceRate={progress.preferences.voiceRate}
-                  customApiKey={progress.preferences.customGeminiKey}
                   ttsModelTier={progress.preferences.ttsModelTier}
                   {...sharedPlayerProps}
                 />
@@ -1907,7 +1952,6 @@ export function EpuraLabApp() {
                   onExerciseContextChange={setActiveExerciseContext}
                   voice={voice}
                   voiceRate={progress.preferences.voiceRate}
-                  customApiKey={progress.preferences.customGeminiKey}
                   ttsModelTier={progress.preferences.ttsModelTier}
                 />
               )}
@@ -1917,7 +1961,6 @@ export function EpuraLabApp() {
                   dark={dark}
                   voice={voice}
                   voiceRate={progress.preferences.voiceRate}
-                  customApiKey={progress.preferences.customGeminiKey}
                   ttsModelTier={progress.preferences.ttsModelTier}
                 />
               )}
@@ -1943,7 +1986,6 @@ export function EpuraLabApp() {
                   dark={dark}
                   voice={voice}
                   voiceRate={progress.preferences.voiceRate}
-                  customApiKey={progress.preferences.customGeminiKey}
                   ttsModelTier={progress.preferences.ttsModelTier}
                 />
               )}
@@ -1963,7 +2005,6 @@ export function EpuraLabApp() {
                   onReadingContextChange={setActiveReadingContext}
                   voice={voice}
                   voiceRate={progress.preferences.voiceRate}
-                  customApiKey={progress.preferences.customGeminiKey}
                   ttsModelTier={progress.preferences.ttsModelTier}
                   {...sharedPlayerProps}
                 />
@@ -1997,7 +2038,6 @@ export function EpuraLabApp() {
                   onJumpToCalcQ05={handleJumpToCalcQ05}
                   voice={voice}
                   voiceRate={progress.preferences.voiceRate}
-                  customApiKey={progress.preferences.customGeminiKey}
                   ttsModelTier={progress.preferences.ttsModelTier}
                   {...sharedPlayerProps}
                 />
@@ -2018,7 +2058,6 @@ export function EpuraLabApp() {
                   setState={setFisLabState}
                   voice={voice}
                   voiceRate={progress.preferences.voiceRate}
-                  customApiKey={progress.preferences.customGeminiKey}
                   ttsModelTier={progress.preferences.ttsModelTier}
                 />
               )}
@@ -2158,7 +2197,6 @@ export function EpuraLabApp() {
         onToggleAutoVoice={(next) => updatePrefs({ professorAutoVoice: next })}
         voiceRate={progress.preferences.voiceRate}
         onChangeVoiceRate={(rate) => updatePrefs({ voiceRate: rate })}
-        customApiKey={progress.preferences.customGeminiKey}
         ttsModelTier={progress.preferences.ttsModelTier}
         onExecuteDirector={handleExecuteDirector}
         onExecuteAction={handleExecuteAction}

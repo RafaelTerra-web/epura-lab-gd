@@ -355,7 +355,7 @@ export async function completeUserFirstAccess(params: {
          status = 'active',
          activated_at = COALESCE(activated_at, $3),
          last_login_at = $3
-     WHERE id = $4 AND status = 'pending_first_access'
+     WHERE id = $4 AND status = 'pending_first_access' AND password_hash IS NULL
      RETURNING *`,
     [params.passwordHash, nextUsername, now, user.id]
   );

@@ -54,6 +54,7 @@ export interface RecentMistake {
 }
 
 export interface UserProgress {
+  schemaVersion?: number;
   xp: number;
   streak: number;
   bestStreak: number;
@@ -107,8 +108,6 @@ export interface UserProgress {
     checkpointsEnabled: boolean;
     professorAutoVoice: boolean;
     dismissedIntroTip?: boolean;
-    /** Kept in-memory only — stripped before persisting to localStorage/DB/backup */
-    customGeminiKey?: string;
   };
   updatedAt: string;
 }
@@ -124,6 +123,7 @@ export function getCopilotStorageKey(userId?: string | null): string {
 }
 
 export const DEFAULT_PROGRESS: UserProgress = {
+  schemaVersion: 2,
   xp: 0,
   streak: 0,
   bestStreak: 0,
@@ -189,14 +189,15 @@ export function withDefaultTheme(p: UserProgress): UserProgress {
   return { ...p, preferences: { ...p.preferences, theme: "blueprint" } };
 }
 
-/** Strips sensitive in-memory-only credentials before persisting to localStorage, DB, or JSON export. */
-export function stripSensitiveFields(p: UserProgress): UserProgress {
-  if (!p.preferences?.customGeminiKey) return p;
-  const { customGeminiKey: _omitted, ...safePrefs } = p.preferences;
+/** Strips legacy/sensitive credential fields before persisting to localStorage, DB, or JSON export. */
+export function stripSensitiveFields<T extends UserProgress>(p: T): T {
+  const rawPrefs = p.preferences as Record<string, unknown> | undefined;
+  if (!rawPrefs || !("customGeminiKey" in rawPrefs)) return p;
+  const { customGeminiKey: _omitted, ...safePrefs } = rawPrefs;
   void _omitted;
   return {
     ...p,
-    preferences: safePrefs,
+    preferences: safePrefs as T["preferences"],
   };
 }
 
@@ -209,13 +210,14 @@ function normalizeProgress(parsed: Partial<UserProgress>): UserProgress {
 
   const mergedPrefs = {
     ...DEFAULT_PROGRESS.preferences,
-    ...safeObj<Partial<UserProgress["preferences"]>>(parsed.preferences),
-  };
+    ...safeObj<Record<string, unknown>>(parsed.preferences),
+  } as UserProgress["preferences"] & Record<string, unknown>;
   delete mergedPrefs.customGeminiKey;
 
   return withDefaultTheme({
     ...DEFAULT_PROGRESS,
     ...parsed,
+    schemaVersion: 2,
     xp: typeof parsed.xp === "number" && Number.isFinite(parsed.xp) ? parsed.xp : 0,
     streak: typeof parsed.streak === "number" && Number.isFinite(parsed.streak) ? parsed.streak : 0,
     bestStreak:
@@ -280,7 +282,20 @@ export function loadProgress(userId?: string | null): UserProgress {
     const raw = window.localStorage.getItem(key);
     if (!raw) return DEFAULT_PROGRESS;
     const parsed = JSON.parse(raw) as Partial<UserProgress>;
-    return normalizeProgress(parsed);
+    const hadLegacyKey = Boolean(
+      parsed?.preferences &&
+        typeof parsed.preferences === "object" &&
+        "customGeminiKey" in parsed.preferences
+    );
+    const normalized = normalizeProgress(parsed);
+    if (hadLegacyKey) {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(normalized));
+      } catch {
+        // ignore quota errors
+      }
+    }
+    return normalized;
   } catch {
     return DEFAULT_PROGRESS;
   }
@@ -328,6 +343,37 @@ function pickNewer<T extends { updatedAt?: string }>(
   if (!a) return b;
   if (!b) return a;
   return (b.updatedAt ?? "") >= (a.updatedAt ?? "") ? b : a;
+}
+
+function mergeRecentMistakes(
+  a: RecentMistake[],
+  b: RecentMistake[]
+): RecentMistake[] {
+  const seen = new Set<string>();
+  const combined: RecentMistake[] = [];
+  for (const item of [...a, ...b]) {
+    if (!item || typeof item.itemId !== "string") continue;
+    const k = `${item.itemId}|${item.at ?? ""}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    combined.push(item);
+  }
+  combined.sort((x, y) => (y.at ?? "").localeCompare(x.at ?? ""));
+  return combined.slice(0, 8);
+}
+
+function mergeSavedSnapshots(
+  a: UserProgress["savedSnapshots"],
+  b: UserProgress["savedSnapshots"]
+): UserProgress["savedSnapshots"] {
+  const map = new Map<string, UserProgress["savedSnapshots"][number]>();
+  for (const snap of [...a, ...b]) {
+    if (!snap || typeof snap.id !== "string") continue;
+    if (!map.has(snap.id)) map.set(snap.id, snap);
+  }
+  return Array.from(map.values())
+    .sort((x, y) => (y.createdAt ?? "").localeCompare(x.createdAt ?? ""))
+    .slice(0, 15);
 }
 
 /**
@@ -438,11 +484,11 @@ export function mergeUserProgress(
     videoProgress,
     completedCheckpoints,
     rewardedItems: unionBoolMap(local.rewardedItems, remote.rewardedItems),
-    recentMistakes: (remoteIsNewer ? remote.recentMistakes : local.recentMistakes).slice(0, 8),
+    recentMistakes: mergeRecentMistakes(local.recentMistakes, remote.recentMistakes),
     lastVisit: pickNewer(local.lastVisit, remote.lastVisit),
     lastWatched: pickNewer(local.lastWatched, remote.lastWatched),
     topicStats,
-    savedSnapshots: (remoteIsNewer ? remote.savedSnapshots : local.savedSnapshots).slice(0, 15),
+    savedSnapshots: mergeSavedSnapshots(local.savedSnapshots, remote.savedSnapshots),
     preferences: mergedPrefs,
     updatedAt: remoteIsNewer ? remote.updatedAt : local.updatedAt,
   });

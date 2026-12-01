@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
 import {
   DatabaseNotConfiguredError,
   getDbProvider,
@@ -9,6 +10,59 @@ import {
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const MAX_PROGRESS_BYTES = 196 * 1024; // 196 KB cap
+
+function sanitizeProgressObject(raw: unknown): Record<string, unknown> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const safeNum = (v: unknown, min = 0, max = 1_000_000): number =>
+    typeof v === "number" && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : 0;
+  const safeStrArr = (v: unknown, maxLen = 240): string[] =>
+    Array.isArray(v)
+      ? v
+          .filter((x): x is string => typeof x === "string" && x.length <= 120)
+          .slice(0, maxLen)
+      : [];
+  const safeBoolMap = (v: unknown): Record<string, boolean> => {
+    if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+    const out: Record<string, boolean> = {};
+    for (const [k, val] of Object.entries(v as Record<string, unknown>).slice(0, 400)) {
+      if (k.length <= 120 && typeof val === "boolean") out[k] = val;
+    }
+    return out;
+  };
+
+  let prefs: Record<string, unknown> = {};
+  if (obj.preferences && typeof obj.preferences === "object" && !Array.isArray(obj.preferences)) {
+    prefs = { ...(obj.preferences as Record<string, unknown>) };
+    delete prefs.customGeminiKey;
+  }
+
+  return {
+    ...obj,
+    schemaVersion: 2,
+    xp: safeNum(obj.xp),
+    streak: safeNum(obj.streak),
+    bestStreak: safeNum(obj.bestStreak),
+    totalAnswered: safeNum(obj.totalAnswered),
+    totalCorrect: safeNum(obj.totalCorrect),
+    completedLessons: safeStrArr(obj.completedLessons),
+    watchedEpisodes: safeStrArr(obj.watchedEpisodes),
+    gdListWatchedEpisodes: safeStrArr(obj.gdListWatchedEpisodes),
+    calcCompletedLessons: safeStrArr(obj.calcCompletedLessons),
+    calcWatchedEpisodes: safeStrArr(obj.calcWatchedEpisodes),
+    fisCompletedLessons: safeStrArr(obj.fisCompletedLessons),
+    fisWatchedEpisodes: safeStrArr(obj.fisWatchedEpisodes),
+    gdEpuraChecklist: safeBoolMap(obj.gdEpuraChecklist),
+    uerjChecklist: safeBoolMap(obj.uerjChecklist),
+    calcChecklist: safeBoolMap(obj.calcChecklist),
+    fisChecklist: safeBoolMap(obj.fisChecklist),
+    fisExamChecklist: safeBoolMap(obj.fisExamChecklist),
+    rewardedItems: safeBoolMap(obj.rewardedItems),
+    recentMistakes: Array.isArray(obj.recentMistakes) ? obj.recentMistakes.slice(0, 20) : [],
+    savedSnapshots: Array.isArray(obj.savedSnapshots) ? obj.savedSnapshots.slice(0, 20) : [],
+    preferences: prefs,
+  };
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -20,7 +74,8 @@ export async function GET(req: NextRequest) {
       );
     }
     const raw = await getUserProgressJson(user.id);
-    const data = raw ? JSON.parse(raw.data_json) : null;
+    const parsed = raw ? JSON.parse(raw.data_json) : null;
+    const data = parsed ? sanitizeProgressObject(parsed) : null;
     return NextResponse.json(
       {
         ok: true,
@@ -54,6 +109,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const rl = checkRateLimit(`progress:${user.id}`, 60, 5 * 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { ok: false, error: `Muitas sincronizações. Aguarde ${rl.retryAfterSec}s.` },
+        {
+          status: 429,
+          headers: { ...NO_STORE, "Retry-After": String(rl.retryAfterSec) },
+        }
+      );
+    }
+
     const expectedAccount = req.headers.get("x-progress-account");
     if (expectedAccount && expectedAccount !== user.id) {
       return NextResponse.json({ ok: false, error: "Sessão alterada." }, { status: 409, headers: NO_STORE });
@@ -67,28 +133,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const payload = JSON.parse(rawText) as Record<string, unknown>;
-    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    const sanitized = sanitizeProgressObject(JSON.parse(rawText));
+    if (!sanitized) {
       return NextResponse.json(
         { ok: false, error: "Formato de progresso inválido." },
         { status: 400, headers: NO_STORE }
       );
     }
 
-    // Never persist user API keys in server DB
-    if (
-      payload.preferences &&
-      typeof payload.preferences === "object" &&
-      !Array.isArray(payload.preferences)
-    ) {
-      const prefs = { ...(payload.preferences as Record<string, unknown>) };
-      delete prefs.customGeminiKey;
-      payload.preferences = prefs;
-    }
-
     const syncedAt = await upsertUserProgressJson(
       user.id,
-      JSON.stringify(payload),
+      JSON.stringify(sanitized),
       req.headers.get("x-progress-revision") === "new"
         ? null : req.headers.get("x-progress-revision") ?? undefined
     );

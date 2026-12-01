@@ -40,6 +40,19 @@ export async function POST(req: NextRequest) {
     }
 
     const ip = getClientIp(req);
+    const ipRl = checkRateLimit(`login-ip:${ip}`, 40, 15 * 60_000);
+    if (!ipRl.allowed) {
+      return NextResponse.json(
+        {
+          error: `Muitas tentativas deste endereço. Aguarde ${ipRl.retryAfterSec}s e tente novamente.`,
+        },
+        {
+          status: 429,
+          headers: { ...NO_STORE, "Retry-After": String(ipRl.retryAfterSec) },
+        }
+      );
+    }
+
     const rl = checkRateLimit(
       `login:${ip}:${identifier.toLowerCase()}`,
       15,
@@ -75,6 +88,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (user.status === "pending_first_access" || !user.password_hash) {
+      await verifyDummyPassword(password);
       // Never leak private email when caller only supplied a username
       const callerGaveEmail =
         identifier.toLowerCase() === user.email.toLowerCase();

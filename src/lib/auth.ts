@@ -106,6 +106,19 @@ export function toAuthUser(row: DbUserRow): AuthUser {
   };
 }
 
+export function isHttpsRequest(req: Request): boolean {
+  const proto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const origin = getRequestOrigin(req);
+  const isLocalHttp =
+    origin.startsWith("http://localhost") ||
+    origin.startsWith("http://127.0.0.1");
+  return (
+    process.env.VERCEL === "1" ||
+    proto === "https" ||
+    (origin.startsWith("https://") && !isLocalHttp)
+  );
+}
+
 export async function issueSessionCookie(params: {
   res: NextResponse;
   user: DbUserRow;
@@ -121,12 +134,7 @@ export async function issueSessionCookie(params: {
     userAgent: params.req.headers.get("user-agent")?.slice(0, 180) ?? null,
   });
 
-  const origin = getRequestOrigin(params.req);
-  const isLocalHttp =
-    origin.startsWith("http://localhost") ||
-    origin.startsWith("http://127.0.0.1");
-  const isSecureCookie =
-    process.env.VERCEL === "1" || (origin.startsWith("https://") && !isLocalHttp);
+  const isSecureCookie = isHttpsRequest(params.req);
 
   params.res.cookies.set(SESSION_COOKIE_NAME, rawToken, {
     httpOnly: true,

@@ -4,20 +4,31 @@ import React, { useEffect, useRef, useState } from "react";
 import type { AuthUser } from "@/lib/auth";
 import { Award, ChevronDown, LogOut, Shield, SlidersHorizontal, Users } from "lucide-react";
 
+export type SyncStatus = "synced" | "syncing" | "offline" | "error";
+
 interface UserAccountMenuProps {
   user: AuthUser;
   compact?: boolean;
   xp?: number;
+  syncStatus?: SyncStatus;
   onOpenProfile?: () => void;
   onOpenSettings?: () => void;
   onOpenWhitelistModal: () => void;
   onLogout: () => Promise<void>;
 }
 
+const SYNC_LABELS: Record<SyncStatus, { label: string; dotClass: string }> = {
+  synced: { label: "Sincronizado", dotClass: "bg-emerald-400" },
+  syncing: { label: "Sincronizando…", dotClass: "bg-sky-400 animate-pulse" },
+  offline: { label: "Offline · salvo local", dotClass: "bg-amber-400" },
+  error: { label: "Pendente · salvo local", dotClass: "bg-amber-400" },
+};
+
 export function UserAccountMenu({
   user,
   compact = false,
   xp,
+  syncStatus,
   onOpenProfile,
   onOpenSettings,
   onOpenWhitelistModal,
@@ -97,6 +108,15 @@ export function UserAccountMenu({
             <div className="text-[11px] font-mono text-ink-500 dark:text-slate-400 truncate">
               {user.email}
             </div>
+            {syncStatus && (
+              <div
+                data-sync-status={syncStatus}
+                className="inline-flex items-center gap-1.5 pt-1 text-[10.5px] font-mono text-ink-500 dark:text-slate-400"
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${SYNC_LABELS[syncStatus].dotClass}`} />
+                <span>{SYNC_LABELS[syncStatus].label}</span>
+              </div>
+            )}
           </div>
 
           {onOpenProfile && (

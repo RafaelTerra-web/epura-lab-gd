@@ -6,7 +6,7 @@ import {
   TutorDirectorCommand,
 } from "@/lib/director";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { acquireConcurrencySlot, checkRateLimit } from "@/lib/rate-limit";
 import type { TutorAction, TutorContextPacket } from "@/lib/tutor-types";
 import {
   buildGroundedPromptContext,
@@ -758,7 +758,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const rawBody: unknown = await req.json().catch(() => null);
+    const rawText = await req.text();
+    if (Buffer.byteLength(rawText, "utf8") > 32 * 1024) {
+      return NextResponse.json(
+        { error: "Payload excede o limite permitido." },
+        { status: 413, headers: NO_STORE }
+      );
+    }
+    let rawBody: unknown = null;
+    try {
+      rawBody = JSON.parse(rawText);
+    } catch {
+      rawBody = null;
+    }
     if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
       return NextResponse.json({ error: "JSON inválido." }, { status: 400, headers: NO_STORE });
     }
@@ -767,9 +779,9 @@ export async function POST(req: NextRequest) {
       subject?: unknown;
       contextPoints?: unknown;
       history?: unknown;
+      earlierSummary?: unknown;
       context?: unknown;
       stream?: unknown;
-      customApiKey?: unknown;
     };
 
     question =
@@ -826,14 +838,32 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const earlierSummary =
+      typeof body.earlierSummary === "string"
+        ? body.earlierSummary.trim().slice(0, 300)
+        : "";
+    if (earlierSummary) {
+      historyItems.unshift({
+        role: "user",
+        parts: [{ text: `Resumo das dúvidas anteriores desta sessão: ${earlierSummary}` }],
+      });
+    }
+
     const wantStream =
       body.stream === true ||
       (body.stream !== false &&
         (req.headers.get("accept") ?? "").includes("text/event-stream"));
 
-    const customKey =
-      typeof body.customApiKey === "string" ? body.customApiKey.trim() : "";
-    const apiKey = (customKey || process.env.GEMINI_API_KEY || "").trim();
+    // Server-managed Gemini credentials only (never accept client-supplied API keys)
+    const apiKey = (process.env.GEMINI_API_KEY || "").trim();
+
+    const releaseSlot = acquireConcurrencySlot(`tutor-inflight:${user.id}`, 2);
+    if (!releaseSlot) {
+      return NextResponse.json(
+        { error: "Muitas perguntas simultâneas. Aguarde a resposta atual." },
+        { status: 429, headers: { ...NO_STORE, "Retry-After": "2" } }
+      );
+    }
 
     const pointsDesc = (contextPoints ?? [])
       .map((p) => formatPointCoords(p.label, p.x, p.y, p.z))
@@ -849,30 +879,31 @@ export async function POST(req: NextRequest) {
     if (wantStream) {
       const stream = new ReadableStream<Uint8Array>({
         async start(controller) {
-          const emitFallback = () => {
-            const fb = buildContextualFallback(
-              subject,
-              question,
-              contextPoints,
-              tutorContext
-            );
-            controller.enqueue(sseEncode("delta", { text: fb.answer }));
-            controller.enqueue(
-              sseEncode("meta", {
-                professor: fb.professor,
-                source: fb.source,
-                director: subject === "gd" ? fb.director : undefined,
-                actions: fb.actions ?? [],
-              })
-            );
-            controller.enqueue(sseEncode("done", {}));
-            controller.close();
-          };
+          try {
+            const emitFallback = () => {
+              const fb = buildContextualFallback(
+                subject,
+                question,
+                contextPoints,
+                tutorContext
+              );
+              controller.enqueue(sseEncode("delta", { text: fb.answer }));
+              controller.enqueue(
+                sseEncode("meta", {
+                  professor: fb.professor,
+                  source: fb.source,
+                  director: subject === "gd" ? fb.director : undefined,
+                  actions: fb.actions ?? [],
+                })
+              );
+              controller.enqueue(sseEncode("done", {}));
+              controller.close();
+            };
 
-          if (!apiKey) {
-            emitFallback();
-            return;
-          }
+            if (!apiKey) {
+              emitFallback();
+              return;
+            }
 
           let succeeded = false;
 
@@ -1021,9 +1052,15 @@ export async function POST(req: NextRequest) {
             }
           }
 
-          if (!succeeded) {
-            emitFallback();
+            if (!succeeded) {
+              emitFallback();
+            }
+          } finally {
+            releaseSlot();
           }
+        },
+        cancel() {
+          releaseSlot();
         },
       });
 
@@ -1037,8 +1074,9 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Non-streaming JSON mode (backwards compatible)
-    if (apiKey) {
+    try {
+      // Non-streaming JSON mode (backwards compatible)
+      if (apiKey) {
       for (const model of ["gemini-3.8-flash", "gemini-3.7-flash"]) {
         const timeoutSignal = AbortSignal.timeout(20_000);
         const signal =
@@ -1108,10 +1146,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.json(
-      buildContextualFallback(subject, question, contextPoints, tutorContext),
-      { headers: NO_STORE }
-    );
+      return NextResponse.json(
+        buildContextualFallback(subject, question, contextPoints, tutorContext),
+        { headers: NO_STORE }
+      );
+    } finally {
+      releaseSlot();
+    }
   } catch {
     return NextResponse.json(
       buildContextualFallback(subject, question || "resumo", contextPoints),

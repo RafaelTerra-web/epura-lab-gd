@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { acquireConcurrencySlot, checkRateLimit } from "@/lib/rate-limit";
 import {
   formatTextForSpeech,
   type SpeechSubject,
@@ -108,6 +108,7 @@ function cacheSet(key: string, entry: CachedTtsEntry): void {
 }
 
 export async function POST(req: NextRequest) {
+  let releaseSlot: (() => void) | null = null;
   try {
     const user = await getAuthenticatedUser(req);
     if (!user) {
@@ -135,13 +136,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = (await req.json()) as {
+    const rawBodyText = await req.text();
+    if (Buffer.byteLength(rawBodyText, "utf8") > 16 * 1024) {
+      return NextResponse.json({ fallback: true, reason: "text_too_long" }, { status: 413 });
+    }
+    let body: {
       text?: unknown;
       professor?: "monge" | "epura" | "dialogue";
       subject?: SpeechSubject;
       modelTier?: TtsTier;
-      customApiKey?: unknown;
     };
+    try {
+      const parsed = JSON.parse(rawBodyText) as unknown;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
+      }
+      body = parsed as typeof body;
+    } catch {
+      return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
+    }
 
     const rawText = typeof body.text === "string" ? body.text.trim() : "";
     if (!rawText) {
@@ -167,9 +180,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ fallback: true, reason: "segment_too_long" });
     }
 
-    const customKey =
-      typeof body.customApiKey === "string" ? body.customApiKey.trim() : "";
-    const apiKey = (customKey || process.env.GEMINI_API_KEY || "").trim();
+    // Server-managed Gemini credentials only
+    const apiKey = (process.env.GEMINI_API_KEY || "").trim();
     if (!apiKey) {
       return NextResponse.json(
         { fallback: true, reason: "no_api_key" },
@@ -190,14 +202,20 @@ export async function POST(req: NextRequest) {
       .update(`${preferredTier}:${voiceName}:${spoken}`)
       .digest("hex");
 
-    if (!customKey) {
-      const hit = cacheGet(cacheKey);
-      if (hit) {
-        return NextResponse.json(
-          { fallback: false, ...hit, cached: true },
-          { headers: { "Cache-Control": "private, max-age=3600" } }
-        );
-      }
+    const hit = cacheGet(cacheKey);
+    if (hit) {
+      return NextResponse.json(
+        { fallback: false, ...hit, cached: true },
+        { headers: { "Cache-Control": "private, max-age=3600" } }
+      );
+    }
+
+    releaseSlot = acquireConcurrencySlot(`tts-inflight:${user.id}`, 3);
+    if (!releaseSlot) {
+      return NextResponse.json(
+        { fallback: true, reason: "rate_limited", retryAfterSec: 1 },
+        { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": "1" } }
+      );
     }
 
     const modelsToTry =
@@ -306,15 +324,13 @@ export async function POST(req: NextRequest) {
         modelUsed: model,
         voiceName,
       };
-      if (!customKey) {
-        cacheSet(cacheKey, entry);
-      }
+      cacheSet(cacheKey, entry);
 
       return NextResponse.json(
         { fallback: false, ...entry },
         {
           headers: {
-            "Cache-Control": customKey ? "no-store" : "private, max-age=3600",
+            "Cache-Control": "private, max-age=3600",
           },
         }
       );
@@ -342,5 +358,7 @@ export async function POST(req: NextRequest) {
       { fallback: true, reason: "tts_internal_error" },
       { status: 200, headers: { "Cache-Control": "no-store" } }
     );
+  } finally {
+    releaseSlot?.();
   }
 }

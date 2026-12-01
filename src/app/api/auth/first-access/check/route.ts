@@ -68,8 +68,6 @@ export async function POST(req: NextRequest) {
         eligible: true,
         email: user.email,
         username: user.username,
-        role: user.role,
-        isPrimaryOwner: Number(user.is_primary_owner) === 1,
       },
       { headers: NO_STORE }
     );
