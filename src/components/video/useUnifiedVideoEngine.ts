@@ -237,6 +237,9 @@ export function useUnifiedVideoEngine({
   const epTiming = timings[activeEpisode.id];
   const audioSrc = epTiming?.audioSrc || activeEpisode.audioSrc;
 
+  const activeEpisodeRef = useRef(activeEpisode);
+  activeEpisodeRef.current = activeEpisode;
+
   const scenes: UnifiedSceneCue[] = useMemo(() => {
     if (!epTiming?.scenes?.length) return activeEpisode.scenes;
     return activeEpisode.scenes.map((sc, idx) => {
@@ -256,6 +259,8 @@ export function useUnifiedVideoEngine({
           scenes[scenes.length - 1]?.endSec ||
           activeEpisode.defaultDurationSec
   );
+  const effectiveDurationRef = useRef(effectiveDuration);
+  effectiveDurationRef.current = effectiveDuration;
 
   const sceneIndex = useMemo(() => {
     const idx = scenes.findIndex(
@@ -333,13 +338,14 @@ export function useUnifiedVideoEngine({
   useEffect(() => {
     return () => {
       const curT = currentTimeRef.current;
-      if (curT > 2) {
+      const latestEp = activeEpisodeRef.current;
+      if (curT > 2 && latestEp) {
         onProgressSaveRef.current?.(
           playerId,
-          activeEpisode.id,
-          `${activeEpisode.number} · ${activeEpisode.title}`,
+          latestEp.id,
+          `${latestEp.number} · ${latestEp.title}`,
           curT,
-          effectiveDuration,
+          effectiveDurationRef.current,
           false
         );
       }

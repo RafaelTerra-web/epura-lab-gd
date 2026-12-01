@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   ExerciseMode,
   GeneratedExercise,
@@ -16,10 +17,22 @@ import {
 } from "@/lib/gd-math";
 import { ALL_GD_LIST_POINTS, GD_EPURA_BLOCKS } from "@/lib/gd-epura-list";
 import { Epura2D } from "./Epura2D";
-import { Scene3D } from "./Scene3D";
 import { ProfessorAvatar } from "./ProfessorAvatar";
 import { TtsModelTier, VoiceState } from "@/lib/voice";
+import type { ActiveExerciseContext } from "@/lib/tutor-types";
 import { sfx } from "@/lib/sfx";
+
+const Scene3D = dynamic(
+  () => import("./Scene3D").then((m) => m.Scene3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-full min-h-[280px] rounded-2xl border border-paper-300 dark:border-blueprint-700 bg-paper-100/70 dark:bg-blueprint-950/70 animate-pulse flex items-center justify-center text-xs font-mono text-ink-500 dark:text-slate-400">
+        Carregando palco 3D...
+      </div>
+    ),
+  }
+);
 import {
   ArrowRight,
   Award,
@@ -60,6 +73,7 @@ interface PracticeArenaProps {
   voiceRate: number;
   customApiKey?: string;
   ttsModelTier: TtsModelTier;
+  onExerciseContextChange?: (ctx: ActiveExerciseContext | null) => void;
 }
 
 export type PracticeTab =
@@ -151,8 +165,11 @@ export function PracticeArena({
   voiceRate,
   customApiKey,
   ttsModelTier,
+  onExerciseContextChange,
 }: PracticeArenaProps) {
   const [tab, setTab] = useState<PracticeTab>(initialTab);
+  const onExCtxRef = useRef(onExerciseContextChange);
+  onExCtxRef.current = onExerciseContextChange;
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
@@ -190,6 +207,43 @@ export function PracticeArena({
   const [guessX, setGuessX] = useState<number>(0);
   const [guessY, setGuessY] = useState<number>(0);
   const [guessZ, setGuessZ] = useState<number>(0);
+
+  useEffect(() => {
+    if (tab === "uerj_sheet") {
+      const ex = UERJ_EXERCISES.find((e) => e.id === activeUerj) ?? UERJ_EXERCISES[0];
+      onExCtxRef.current?.({
+        source: "gd_uerj_sheet",
+        itemId: ex.id,
+        topicKey: "diedros",
+        prompt: `${ex.badge}: ${ex.coords}`,
+        status: "viewing_solution",
+      });
+    } else if (tab === "epura_list") {
+      const pt = ALL_GD_LIST_POINTS[listPtIdx] ?? ALL_GD_LIST_POINTS[0];
+      onExCtxRef.current?.({
+        source: "gd_epura_list",
+        itemId: pt.id,
+        topicKey: "gd_lista_epura",
+        prompt: `Lista de Épura — Ponto (${pt.label})(${formatSigned(pt.x)}; ${formatSigned(pt.y)}; ${formatSigned(pt.z)})`,
+        status: listResult ? (listResult.correct ? "correct" : "incorrect") : "unanswered",
+        expectedSolution: listResult ? `${pt.regionAnswer} (${pt.pvRule}; ${pt.phRule})` : undefined,
+      });
+    } else {
+      onExCtxRef.current?.({
+        source: "gd_practice",
+        itemId: exercise.id,
+        topicKey: exercise.topicKey,
+        prompt: exercise.prompt,
+        hint: exercise.hint,
+        status: result ? (result.correct ? "correct" : "incorrect") : "unanswered",
+        diagnosticFeedback: result?.message,
+        expectedSolution: result ? exercise.explanation : undefined,
+      });
+    }
+    return () => {
+      onExCtxRef.current?.(null);
+    };
+  }, [activeUerj, exercise, listPtIdx, listResult, result, tab]);
 
   const loadNewExercise = (mode: ExerciseMode, diff: 1 | 2 = difficulty) => {
     setExercise(generateExercise(mode, diff));

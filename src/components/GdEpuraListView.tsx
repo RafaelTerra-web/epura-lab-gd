@@ -9,6 +9,7 @@ import {
 import { GDPoint, GDSegment, formatSigned } from "@/lib/gd-math";
 import { TtsModelTier, VoiceState } from "@/lib/voice";
 import { GdListVideoPlayer } from "./GdListVideoPlayer";
+import type { SharedPlayerPrefsProps } from "@/components/video/useUnifiedVideoEngine";
 import { sfx } from "@/lib/sfx";
 import {
   CheckCircle2,
@@ -19,11 +20,12 @@ import {
   Sparkles,
 } from "lucide-react";
 
-interface GdEpuraListViewProps {
+interface GdEpuraListViewProps extends SharedPlayerPrefsProps {
   watchedEpisodes: string[];
+  initialEpisodeId?: string | null;
   epuraChecklist: Record<string, boolean>;
   onEpisodeWatched: (epId: string) => void;
-  onCheckpointXp?: (xp: number, topicKey: string, isCorrect: boolean) => void;
+  onCheckpointXp?: (xp: number, topicKey: string, isCorrect: boolean, checkpointId?: string) => void;
   onTogglePoint: (ptId: string) => void;
   onOpenInLab: (payload: {
     points: GDPoint[];
@@ -40,6 +42,7 @@ interface GdEpuraListViewProps {
 
 export function GdEpuraListView({
   watchedEpisodes,
+  initialEpisodeId,
   epuraChecklist,
   onEpisodeWatched,
   onCheckpointXp,
@@ -50,6 +53,15 @@ export function GdEpuraListView({
   voiceRate,
   customApiKey,
   ttsModelTier,
+  videoPrefs,
+  onUpdateVideoPrefs,
+  savedVideoProgress,
+  onVideoProgressSave,
+  completedCheckpoints,
+  onPlaybackContextChange,
+  seekCommand,
+  onSeekCommandConsumed,
+  onAskProfessorAboutMoment,
 }: GdEpuraListViewProps) {
   const [hideAnswers, setHideAnswers] = useState(false);
 
@@ -98,6 +110,7 @@ export function GdEpuraListView({
       {/* 3 Video Lessons resolving each block */}
       <GdListVideoPlayer
         watchedEpisodes={watchedEpisodes}
+        initialEpisodeId={initialEpisodeId}
         onEpisodeWatched={onEpisodeWatched}
         onCheckpointXp={onCheckpointXp}
         onOpenInLab={onOpenInLab}
@@ -105,10 +118,19 @@ export function GdEpuraListView({
         voiceRate={voiceRate}
         customApiKey={customApiKey}
         ttsModelTier={ttsModelTier}
+        videoPrefs={videoPrefs}
+        onUpdateVideoPrefs={onUpdateVideoPrefs}
+        savedVideoProgress={savedVideoProgress}
+        onVideoProgressSave={onVideoProgressSave}
+        completedCheckpoints={completedCheckpoints}
+        onPlaybackContextChange={onPlaybackContextChange}
+        seekCommand={seekCommand}
+        onSeekCommandConsumed={onSeekCommandConsumed}
+        onAskProfessorAboutMoment={onAskProfessorAboutMoment}
       />
 
       {/* Interactive Official Tables (Blocos 1, 2, 3) */}
-      <div className="flex items-center justify-between pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
         <h3 className="font-display text-lg font-bold text-ink-900 dark:text-white">
           Tabelas Oficiais da Lista (Conferência &amp; Folha A4)
         </h3>

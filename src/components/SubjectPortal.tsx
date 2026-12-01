@@ -3,16 +3,11 @@
 import React from "react";
 import type { AuthUser } from "@/lib/auth";
 import { UserProgress } from "@/lib/storage";
-import { VIDEO_EPISODES } from "@/lib/video-episodes";
-import { ALL_GD_LIST_POINTS, GD_EPURA_BLOCKS } from "@/lib/gd-epura-list";
-import { CALC_SYLLABUS_UNITS } from "@/lib/calc-curriculum";
-import { CALC_VIDEO_EPISODES } from "@/lib/calc-video-episodes";
-import { CALC_LIST_EPISODES } from "@/lib/calc-list-episodes";
-import { PHYSICS_VIDEO_EPISODES } from "@/lib/physics-video-episodes";
-import { PHYSICS_EXAM_QUESTIONS } from "@/lib/physics-exam-lists";
+import { CATALOG_META } from "@/lib/catalog-meta";
 import { UserAccountMenu } from "./auth/UserAccountMenu";
 import { ExatasLabMark } from "./ExatasLabMark";
 import { sfx } from "@/lib/sfx";
+import { formatVideoTime } from "./video/useUnifiedVideoEngine";
 import {
   ArrowRight,
   Atom,
@@ -84,28 +79,24 @@ export function SubjectPortal({
   onSelectFis1,
   onResumeLastVisit,
 }: SubjectPortalProps) {
-  const totalCalcTopics = CALC_SYLLABUS_UNITS.reduce(
-    (sum, u) => sum + u.topics.length,
-    0
-  );
-  const doneCalcTopics = CALC_SYLLABUS_UNITS.reduce(
-    (sum, u) => sum + u.topics.filter((t) => progress.calcChecklist[t.id]).length,
-    0
-  );
+  const totalCalcTopics = CATALOG_META.calc1.syllabusTopicIds.length;
+  const doneCalcTopics = CATALOG_META.calc1.syllabusTopicIds.filter(
+    (id) => progress.calcChecklist[id]
+  ).length;
 
-  const doneGdListPoints = ALL_GD_LIST_POINTS.filter(
-    (p) => progress.gdEpuraChecklist?.[p.id]
+  const doneGdListPoints = CATALOG_META.gd.epuraPointIds.filter(
+    (id) => progress.gdEpuraChecklist?.[id]
   ).length;
   const doneGdListVideos = (progress.gdListWatchedEpisodes ?? []).length;
 
   const fisWatched = (progress.fisWatchedEpisodes ?? []).length;
-  const fisExamDone = PHYSICS_EXAM_QUESTIONS.filter(
-    (q) => progress.fisExamChecklist?.[q.id]
+  const fisExamDone = CATALOG_META.fis1.examQuestionIds.filter(
+    (id) => progress.fisExamChecklist?.[id]
   ).length;
 
-  const resumeBadge = progress.lastVisit
-    ? SUBJECT_BADGE[progress.lastVisit.subject]
-    : null;
+  const lastWatched = progress.lastWatched;
+  const resumeSubject = lastWatched?.subject ?? progress.lastVisit?.subject ?? null;
+  const resumeBadge = resumeSubject ? SUBJECT_BADGE[resumeSubject] : null;
 
   return (
     <div className="min-h-screen drafting-bg flex flex-col">
@@ -123,7 +114,7 @@ export function SubjectPortal({
                   UERJ
                 </span>
               </div>
-              <div className="text-[11px] text-ink-500 dark:text-slate-400">
+              <div className="hidden sm:block text-xs text-ink-500 dark:text-slate-400 truncate">
                 Geometria Descritiva · Cálculo 1 · Física Teórica 1
               </div>
             </div>
@@ -193,34 +184,41 @@ export function SubjectPortal({
           </p>
         </section>
 
-        {/* Resume Last Visit Banner (Stitch elevated panel) */}
-        {progress.lastVisit && resumeBadge && onResumeLastVisit && (
+        {/* Continuar Estudando Banner (Deep Resume: Episode + Timestamp + Progress %) */}
+        {(lastWatched || progress.lastVisit) && resumeBadge && onResumeLastVisit && (
           <div
             data-resume-banner
             className="studio-glass-panel relative rounded-2xl border border-amber-400/60 dark:border-sky-400/30 bg-gradient-to-r from-amber-50/90 via-paper-50 to-orange-50/70 dark:from-[#121D35] dark:via-[#141F38] dark:to-orange-950/35 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
-            <span className="pointer-events-none hidden dark:block absolute top-1.5 left-2 font-mono text-[9px] text-sky-400/40 select-none">
-              + 00.1A
-            </span>
-            <span className="pointer-events-none hidden dark:block absolute top-1.5 right-2 font-mono text-[9px] text-sky-400/40 select-none">
-              + 00.1B
-            </span>
-            <div className="flex items-start sm:items-center gap-3">
+            <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
               <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                 <History className="w-5 h-5" />
               </div>
-              <div>
+              <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[10.5px] font-extrabold uppercase text-amber-700 dark:text-amber-300">
-                    Retomar de onde parei
+                  <span className="font-mono text-[11px] font-extrabold uppercase text-amber-700 dark:text-amber-300">
+                    Continuar estudando
                   </span>
-                  <span className={`px-2 py-0.5 rounded-md font-mono text-[10px] font-extrabold ${resumeBadge.colorClass}`}>
+                  <span className={`px-2 py-0.5 rounded-md font-mono text-[11px] font-extrabold ${resumeBadge.colorClass}`}>
                     {resumeBadge.name}
                   </span>
+                  {lastWatched && (
+                    <span className="font-mono text-[11px] font-bold text-ink-600 dark:text-slate-300">
+                      {formatVideoTime(lastWatched.timestampSec)} / {formatVideoTime(lastWatched.durationSec)} ({lastWatched.percentWatched}%)
+                    </span>
+                  )}
                 </div>
-                <div className="text-sm font-bold text-ink-900 dark:text-white mt-0.5">
-                  {progress.lastVisit.label}
+                <div className="text-sm font-bold text-ink-900 dark:text-white truncate">
+                  {lastWatched ? lastWatched.title : progress.lastVisit?.label}
                 </div>
+                {lastWatched && (
+                  <div className="w-full max-w-md h-1.5 rounded-full bg-paper-300 dark:bg-blueprint-800 overflow-hidden">
+                    <div
+                      className="h-full bg-amber-500 dark:bg-sky-400 rounded-full"
+                      style={{ width: `${Math.max(4, lastWatched.percentWatched)}%` }}
+                    />
+                  </div>
+                )}
               </div>
             </div>
 
@@ -231,7 +229,7 @@ export function SubjectPortal({
                 sfx.click();
                 onResumeLastVisit();
               }}
-              className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-ink-900 hover:bg-ink-700 dark:bg-amber-400 dark:hover:bg-amber-300 text-paper-50 dark:text-blueprint-950 text-xs font-extrabold transition shadow-xs"
+              className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-ink-900 hover:bg-ink-700 dark:bg-amber-400 dark:hover:bg-amber-300 text-paper-50 dark:text-blueprint-950 text-xs font-extrabold transition shadow-sm"
             >
               Continuar agora <ArrowRight className="w-4 h-4" />
             </button>
@@ -255,8 +253,8 @@ export function SubjectPortal({
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-slate-950/20" />
-                <div className="absolute top-3 right-3 font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-950/80 border border-white/15 text-sky-200 backdrop-blur-xs">
-                  {progress.watchedEpisodes.length + doneGdListVideos}/{VIDEO_EPISODES.length + GD_EPURA_BLOCKS.length} vídeos · {doneGdListPoints}/{ALL_GD_LIST_POINTS.length} pts A4
+                <div className="absolute top-3 right-3 font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-950/80 border border-white/15 text-sky-200 backdrop-blur-sm">
+                  {progress.watchedEpisodes.length + doneGdListVideos}/{CATALOG_META.gd.motionEpisodeCount + CATALOG_META.gd.epuraBlockCount} vídeos · {doneGdListPoints}/{CATALOG_META.gd.epuraPointIds.length} pts A4
                 </div>
                 <div className="absolute bottom-3 left-5 w-11 h-11 rounded-2xl bg-sky-500/20 border border-sky-300/35 text-sky-300 backdrop-blur-sm flex items-center justify-center">
                   <Compass className="w-5 h-5" />
@@ -334,8 +332,8 @@ export function SubjectPortal({
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-slate-950/20" />
-                <div className="absolute top-3 right-3 font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-950/80 border border-white/15 text-teal-200 backdrop-blur-xs">
-                  {progress.calcWatchedEpisodes.length}/{CALC_VIDEO_EPISODES.length + CALC_LIST_EPISODES.length} vídeos · {doneCalcTopics}/{totalCalcTopics} ementa
+                <div className="absolute top-3 right-3 font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-950/80 border border-white/15 text-teal-200 backdrop-blur-sm">
+                  {progress.calcWatchedEpisodes.length}/{CATALOG_META.calc1.videoEpisodeCount + CATALOG_META.calc1.listEpisodeCount} vídeos · {doneCalcTopics}/{totalCalcTopics} ementa
                 </div>
                 <div className="absolute bottom-3 left-5 w-11 h-11 rounded-2xl bg-teal-500/20 border border-teal-300/35 text-teal-300 backdrop-blur-sm flex items-center justify-center">
                   <TrendingUp className="w-5 h-5" />
@@ -413,8 +411,8 @@ export function SubjectPortal({
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-slate-950/20" />
-                <div className="absolute top-3 right-3 font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-950/85 border border-orange-400/35 text-orange-300 backdrop-blur-xs">
-                  NOVO · {fisWatched}/{PHYSICS_VIDEO_EPISODES.length} vídeos · {fisExamDone}/{PHYSICS_EXAM_QUESTIONS.length} P1/P2
+                <div className="absolute top-3 right-3 font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-950/85 border border-orange-400/35 text-orange-300 backdrop-blur-sm">
+                  {fisWatched}/{CATALOG_META.fis1.videoEpisodeCount} vídeos · {fisExamDone}/{CATALOG_META.fis1.examQuestionIds.length} P1/P2
                 </div>
                 <div className="absolute bottom-3 left-5 w-11 h-11 rounded-2xl bg-orange-500/25 border border-orange-300/40 text-orange-300 backdrop-blur-sm flex items-center justify-center">
                   <Atom className="w-5 h-5" />

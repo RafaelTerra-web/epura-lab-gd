@@ -271,7 +271,7 @@ export function Scene3D({
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(container.clientWidth || 400, container.clientHeight || 360);
-    container.innerHTML = "";
+    container.replaceChildren();
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -446,7 +446,12 @@ export function Scene3D({
     resizeObserver.observe(container);
 
     let rafId = 0;
+    let disposed = false;
     const animate = () => {
+      if (disposed || document.hidden) {
+        rafId = 0;
+        return;
+      }
       rafId = requestAnimationFrame(animate);
       const s = camStateRef.current;
       s.theta += (s.targetTheta - s.theta) * 0.12;
@@ -470,10 +475,25 @@ export function Scene3D({
 
       renderer.render(scene, camera);
     };
-    animate();
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!disposed && !rafId) {
+        animate();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    if (!document.hidden) {
+      animate();
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      disposed = true;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (rafId) cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       dom.removeEventListener("contextmenu", onContextMenu);
       dom.removeEventListener("dblclick", onDblClick);
@@ -505,17 +525,26 @@ export function Scene3D({
       while (group.children.length > 0) {
         const obj = group.children[0];
         group.remove(obj);
-        if ((obj as THREE.Mesh).geometry) {
-          (obj as THREE.Mesh).geometry.dispose();
-        }
-        const mat = (obj as THREE.Mesh).material;
-        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
-        else if (mat) {
-          if ((mat as THREE.SpriteMaterial).map) {
-            (mat as THREE.SpriteMaterial).map?.dispose();
+        obj.traverse((child) => {
+          const mesh = child as THREE.Mesh;
+          if (mesh.geometry) {
+            mesh.geometry.dispose();
           }
-          mat.dispose();
-        }
+          const mat = mesh.material;
+          if (Array.isArray(mat)) {
+            mat.forEach((m) => {
+              if ((m as THREE.SpriteMaterial).map) {
+                (m as THREE.SpriteMaterial).map?.dispose();
+              }
+              m.dispose();
+            });
+          } else if (mat) {
+            if ((mat as THREE.SpriteMaterial).map) {
+              (mat as THREE.SpriteMaterial).map?.dispose();
+            }
+            mat.dispose();
+          }
+        });
       }
     };
 

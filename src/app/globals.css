@@ -199,3 +199,57 @@
   transform-origin: center;
   animation: eyeBlink 5.2s ease-in-out infinite;
 }
+
+@keyframes typingDotBounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+@keyframes typingDotFade {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.typing-dot-1 {
+  animation: typingDotBounce 1.15s ease-in-out 0ms infinite;
+}
+.typing-dot-2 {
+  animation: typingDotBounce 1.15s ease-in-out 160ms infinite;
+}
+.typing-dot-3 {
+  animation: typingDotBounce 1.15s ease-in-out 320ms infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-dot-1 {
+    animation: typingDotFade 1.5s ease-in-out 0ms infinite;
+  }
+  .typing-dot-2 {
+    animation: typingDotFade 1.5s ease-in-out 250ms infinite;
+  }
+  .typing-dot-3 {
+    animation: typingDotFade 1.5s ease-in-out 500ms infinite;
+  }
+  .animate-fade-up,
+  .animate-float-gentle,
+  .animate-radar,
+  .animate-avatar-talk,
+  .animate-eq-1,
+  .animate-eq-2,
+  .animate-eq-3 {
+    animation: none !important;
+  }
+}

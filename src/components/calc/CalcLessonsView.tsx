@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { CALC_LESSONS, CalcLessonChapter } from "@/lib/calc-curriculum";
 import { CALC_VIDEO_EPISODES } from "@/lib/calc-video-episodes";
 import { CALC_LIST_EPISODES } from "@/lib/calc-list-episodes";
 import { CalcLabState } from "@/lib/calc-math";
 import { CalcMotionVideoPlayer } from "./CalcMotionVideoPlayer";
 import { CalcListVideoPlayer } from "./CalcListVideoPlayer";
+import type { SharedPlayerPrefsProps } from "@/components/video/useUnifiedVideoEngine";
 import { ProfessorAvatar } from "@/components/ProfessorAvatar";
 import { TtsModelTier, VoiceState } from "@/lib/voice";
 import { sfx } from "@/lib/sfx";
@@ -25,16 +26,18 @@ import {
 
 export type CalcLessonsTab = "videos" | "list" | "guide";
 
-interface CalcLessonsViewProps {
+interface CalcLessonsViewProps extends SharedPlayerPrefsProps {
   completedLessons: string[];
   watchedEpisodes: string[];
   initialTab?: CalcLessonsTab;
+  initialEpisodeId?: string | null;
   onToggleComplete: (id: string) => void;
   onEpisodeWatched: (episodeId: string) => void;
   onToggleEpisodeWatched?: (episodeId: string) => void;
-  onCheckpointXp?: (xp: number, topicKey: string, isCorrect: boolean) => void;
+  onCheckpointXp?: (xp: number, topicKey: string, isCorrect: boolean, checkpointId?: string) => void;
   onOpenInCalcLab: (state: CalcLabState) => void;
   onJumpToPhysicsEpisode?: (episodeId: string) => void;
+  onReadingContextChange?: (reading: { chapterId: string; title?: string } | null) => void;
   voice: VoiceState;
   voiceRate: number;
   customApiKey?: string;
@@ -45,24 +48,53 @@ export function CalcLessonsView({
   completedLessons,
   watchedEpisodes,
   initialTab = "videos",
+  initialEpisodeId,
   onToggleComplete,
   onEpisodeWatched,
   onToggleEpisodeWatched,
   onCheckpointXp,
   onOpenInCalcLab,
   onJumpToPhysicsEpisode,
+  onReadingContextChange,
   voice,
   voiceRate,
   customApiKey,
   ttsModelTier,
+  videoPrefs,
+  onUpdateVideoPrefs,
+  savedVideoProgress,
+  onVideoProgressSave,
+  completedCheckpoints,
+  onPlaybackContextChange,
+  seekCommand,
+  onSeekCommandConsumed,
+  onAskProfessorAboutMoment,
 }: CalcLessonsViewProps) {
   const [viewMode, setViewMode] = useState<CalcLessonsTab>(initialTab);
   useEffect(() => {
     setViewMode(initialTab);
   }, [initialTab]);
+  useEffect(() => {
+    if (seekCommand?.playerId === "calc_motion") setViewMode("videos");
+    else if (seekCommand?.playerId === "calc_list") setViewMode("list");
+  }, [seekCommand]);
+
   const [activeId, setActiveId] = useState<string>(CALC_LESSONS[0].id);
   const active: CalcLessonChapter =
     CALC_LESSONS.find((l) => l.id === activeId) ?? CALC_LESSONS[0];
+  const onReadingRef = useRef(onReadingContextChange);
+  onReadingRef.current = onReadingContextChange;
+
+  useEffect(() => {
+    if (viewMode === "guide") {
+      onReadingRef.current?.({ chapterId: active.id, title: active.title });
+    } else {
+      onReadingRef.current?.(null);
+    }
+    return () => {
+      onReadingRef.current?.(null);
+    };
+  }, [active.id, active.title, viewMode]);
 
   const isDone = completedLessons.includes(active.id);
   const speakId = `calc-lesson-${active.id}`;
@@ -137,18 +169,38 @@ export function CalcLessonsView({
       {viewMode === "videos" ? (
         <CalcMotionVideoPlayer
           watchedEpisodes={watchedEpisodes}
+          initialEpisodeId={initialEpisodeId}
           onEpisodeWatched={onEpisodeWatched}
           onCheckpointXp={onCheckpointXp}
           onOpenInCalcLab={onOpenInCalcLab}
+          videoPrefs={videoPrefs}
+          onUpdateVideoPrefs={onUpdateVideoPrefs}
+          savedVideoProgress={savedVideoProgress}
+          onVideoProgressSave={onVideoProgressSave}
+          completedCheckpoints={completedCheckpoints}
+          onPlaybackContextChange={onPlaybackContextChange}
+          seekCommand={seekCommand}
+          onSeekCommandConsumed={onSeekCommandConsumed}
+          onAskProfessorAboutMoment={onAskProfessorAboutMoment}
         />
       ) : viewMode === "list" ? (
         <CalcListVideoPlayer
           watchedEpisodes={watchedEpisodes}
+          initialEpisodeId={initialEpisodeId}
           onEpisodeWatched={onEpisodeWatched}
           onToggleWatched={onToggleEpisodeWatched}
           onCheckpointXp={onCheckpointXp}
           onOpenInCalcLab={onOpenInCalcLab}
           onJumpToPhysicsEpisode={onJumpToPhysicsEpisode}
+          videoPrefs={videoPrefs}
+          onUpdateVideoPrefs={onUpdateVideoPrefs}
+          savedVideoProgress={savedVideoProgress}
+          onVideoProgressSave={onVideoProgressSave}
+          completedCheckpoints={completedCheckpoints}
+          onPlaybackContextChange={onPlaybackContextChange}
+          seekCommand={seekCommand}
+          onSeekCommandConsumed={onSeekCommandConsumed}
+          onAskProfessorAboutMoment={onAskProfessorAboutMoment}
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[310px_1fr] gap-5 items-start">
@@ -206,7 +258,7 @@ export function CalcLessonsView({
                       className={`w-4 h-4 ${
                         selected
                           ? "text-emerald-300 dark:text-blueprint-950"
-                          : "text-lt"
+                          : "text-lt dark:text-teal-300"
                       }`}
                     />
                   )}
@@ -326,7 +378,7 @@ export function CalcLessonsView({
                 key={idx}
                 className="flex items-start gap-2.5 text-sm text-ink-700 dark:text-slate-200"
               >
-                <span className="mt-0.5 w-5 h-5 rounded-full bg-lt/15 text-lt font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
+                <span className="mt-0.5 w-5 h-5 rounded-full bg-lt/15 text-lt dark:text-teal-300 font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
                   {idx + 1}
                 </span>
                 <span>{item}</span>

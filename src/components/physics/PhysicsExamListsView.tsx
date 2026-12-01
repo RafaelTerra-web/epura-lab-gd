@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   PHYSICS_EXAM_QUESTIONS,
   PHYSICS_P1_BLOCKS,
@@ -8,6 +8,7 @@ import {
   PhysicsExamListId,
 } from "@/lib/physics-exam-lists";
 import { PhysicsLabState } from "@/lib/physics-math";
+import type { ActiveExerciseContext } from "@/lib/tutor-types";
 import { PhysicsExamDiagram } from "./PhysicsExamDiagrams";
 import { sfx } from "@/lib/sfx";
 import {
@@ -24,12 +25,14 @@ interface PhysicsExamListsViewProps {
   checklist: Record<string, boolean>;
   onToggleQuestion: (qId: string) => void;
   onOpenInPhysicsLab: (state: PhysicsLabState) => void;
+  onExerciseContextChange?: (ctx: ActiveExerciseContext | null) => void;
 }
 
 export function PhysicsExamListsView({
   checklist,
   onToggleQuestion,
   onOpenInPhysicsLab,
+  onExerciseContextChange,
 }: PhysicsExamListsViewProps) {
   const [listId, setListId] = useState<PhysicsExamListId>("p1");
   const [blockFilter, setBlockFilter] = useState<string>("all");
@@ -38,6 +41,14 @@ export function PhysicsExamListsView({
   const [openSolutions, setOpenSolutions] = useState<Record<string, boolean>>({
     "p1-q11": true,
   });
+  const onExCtxRef = useRef(onExerciseContextChange);
+  onExCtxRef.current = onExerciseContextChange;
+
+  useEffect(() => {
+    return () => {
+      onExCtxRef.current?.(null);
+    };
+  }, []);
 
   const blocks = listId === "p1" ? PHYSICS_P1_BLOCKS : PHYSICS_P2_BLOCKS;
 
@@ -107,7 +118,7 @@ export function PhysicsExamListsView({
               className={`px-4 py-2 rounded-xl text-xs font-extrabold transition ${
                 listId === "p1"
                   ? "bg-orange-600 text-white shadow-sm"
-                  : "text-ink-700 dark:text-slate-300 hover:text-ink-900"
+                  : "text-ink-700 dark:text-slate-300 hover:text-ink-900 dark:hover:text-white"
               }`}
             >
               Lista da P1 (18 Q)
@@ -122,7 +133,7 @@ export function PhysicsExamListsView({
               className={`px-4 py-2 rounded-xl text-xs font-extrabold transition ${
                 listId === "p2"
                   ? "bg-orange-600 text-white shadow-sm"
-                  : "text-ink-700 dark:text-slate-300 hover:text-ink-900"
+                  : "text-ink-700 dark:text-slate-300 hover:text-ink-900 dark:hover:text-white"
               }`}
             >
               Lista da P2 (15 Q)
@@ -186,8 +197,22 @@ export function PhysicsExamListsView({
 
       {/* Question Cards */}
       {filteredQuestions.length === 0 ? (
-        <div className="rounded-2xl border border-paper-300 dark:border-blueprint-700 bg-paper-50 dark:bg-blueprint-900 p-8 text-center text-sm text-ink-500 dark:text-slate-400">
-          Nenhuma questão encontrada com os filtros atuais.
+        <div className="rounded-2xl border border-paper-300 dark:border-blueprint-700 bg-paper-50 dark:bg-blueprint-900 p-8 text-center space-y-3">
+          <p className="text-sm text-ink-500 dark:text-slate-400">
+            Nenhuma questão encontrada com os filtros atuais.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              sfx.click();
+              setOnlyClassContent(false);
+              setOnlyPending(false);
+              setBlockFilter("all");
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-extrabold transition"
+          >
+            Limpar filtros
+          </button>
         </div>
       ) : (
         <div className="space-y-3.5">
@@ -256,10 +281,21 @@ export function PhysicsExamListsView({
                         type="button"
                         onClick={() => {
                           sfx.click();
+                          const nextOpen = !expanded;
                           setOpenSolutions((prev) => ({
                             ...prev,
-                            [q.id]: !prev[q.id],
+                            [q.id]: nextOpen,
                           }));
+                          if (nextOpen) {
+                            onExCtxRef.current?.({
+                              source: "fis_exam_list",
+                              itemId: q.id,
+                              topicKey: q.blockId,
+                              prompt: `${q.number} — ${q.title}: ${q.statement.join(" ")}`,
+                              status: "viewing_solution",
+                              expectedSolution: q.finalAnswers.join(" · "),
+                            });
+                          }
                         }}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-ink-900 dark:bg-sky-500 text-paper-50 dark:text-blueprint-950 text-xs font-extrabold transition"
                       >

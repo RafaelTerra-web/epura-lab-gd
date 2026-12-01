@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { LESSON_CHAPTERS, LessonChapter } from "@/lib/curriculum";
 import { ProfessorAvatar } from "./ProfessorAvatar";
 import { TtsModelTier, VoiceState } from "@/lib/voice";
@@ -8,6 +8,7 @@ import { sfx } from "@/lib/sfx";
 import { ConceptAnatomyStage } from "./ConceptAnatomyStage";
 import { AxisParallelWidget } from "./AxisParallelWidget";
 import { MotionVideoPlayer } from "./MotionVideoPlayer";
+import type { SharedPlayerPrefsProps } from "@/components/video/useUnifiedVideoEngine";
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -25,21 +26,24 @@ import {
 import { GDPoint, GDSegment } from "@/lib/gd-math";
 import type { LabLaunchPayload } from "@/lib/video-lab-sync";
 
-interface LessonsViewProps {
+interface LessonsViewProps extends SharedPlayerPrefsProps {
   dark: boolean;
   completedLessons: string[];
   watchedEpisodes: string[];
+  initialSubTab?: LessonSubTab;
+  initialEpisodeId?: string | null;
   onEpisodeWatched: (episodeId: string) => void;
-  onCheckpointXp?: (xp: number, topicKey: string, isCorrect: boolean) => void;
+  onCheckpointXp?: (xp: number, topicKey: string, isCorrect: boolean, checkpointId?: string) => void;
   onToggleComplete: (id: string) => void;
   onOpenInLab: (payload: LabLaunchPayload) => void;
+  onReadingContextChange?: (reading: { chapterId: string; title?: string } | null) => void;
   voice: VoiceState;
   voiceRate: number;
   customApiKey?: string;
   ttsModelTier: TtsModelTier;
 }
 
-type LessonSubTab = "video" | "anatomy" | "parallel" | "chapters";
+export type LessonSubTab = "video" | "anatomy" | "parallel" | "chapters";
 
 const DIEDRO_MATRIX = [
   {
@@ -88,22 +92,57 @@ export function LessonsView({
   dark,
   completedLessons,
   watchedEpisodes,
+  initialSubTab,
+  initialEpisodeId,
   onEpisodeWatched,
   onCheckpointXp,
   onToggleComplete,
   onOpenInLab,
+  onReadingContextChange,
   voice,
   voiceRate,
   customApiKey,
   ttsModelTier,
+  videoPrefs,
+  onUpdateVideoPrefs,
+  savedVideoProgress,
+  onVideoProgressSave,
+  completedCheckpoints,
+  onPlaybackContextChange,
+  seekCommand,
+  onSeekCommandConsumed,
+  onAskProfessorAboutMoment,
 }: LessonsViewProps) {
-  const [subTab, setSubTab] = useState<LessonSubTab>("video");
+  const [subTab, setSubTab] = useState<LessonSubTab>(initialSubTab ?? "video");
   const [activeId, setActiveId] = useState<string>(LESSON_CHAPTERS[0].id);
   const active: LessonChapter =
     LESSON_CHAPTERS.find((c) => c.id === activeId) ?? LESSON_CHAPTERS[0];
   const isDone = completedLessons.includes(active.id);
   const speakId = `lesson-${active.id}`;
   const isSpeaking = voice.speakingId === speakId;
+  const onReadingRef = useRef(onReadingContextChange);
+  onReadingRef.current = onReadingContextChange;
+
+  useEffect(() => {
+    if (initialSubTab) setSubTab(initialSubTab);
+  }, [initialSubTab]);
+
+  useEffect(() => {
+    if (seekCommand?.playerId === "gd_motion") {
+      setSubTab("video");
+    }
+  }, [seekCommand]);
+
+  useEffect(() => {
+    if (subTab === "chapters") {
+      onReadingRef.current?.({ chapterId: active.id, title: active.title });
+    } else {
+      onReadingRef.current?.(null);
+    }
+    return () => {
+      onReadingRef.current?.(null);
+    };
+  }, [active.id, active.title, subTab]);
 
   return (
     <div className="space-y-5">
@@ -183,9 +222,19 @@ export function LessonsView({
       {subTab === "video" && (
         <MotionVideoPlayer
           watchedEpisodes={watchedEpisodes}
+          initialEpisodeId={initialEpisodeId}
           onEpisodeWatched={onEpisodeWatched}
           onCheckpointXp={onCheckpointXp}
           onOpenInLab={onOpenInLab}
+          videoPrefs={videoPrefs}
+          onUpdateVideoPrefs={onUpdateVideoPrefs}
+          savedVideoProgress={savedVideoProgress}
+          onVideoProgressSave={onVideoProgressSave}
+          completedCheckpoints={completedCheckpoints}
+          onPlaybackContextChange={onPlaybackContextChange}
+          seekCommand={seekCommand}
+          onSeekCommandConsumed={onSeekCommandConsumed}
+          onAskProfessorAboutMoment={onAskProfessorAboutMoment}
         />
       )}
 
@@ -297,7 +346,7 @@ export function LessonsView({
                           className={`w-4 h-4 ${
                             selected
                               ? "text-emerald-300 dark:text-blueprint-950"
-                              : "text-lt"
+                              : "text-lt dark:text-teal-300"
                           }`}
                         />
                       )}
@@ -415,7 +464,7 @@ export function LessonsView({
                     key={idx}
                     className="flex items-start gap-2.5 text-sm text-ink-700 dark:text-slate-200"
                   >
-                    <span className="mt-1 w-4 h-4 rounded-full bg-lt/15 text-lt font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
+                    <span className="mt-1 w-4 h-4 rounded-full bg-lt/15 text-lt dark:text-teal-300 font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
                       {idx + 1}
                     </span>
                     <span>{item}</span>
@@ -448,7 +497,7 @@ export function LessonsView({
                 </p>
                 <div className="grid grid-cols-3 gap-2 pt-2">
                   <div className="rounded-xl bg-paper-50 dark:bg-blueprint-900 border border-lt/40 p-2.5 text-center">
-                    <div className="font-mono text-sm font-extrabold text-lt">
+                    <div className="font-mono text-sm font-extrabold text-lt dark:text-teal-300">
                       1º · X
                     </div>
                     <div className="text-xs font-bold text-ink-900 dark:text-white">
@@ -459,24 +508,24 @@ export function LessonsView({
                     </div>
                   </div>
                   <div className="rounded-xl bg-paper-50 dark:bg-blueprint-900 border border-ph/40 p-2.5 text-center">
-                    <div className="font-mono text-sm font-extrabold text-ph">
+                    <div className="font-mono text-sm font-extrabold text-ph dark:text-sky-300">
                       2º · Y
                     </div>
                     <div className="text-xs font-bold text-ink-900 dark:text-white">
                       Afastamento
                     </div>
-                    <div className="text-[11px] text-ph font-semibold">
+                    <div className="text-[11px] text-ph dark:text-sky-300 font-semibold">
                       + DESCE na épura!
                     </div>
                   </div>
                   <div className="rounded-xl bg-paper-50 dark:bg-blueprint-900 border border-pv/40 p-2.5 text-center">
-                    <div className="font-mono text-sm font-extrabold text-pv">
+                    <div className="font-mono text-sm font-extrabold text-pv dark:text-red-300">
                       3º · Z
                     </div>
                     <div className="text-xs font-bold text-ink-900 dark:text-white">
                       Cota (Altura)
                     </div>
-                    <div className="text-[11px] text-pv font-semibold">
+                    <div className="text-[11px] text-pv dark:text-red-300 font-semibold">
                       + SOBE na épura!
                     </div>
                   </div>
@@ -510,10 +559,10 @@ export function LessonsView({
                         {d.space}
                       </p>
                       <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono font-bold pt-1">
-                        <span className="px-2 py-1 rounded-lg bg-paper-50/90 dark:bg-blueprint-900 text-pv">
+                        <span className="px-2 py-1 rounded-lg bg-paper-50/90 dark:bg-blueprint-900 text-pv dark:text-red-300">
                           {d.pv}
                         </span>
-                        <span className="px-2 py-1 rounded-lg bg-paper-50/90 dark:bg-blueprint-900 text-ph">
+                        <span className="px-2 py-1 rounded-lg bg-paper-50/90 dark:bg-blueprint-900 text-ph dark:text-sky-300">
                           {d.ph}
                         </span>
                       </div>

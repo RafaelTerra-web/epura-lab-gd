@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   analyzePointsGeometry,
   classifyPoint,
@@ -14,8 +15,19 @@ import {
   SCENE_PRESETS,
   ScenePreset,
 } from "@/lib/gd-math";
-import { Scene3D } from "./Scene3D";
 import { Epura2D } from "./Epura2D";
+
+const Scene3D = dynamic(
+  () => import("./Scene3D").then((m) => m.Scene3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-full min-h-[280px] rounded-2xl border border-paper-300 dark:border-blueprint-700 bg-paper-100/70 dark:bg-blueprint-950/70 animate-pulse flex items-center justify-center text-xs font-mono text-ink-500 dark:text-slate-400">
+        Carregando palco 3D...
+      </div>
+    ),
+  }
+);
 import { ProfessorAvatar } from "./ProfessorAvatar";
 import { TtsModelTier, VoiceState } from "@/lib/voice";
 import { LabSpotlight } from "@/lib/director";
