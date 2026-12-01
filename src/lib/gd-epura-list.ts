@@ -1,4 +1,4 @@
-import { GDPoint } from "./gd-math";
+import type { GDPoint } from "./gd-math";
 import type { VideoSound } from "./video-effects";
 
 export interface GdEpuraListPoint {

@@ -21,18 +21,34 @@ const database = join(temp, "test.sqlite");
 const upstream = join(temp, "upstream.mjs");
 await writeFile(upstream, `
 const originalFetch = globalThis.fetch;
-globalThis.fetch = (input, options) => {
+globalThis.fetch = async (input, options) => {
   const host = typeof input === "string" && new URL(input).hostname;
   if (host !== "generativelanguage.googleapis.com") return originalFetch(input, options);
   if (options?.headers?.["x-goog-api-key"] !== "test-provider") {
     throw new Error("O teste não deve acessar um provedor externo");
   }
+  const reqBody = typeof options?.body === "string" ? JSON.parse(options.body) : {};
+  const contents = Array.isArray(reqBody.contents) ? reqBody.contents : [];
+  const lastText = contents[contents.length - 1]?.parts?.[0]?.text ?? "";
+  if (lastText.includes("O que é uma épura?")) {
+    await new Promise((r) => setTimeout(r, 120));
+    return new Response("upstream unavailable", { status: 503 });
+  }
   const encode = (text) => "data: " + JSON.stringify({
     candidates: [{ content: { parts: [{ text }] } }],
   });
-  return Promise.resolve(new Response(
+  if (lastText.includes("E se fosse elevado a cinco?")) {
+    const joined = JSON.stringify(contents);
+    if (!joined.includes("x³") && !joined.includes("3x²")) {
+      return new Response("missing history", { status: 400 });
+    }
+    return new Response(
+      encode("Se fosse x⁵, pela regra da potência a derivada seria ") + "\\n" + encode("5x⁴.")
+    );
+  }
+  return new Response(
     encode("\\nResposta sobre x²") + "\\n" + encode(" + 1. <<<EXATAS_ME")
-  ));
+  );
 };
 `);
 const server = spawn(process.execPath, ["--import", pathToFileURL(upstream).href, "node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(port)], {
@@ -42,7 +58,7 @@ const server = spawn(process.execPath, ["--import", pathToFileURL(upstream).href
     DATABASE_URL_POOLED: " ",
     POSTGRES_URL: " ",
     NEON_DATABASE_URL: " ",
-    GEMINI_API_KEY: " ",
+    GEMINI_API_KEY: "test-provider",
     EXATASLAB_SQLITE_PATH: database,
   },
   stdio: ["ignore", "pipe", "pipe"],
@@ -53,6 +69,7 @@ for (const stream of [server.stdout, server.stderr]) {
   stream.on("data", (data) => { serverOutput += data.toString(); });
 }
 const account = "test-student";
+const pendingEmail = "pendente-teste@example.test";
 const token = randomUUID();
 const cookie = `exataslab_session=${token}`;
 const headers = { cookie, "Content-Type": "application/json" };
@@ -77,6 +94,8 @@ try {
     const now = new Date().toISOString();
     db.prepare(`INSERT INTO users (id, username, email, role, status, created_at)
       VALUES (?, ?, ?, 'student', 'active', ?)`).run(account, account, account + "@example.test", now);
+    db.prepare(`INSERT INTO users (id, username, email, role, status, created_at)
+      VALUES (?, ?, ?, 'admin', 'pending_first_access', ?)`).run("pending-user", "pending-user", pendingEmail, now);
     db.prepare(`INSERT INTO sessions (id, token_hash, user_id, expires_at, created_at)
       VALUES (?, ?, ?, ?, ?)`).run(
       randomUUID(), createHash("sha256").update(token).digest("hex"), account,
@@ -86,6 +105,20 @@ try {
     db.close();
   }
 
+  // 1. Security headers & first-access non-disclosure
+  const homeRes = await request("/");
+  assert.equal(homeRes.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(homeRes.headers.get("x-frame-options"), "DENY");
+  const firstAccessCheck = await request("/api/auth/first-access/check", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: pendingEmail }),
+  }).then((r) => r.json());
+  assert.equal(firstAccessCheck.eligible, true);
+  assert.equal("role" in firstAccessCheck, false);
+  assert.equal("isPrimaryOwner" in firstAccessCheck, false);
+
+  // 2. Progress sync, optimistic concurrency, account isolation & credential scrubbing
   const save = (revision, snapshot, owner = account) => request("/api/progress", {
     method: "POST",
     headers: { ...headers, "x-progress-account": owner, "x-progress-revision": revision ?? "new" },
@@ -101,24 +134,37 @@ try {
     updatedAt: "2025-01-01T00:00:00.000Z",
     savedSnapshots: [{ id: "cena-salva", name: "Cena salva", points: [] }],
     recentMistakes: [{ topicKey: "diedros", itemId: "ex1", summary: "Revisar diedros" }],
-    preferences: { professorAutoVoice: false, voiceRate: 1.3 },
+    preferences: {
+      professorAutoVoice: false,
+      voiceRate: 1.3,
+      customGeminiKey: "AIza-must-never-persist",
+    },
   };
   const first = await save(null, snapshot);
   assert.equal(first.status, 200);
+  const afterFirst = await getProgress();
+  assert.equal("customGeminiKey" in (afterFirst.data?.preferences ?? {}), false);
+  assert.equal(JSON.stringify(afterFirst).includes("AIza-must-never-persist"), false);
+
   assert.equal((await save(null, {})).status, 409);
-  const revision = (await getProgress()).revision;
+  const revision = afterFirst.revision;
   const concurrent = await Promise.all([save(revision, snapshot), save(revision, snapshot)]);
   assert.deepEqual(concurrent.map(({ status }) => status).sort(), [200, 409]);
   assert.equal((await save((await getProgress()).revision, {}, "wrong-account")).status, 409);
   assert.equal((await getProgress()).data.streak, 7);
-  console.log("OK progresso autenticado, concorrência e isolamento de conta");
+  console.log("OK progresso autenticado, concorrência, isolamento de conta e remoção de credenciais");
 
+  // 3. Tutor auth, payload cap, malformed context, SSE chunk join, multi-turn history & TTS limit
   assert.equal((await request("/api/tutor", {
     method: "POST", body: "{}",
   })).status, 401);
   assert.equal((await request("/api/tutor", {
     method: "POST", headers, body: "{",
   })).status, 400);
+  assert.equal((await request("/api/tutor", {
+    method: "POST", headers, body: JSON.stringify({ question: "a".repeat(33_000) }),
+  })).status, 413);
+
   const tutor = await request("/api/tutor", {
     method: "POST", headers,
     body: JSON.stringify({
@@ -132,21 +178,43 @@ try {
   assert.match(stream, /event: delta/);
   assert.match(stream, /event: done/);
   assert.doesNotMatch(stream, /inexistente|EXATAS_META/);
+
   const upstreamResponse = await request("/api/tutor", {
     method: "POST", headers,
-    body: JSON.stringify({ stream: true, question: "Explique x²", customApiKey: "test-provider" }),
+    body: JSON.stringify({ stream: true, question: "Explique x²" }),
   });
   const delta = (await upstreamResponse.text()).split("\n\n")
     .filter((event) => event.startsWith("event: delta\n"))
     .map((event) => JSON.parse(event.split("\n")[1].slice(6)).text)
     .join("");
   assert.equal(delta.trim(), "Resposta sobre x² + 1.");
+
+  const memoryResponse = await request("/api/tutor", {
+    method: "POST", headers,
+    body: JSON.stringify({
+      stream: true,
+      subject: "calc1",
+      question: "E se fosse elevado a cinco?",
+      history: [
+        { role: "user", text: "Por que a derivada de x³ é 3x²?" },
+        { role: "tutor", text: "Pela regra da potência: d/dx(x³) = 3x²." },
+      ],
+    }),
+  });
+  assert.equal(memoryResponse.status, 200);
+  const memoryDelta = (await memoryResponse.text()).split("\n\n")
+    .filter((event) => event.startsWith("event: delta\n"))
+    .map((event) => JSON.parse(event.split("\n")[1].slice(6)).text)
+    .join("");
+  assert.match(memoryDelta, /5x⁴/);
+
   const tts = await request("/api/tts", {
     method: "POST", headers, body: JSON.stringify({ text: "narração ".repeat(500) }),
   });
   assert.equal(tts.status, 413);
-  console.log("OK autenticação, JSON inválido, contexto do tutor, SSE de fallback e limite de TTS");
+  console.log("OK autenticação, memória multi-turno, contexto seguro do tutor, SSE e limites");
 
+  // 4. Real Multi-Viewport Browser E2E (Chromium Pixel 7 + WebKit iPhone 13 + Chromium Desktop)
   const playwrightPath = process.argv[2] ?? process.env.EXATASLAB_PLAYWRIGHT_PATH;
   if (playwrightPath) {
     const { chromium, webkit, devices } = await import(pathToFileURL(playwrightPath).href);
@@ -159,6 +227,9 @@ try {
         const context = await browser.newContext(profile);
         await context.addCookies([{ name: "exataslab_session", value: token, url: origin }]);
         const page = await context.newPage();
+        const pageErrors = [];
+        page.on("pageerror", (err) => pageErrors.push(err.message));
+
         if (engine === webkit) {
           await page.addInitScript(() => {
             HTMLElement.prototype.requestFullscreen = undefined;
@@ -175,6 +246,14 @@ try {
           await route.continue();
         });
         await page.goto(origin + "/?disciplina=gd&aba=lessons");
+
+        // No horizontal overflow on mobile
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth
+        );
+        assert.ok(overflow <= 2, `${name} horizontal overflow: ${overflow}px`);
+
+        // Two-step mobile tap: Tap 1 reveals controls WITHOUT pausing; Tap 2 on center pauses
         const center = page.locator("[data-center-play-btn]");
         await center.waitFor();
         await center.tap();
@@ -189,6 +268,13 @@ try {
         await center.tap();
         assert.equal(await center.getAttribute("aria-label"), "Reproduzir videoaula");
 
+        // Double-tap right +10s seek feedback
+        await page.touchscreen.tap(box.x + box.width * 0.85, box.y + box.height / 2);
+        await page.waitForTimeout(80);
+        await page.touchscreen.tap(box.x + box.width * 0.85, box.y + box.height / 2);
+        await page.locator("[data-seek-feedback=right]").waitFor({ timeout: 3000 });
+
+        // Fullscreen -> Ask Professor exits fullscreen -> preserves draft -> 3-dot typing indicator (0 text) -> minimize while generating -> never auto-reopens
         const fullscreen = page.locator("[data-fullscreen-toggle]");
         await fullscreen.tap();
         await page.waitForFunction(() => document.querySelector("[data-fullscreen=true]"));
@@ -196,28 +282,60 @@ try {
         if (engine === webkit) assert.equal(nativeFullscreen, false);
         await page.locator("[data-stage-ask-professor]").tap();
         await page.waitForFunction(() => !document.querySelector("[data-fullscreen=true]"));
+
         const textbox = page.getByRole("textbox");
         await textbox.fill("O que é uma épura?");
         await page.getByRole("button", { name: "Minimizar chat para bolha" }).tap();
         await page.getByRole("button", { name: "Abrir chat com o Professor IA" }).tap();
         assert.equal(await textbox.inputValue(), "O que é uma épura?");
+
         const responsePromise = page.waitForResponse((response) => response.url().endsWith("/api/tutor"));
         await page.getByRole("button", { name: "Enviar pergunta" }).tap();
+
+        // 3-dot typing indicator appears immediately with ZERO text
+        const typing = page.locator("[data-typing-indicator]");
+        await typing.waitFor({ timeout: 2000 });
+        assert.equal((await typing.innerText()).trim(), "");
+
+        // Minimize while generating: must stay minimized when response finishes & show unread badge
+        await page.getByRole("button", { name: "Minimizar chat para bolha" }).tap();
         const tutorResponse = await responsePromise;
         assert.ok(tutorResponse.ok());
         assert.match(await tutorResponse.text(), /event: done/);
+        await page.locator("[data-copilot-unread]").waitFor({ timeout: 3000 });
+        assert.equal(await page.locator("[data-copilot-panel]").count(), 0);
+        await page.locator("[data-copilot-bubble]").tap();
         await page.getByText("O que é uma épura?", { exact: true }).waitFor();
+
         assert.ok(progressReads >= 2);
         assert.equal(writeBeforeRead, false);
         const saved = (await getProgress()).data;
         assert.equal(saved.streak, 7);
         assert.equal(saved.preferences.professorAutoVoice, false);
         assert.equal(saved.savedSnapshots[0].id, "cena-salva");
-        console.log("OK " + name + " toque em duas etapas, fullscreen " +
-          (nativeFullscreen ? "nativo" : "CSS") + ", chat e recuperação do progresso");
+        assert.equal(pageErrors.length, 0, `${name} pageErrors: ${pageErrors.join("; ")}`);
+        console.log("OK " + name + " toque em duas etapas, double-tap +10s, fullscreen " +
+          (nativeFullscreen ? "nativo" : "CSS") + ", typing 3 pontos, bolha e progresso");
       } finally {
         await browser.close();
       }
+    }
+
+    // Desktop viewport check (1280x800)
+    const desktopBrowser = await chromium.launch();
+    try {
+      const context = await desktopBrowser.newContext({ viewport: { width: 1280, height: 800 } });
+      await context.addCookies([{ name: "exataslab_session", value: token, url: origin }]);
+      const page = await context.newPage();
+      const pageErrors = [];
+      page.on("pageerror", (err) => pageErrors.push(err.message));
+      await page.goto(origin + "/");
+      await page.locator("[data-copilot-bubble]").waitFor();
+      await page.locator("[data-enter-gd]").waitFor();
+      assert.equal(pageErrors.length, 0, `Desktop pageErrors: ${pageErrors.join("; ")}`);
+      console.log("OK Chromium/Desktop 1280x800 hub, bolha minimizada e zero erros");
+    } finally {
+      await desktopBrowser.close();
     }
   }
 } catch (error) {

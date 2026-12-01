@@ -1,4 +1,4 @@
-import { GDPoint, GDSegment } from "./gd-math";
+import type { GDPoint, GDSegment } from "./gd-math";
 
 export interface LessonChapter {
   id: string;

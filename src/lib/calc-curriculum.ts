@@ -1,4 +1,4 @@
-import { CalcLabState, DEFAULT_CALC_LAB_STATE, getCalcPreset } from "./calc-math";
+import { type CalcLabState, DEFAULT_CALC_LAB_STATE, getCalcPreset } from "./calc-math";
 
 export interface CalcLessonExample {
   id: string;

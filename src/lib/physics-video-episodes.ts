@@ -1,4 +1,4 @@
-import { DEFAULT_PHYSICS_LAB_STATE, PhysicsLabState } from "./physics-math";
+import { DEFAULT_PHYSICS_LAB_STATE, type PhysicsLabState } from "./physics-math";
 import type { VideoSound } from "./video-effects";
 
 export interface PhysicsVideoSceneCue {

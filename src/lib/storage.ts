@@ -1,5 +1,5 @@
-import { GDPoint, NotationMode } from "./gd-math";
-import { TtsModelTier } from "./voice";
+import type { GDPoint, NotationMode } from "./gd-math";
+import type { TtsModelTier } from "./voice";
 
 export type SubjectKey = "gd" | "calc1" | "fis1";
 

@@ -631,7 +631,15 @@ export function validateTutorActions(
       if (!playerId || !Object.hasOwn(TIMINGS_FILES, playerId) || !episodeId) continue;
       const timing = findEpisodeDuration(playerId, episodeId);
       if (!timing) continue;
-      const timeSec = clampNum(a.timeSec, 0, Math.max(0, timing.duration - 1), 0);
+      if (
+        typeof a.timeSec !== "number" ||
+        !Number.isFinite(a.timeSec) ||
+        a.timeSec < 0 ||
+        a.timeSec > timing.duration
+      ) {
+        continue;
+      }
+      const timeSec = Math.min(a.timeSec, Math.max(0, timing.duration - 1));
       actions.push({
         type: "jump_video_time",
         playerId,
