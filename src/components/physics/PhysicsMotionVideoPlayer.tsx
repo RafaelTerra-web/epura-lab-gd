@@ -97,7 +97,7 @@ export function PhysicsMotionVideoPlayer({
     onPlaybackContextChange,
     seekCommand,
     onSeekCommandConsumed,
-    checkpointActive: checkpointActiveRef.current,
+    checkpointActiveRef,
     onNotifySeek: (sec) => notifySeekRef.current(sec),
   });
 
@@ -150,10 +150,10 @@ export function PhysicsMotionVideoPlayer({
     watchedEpisodes.includes(e.id)
   ).length;
 
-  const handleAskProfessor = useCallback(() => {
-    if (engine.isPlaying) engine.pausePlayback();
+  const handleAskProfessor = useCallback(async () => {
+    if (fs.isFullscreen) await fs.exitFullscreen();
     onAskProfessorAboutMoment?.();
-  }, [engine, onAskProfessorAboutMoment]);
+  }, [fs, onAskProfessorAboutMoment]);
 
   return (
     <section

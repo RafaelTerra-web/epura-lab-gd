@@ -187,9 +187,13 @@ export function ProfessorCopilot({
   const speechState = useProfessorSpeechState();
   const audioSnap = useAudioCoordinatorSnapshot();
 
+  const [historyOwner, setHistoryOwner] = useState<typeof userId>();
+
   // Hydrate per-user persisted chat history
   useEffect(() => {
     if (typeof window === "undefined") return;
+    setHistoryOwner(userId);
+    setDrafts({ gd: "", calc1: "", fis1: "" });
     try {
       const raw = window.localStorage.getItem(getCopilotStorageKey(userId));
       if (!raw) {
@@ -218,7 +222,7 @@ export function ProfessorCopilot({
 
   // Persist per-user chat history (excluding transient streaming flags)
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || historyOwner !== userId) return;
     try {
       const clean: Record<SubjectKey, TutorChatMessage[]> = {
         gd: histories.gd.filter((m) => !m.streaming).slice(-30),
@@ -232,7 +236,7 @@ export function ProfessorCopilot({
     } catch {
       // ignore quota errors
     }
-  }, [histories, userId]);
+  }, [histories, historyOwner, userId]);
 
   // Clear unread badge when expanded
   useEffect(() => {
@@ -243,6 +247,19 @@ export function ProfessorCopilot({
   useEffect(() => {
     professorSpeechQueue.setRate(voiceRate);
   }, [voiceRate]);
+
+  // Cancel requests and speech when leaving the subject or changing accounts.
+  useEffect(() => {
+    setIsGenerating(false);
+    setAwaitingFirstDelta(false);
+    setListening(false);
+    return () => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+      recognitionRef.current?.stop();
+      professorSpeechQueue.stop();
+    };
+  }, [subject, userId]);
 
   // Cleanup recognition on unmount
   useEffect(() => {
@@ -341,6 +358,7 @@ export function ProfessorCopilot({
         : "Contexto da aula";
 
       const upsertTutorMessage = (patch: Partial<TutorChatMessage>) => {
+        if (controller.signal.aborted) return;
         setHistories((prev) => {
           const list = prev[reqSubject] ?? [];
           const idx = list.findIndex((m) => m.id === responseId);
@@ -405,8 +423,8 @@ export function ProfessorCopilot({
 
           while (true) {
             const { done, value } = await reader.read();
-            if (done) break;
-            sseBuffer += decoder.decode(value, { stream: true });
+            if (controller.signal.aborted) return;
+            sseBuffer += done ? decoder.decode() + "\n" : decoder.decode(value, { stream: true });
             const lines = sseBuffer.split(/\r?\n/);
             sseBuffer = lines.pop() ?? "";
 
@@ -456,6 +474,7 @@ export function ProfessorCopilot({
                 // ignore malformed SSE chunk
               }
             }
+            if (done) break;
           }
 
           if (accumulated.trim().length > 0) {
@@ -502,11 +521,11 @@ export function ProfessorCopilot({
           }
         }
 
-        if (!openRef.current) {
+        if (!controller.signal.aborted && !openRef.current) {
           setUnreadCount((c) => c + 1);
         }
       } catch (err) {
-        if (err instanceof Error && err.name === "AbortError") {
+        if (controller.signal.aborted || (err instanceof Error && err.name === "AbortError")) {
           return;
         }
         setAwaitingFirstDelta(false);
@@ -517,8 +536,11 @@ export function ProfessorCopilot({
           streaming: false,
         });
       } finally {
-        setIsGenerating(false);
-        setAwaitingFirstDelta(false);
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+          setIsGenerating(false);
+          setAwaitingFirstDelta(false);
+        }
       }
     },
     [

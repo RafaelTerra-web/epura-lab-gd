@@ -216,7 +216,7 @@ export function useVideoControlsFSM({
             singleTapTimerRef.current = window.setTimeout(() => {
               singleTapTimerRef.current = null;
               revealControls(false);
-            }, 220);
+            }, DOUBLE_TAP_WINDOW_MS);
           }
           return;
         }
@@ -227,7 +227,7 @@ export function useVideoControlsFSM({
           if (!pinned) {
             hideControls();
           }
-        }, 220);
+        }, DOUBLE_TAP_WINDOW_MS);
         return;
       }
 
@@ -236,7 +236,7 @@ export function useVideoControlsFSM({
         singleTapTimerRef.current = null;
         onTogglePlay();
         revealControls(false);
-      }, 190);
+      }, DOUBLE_TAP_WINDOW_MS);
     },
     [
       checkpointActive,

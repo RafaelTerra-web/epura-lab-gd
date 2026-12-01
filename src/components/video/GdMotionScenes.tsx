@@ -220,7 +220,7 @@ function MongeProjection({ time, seconds, beats }: { time: number; seconds: numb
 
   return (
     <g opacity={planes}>
-      {/* Vertical plane Ï€' with subtle architectural perspective grid */}
+      {/* Vertical plane π' with subtle architectural perspective grid */}
       <path d="M218 72 558 112V252L218 212Z" fill="url(#verticalPlane)" stroke="#F87171" strokeWidth={2.2 + 2 * planesPulse} />
       {[0.25, 0.5, 0.75].map((u) => {
         const gx = 218 + 340 * u;
@@ -232,7 +232,7 @@ function MongeProjection({ time, seconds, beats }: { time: number; seconds: numb
         <line key={"vh" + v} x1="218" y1={72 + 140 * v} x2="558" y2={112 + 140 * v} stroke="#FCA5A5" strokeOpacity="0.14" strokeWidth="1" />
       ))}
 
-      {/* Horizontal plane Ï€ with perspective grid & 3D thickness edge */}
+      {/* Horizontal plane π with perspective grid & 3D thickness edge */}
       <g opacity={floorReveal}>
         <polygon points="106,292 446,332 446,339 106,299" fill="#0F2A44" stroke="#38BDF8" strokeOpacity="0.45" strokeWidth="1" />
         <polygon points="446,332 558,252 558,259 446,339" fill="#0B1F35" stroke="#38BDF8" strokeOpacity="0.35" strokeWidth="1" />
@@ -286,16 +286,16 @@ function MongeProjection({ time, seconds, beats }: { time: number; seconds: numb
         fill={angleRx.pulse > 0.05 ? "#FDE68A" : "#99F6E4"}
         transform={popTransform(522, 220, angleRx.scale)}
       >
-        90Â°
+        90°
       </text>
       <g transform={popTransform(116, 104, 1 + 0.04 * planesPulse)}>
         <DiagramLabel x={36} y={89} width={160} color="#FCA5A5" connector="196,104 208,104 218,112">
-          Ï€&apos; Â· Plano vertical
+          π&apos; · Plano vertical
         </DiagramLabel>
       </g>
       <g opacity={floorReveal} transform={popTransform(491, 356, 1 + 0.04 * floorPulse)}>
         <DiagramLabel x={399} y={341} width={184} color="#7DD3FC" connector="485,304 501,329 501,341">
-          Ï€ Â· Plano horizontal
+          π · Plano horizontal
         </DiagramLabel>
       </g>
 
@@ -320,7 +320,7 @@ function MongeProjection({ time, seconds, beats }: { time: number; seconds: numb
           <circle cx="333" cy="282" r={9 + 13 * phLabel} fill="none" stroke="#7DD3FC" strokeOpacity={0.65 * (1 - phLabel)} />
           <g opacity={phLabel} transform={popTransform(134, 247, 1 + 0.045 * horizRx.pulse)}>
             <DiagramLabel x={61} y={232} width={147} color="#7DD3FC" connector="208,247 246,247 324,279">
-              A Â· Horizontal
+              A · Horizontal
             </DiagramLabel>
           </g>
         </g>
@@ -332,7 +332,7 @@ function MongeProjection({ time, seconds, beats }: { time: number; seconds: numb
           <circle cx="424" cy="140" r={9 + 13 * pvLabel} fill="none" stroke="#FCA5A5" strokeOpacity={0.65 * (1 - pvLabel)} />
           <g opacity={pvLabel} transform={popTransform(609, 167, 1 + 0.045 * vertRx.pulse)}>
             <DiagramLabel x={536} y={152} width={147} color="#FCA5A5" connector="434,141 488,167 536,167">
-              A&apos; Â· Vertical
+              A&apos; · Vertical
             </DiagramLabel>
           </g>
         </g>
@@ -386,55 +386,55 @@ export const MotionCanvas = React.memo(function MotionCanvas({
         dx: 88,
         dy: -72,
         col: "#38BDF8",
-        title: "1Âº DIEDRO (+ ; +)",
+        title: "1º DIEDRO (+ ; +)",
         pvY: -58,
         phY: 62,
         pvTxt: "A' ACIMA (+)",
         phTxt: "A ABAIXO (+)",
-        badge: "Lados OPOSTOS Â· Observador aqui!",
+        badge: "Lados OPOSTOS · Observador aqui!",
       },
       2: {
         dx: -88,
         dy: -72,
         col: "#2DD4BF",
-        title: "2Âº DIEDRO (âˆ’ ; +)",
+        title: "2º DIEDRO (− ; +)",
         pvY: -68,
         phY: -34,
         pvTxt: "A' ACIMA (+)",
-        phTxt: "A ACIMA (âˆ’)",
+        phTxt: "A ACIMA (−)",
         badge: "AMBAS ACIMA da Linha de Terra!",
       },
       3: {
         dx: -88,
         dy: 72,
         col: "#F87171",
-        title: "3Âº DIEDRO (âˆ’ ; âˆ’)",
+        title: "3º DIEDRO (− ; −)",
         pvY: 58,
         phY: -62,
-        pvTxt: "A' ABAIXO (âˆ’)",
-        phTxt: "A ACIMA (âˆ’)",
-        badge: "Espelho do 1Âº: A sobe e A' desce!",
+        pvTxt: "A' ABAIXO (−)",
+        phTxt: "A ACIMA (−)",
+        badge: "Espelho do 1º: A sobe e A' desce!",
       },
       4: {
         dx: 88,
         dy: 72,
         col: "#F59E0B",
-        title: "4Âº DIEDRO (+ ; âˆ’)",
+        title: "4º DIEDRO (+ ; −)",
         pvY: 36,
         phY: 70,
-        pvTxt: "A' ABAIXO (âˆ’)",
+        pvTxt: "A' ABAIXO (−)",
         phTxt: "A ABAIXO (+)",
-        badge: "ÃMPARES = Opostos Â· PARES = Mesmo Lado!",
+        badge: "ÍMPARES = Opostos · PARES = Mesmo Lado!",
       },
     }[diedro];
 
     return (
       <g opacity={e}>
         {[
-          { d: 1, x: 245, y: 74, w: 145, h: 126, col: "#38BDF8", lbl: "1Âº D (+;+)" },
-          { d: 2, x: 100, y: 74, w: 145, h: 126, col: "#2DD4BF", lbl: "2Âº D (âˆ’;+)" },
-          { d: 3, x: 100, y: 200, w: 145, h: 126, col: "#F87171", lbl: "3Âº D (âˆ’;âˆ’)" },
-          { d: 4, x: 245, y: 200, w: 145, h: 126, col: "#F59E0B", lbl: "4Âº D (+;âˆ’)" },
+          { d: 1, x: 245, y: 74, w: 145, h: 126, col: "#38BDF8", lbl: "1º D (+;+)" },
+          { d: 2, x: 100, y: 74, w: 145, h: 126, col: "#2DD4BF", lbl: "2º D (−;+)" },
+          { d: 3, x: 100, y: 200, w: 145, h: 126, col: "#F87171", lbl: "3º D (−;−)" },
+          { d: 4, x: 245, y: 200, w: 145, h: 126, col: "#F59E0B", lbl: "4º D (+;−)" },
         ].map((q) => {
           const isThis = diedro === q.d;
           return (
@@ -468,7 +468,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
           );
         })}
 
-        {/* Quadrant grid & 90Â° right-angle marker */}
+        {/* Quadrant grid & 90° right-angle marker */}
         <path
           d={`M ${245 + (specs.dx > 0 ? 18 : -18)} 200 V ${200 + (specs.dy > 0 ? 18 : -18)} H 245`}
           fill="none"
@@ -477,7 +477,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
           strokeWidth="1.6"
         />
 
-        {/* Ï€' and Ï€ axes */}
+        {/* π' and π axes */}
         <line x1="245" y1="62" x2="245" y2="338" stroke="#F87171" strokeWidth="3.5" />
         <line x1="88" y1="200" x2="402" y2="200" stroke="#38BDF8" strokeWidth="3.5" />
         <circle cx="245" cy="200" r="6" fill="url(#sphereTeal)" />
@@ -524,7 +524,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
         <circle cx="245" cy={200 + specs.dy} r={6.5 + 2 * vertRx.pulse} fill="#F87171" />
         <circle cx={245 + specs.dx} cy="200" r={6.5 + 2 * horizRx.pulse} fill="#38BDF8" />
 
-        {/* Right Card: Exact Ã‰pura 2D result */}
+        {/* Right Card: Exact Épura 2D result */}
         <rect
           x="432"
           y="74"
@@ -789,7 +789,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     strokeLinecap="round"
                   />
                   <text x="172" y="141" fontSize="13.5" fontWeight="800" fill="#38BDF8" fontFamily="var(--font-mono), monospace">
-                    EPISÃ“DIO 01 Â· GEOMETRIA DESCRITIVA Â· UERJ
+                    EPISÓDIO 01 · GEOMETRIA DESCRITIVA · UERJ
                   </text>
                   <text
                     x="108"
@@ -800,7 +800,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     fontFamily="var(--font-display)"
                     transform={popTransform(280, 184, 1 + 0.045 * rx3d.pulse, rx3d.wiggle * 1.2)}
                   >
-                    Do EspaÃ§o 3D para a
+                    Do Espaço 3D para a
                   </text>
                   <text
                     x="108"
@@ -829,7 +829,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     fill={recRx.pulse > 0.05 ? "#99F6E4" : "#E2E8F0"}
                     transform={popTransform(310, 310, 1 + 0.03 * recRx.pulse)}
                   >
-                    PrecisÃ£o exata para reconstruir qualquer ponto no espaÃ§o!
+                    Precisão exata para reconstruir qualquer ponto no espaço!
                   </text>
                 </g>
               );
@@ -859,7 +859,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                   {/* BEAT A: 3D Isometric Glass Corner Room + Vector Fly */}
                   {beatAOp > 0.01 && (
                     <g opacity={beatAOp}>
-                      {/* Isometric floor slab Ï€ with 3D bevel */}
+                      {/* Isometric floor slab π with 3D bevel */}
                       <polygon points="305,282 445,336 445,346 305,292" fill="#0B2239" stroke="#38BDF8" strokeOpacity="0.45" strokeWidth="1" />
                       <polygon points="445,336 585,282 585,292 445,346" fill="#081A2C" stroke="#38BDF8" strokeOpacity="0.35" strokeWidth="1" />
                       <polygon points="445,232 585,282 445,336 305,282" fill="url(#horizontalPlane)" stroke="#38BDF8" strokeWidth="2" />
@@ -886,7 +886,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
 
                       {/* Left editorial typography */}
                       <text x="58" y="138" fontSize="13" fontWeight="800" fill="#38BDF8" fontFamily="var(--font-mono), monospace">
-                        EXPERIÃŠNCIA MENTAL
+                        EXPERIÊNCIA MENTAL
                       </text>
                       <text x="58" y="182" fontSize="34" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
                         Imagine uma
@@ -912,10 +912,10 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                         strokeLinecap="round"
                       />
                       <text x="58" y="268" fontSize="13.5" fill="#CBD5E1">
-                        Iluminada lÃ¡ de cima, ela projeta
+                        Iluminada lá de cima, ela projeta
                       </text>
                       <text x="58" y="288" fontSize="13.5" fill="#CBD5E1">
-                        uma sombra vertical no chÃ£o (Ï€).
+                        uma sombra vertical no chão (π).
                       </text>
 
                       {/* Crisp vector golden fly + animated ring & callout */}
@@ -959,7 +959,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                         fontFamily="var(--font-mono), monospace"
                         transform={popTransform(585, 280, 1 + 0.05 * shadowRx.pulse)}
                       >
-                        Sombra no chÃ£o Ï€
+                        Sombra no chão π
                       </text>
                     </g>
                   )}
@@ -967,7 +967,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                   {/* BEAT B: Analytical 1m vs 3m Height Ambiguity Proof */}
                   {beatBOp > 0.01 && (
                     <g opacity={beatBOp}>
-                      {/* 3D isometric floor slab Ï€ with front bevel & perspective grid */}
+                      {/* 3D isometric floor slab π with front bevel & perspective grid */}
                       <polygon points="110,300 480,350 480,360 110,310" fill="#0B2239" stroke="#38BDF8" strokeOpacity="0.45" strokeWidth="1" />
                       <polygon points="480,350 620,270 620,280 480,360" fill="#081A2C" stroke="#38BDF8" strokeOpacity="0.35" strokeWidth="1" />
                       <polygon
@@ -987,7 +987,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                       <ellipse cx="360" cy="68" rx="18" ry="5" fill="#FDE68A" fillOpacity={0.35} stroke="#FDE68A" strokeWidth="1.2" />
                       <ellipse cx="360" cy="291" rx="22" ry="9" fill="url(#floorShadowGrad)" opacity={0.88} />
 
-                      <DiagramLabel x={454} y={351} width={183} color="#7DD3FC" connector="527,324 547,340 547,351">Ï€ Â· Plano horizontal</DiagramLabel>
+                      <DiagramLabel x={454} y={351} width={183} color="#7DD3FC" connector="527,324 547,340 547,351">π · Plano horizontal</DiagramLabel>
                       <line x1="360" y1="68" x2="360" y2="288" stroke="#FDE68A" strokeWidth="2.5" strokeDasharray="7 5" />
                       <polygon points="360,280 353,266 367,266" fill="#FDE68A" />
                       {/* Altitude gauge ticks */}
@@ -997,7 +997,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                       <g transform={popTransform(430, 288, 1 + 0.05 * sameRx.pulse)}>
                         <circle cx="360" cy="288" r={11 + 4 * sameRx.pulse} fill="url(#sphereBlue)" stroke="#E0F2FE" strokeWidth="1.5" />
                         <text x="380" y="294" fontSize="16" fontWeight="800" fill={sameRx.pulse > 0.05 ? "#BAE6FD" : "#7DD3FC"} fontFamily="var(--font-mono), monospace">
-                          Sombra A (idÃªntica!)
+                          Sombra A (idêntica!)
                         </text>
                       </g>
                       {renderVectorFly(lowX, lowY, localT + 0.2, 0.9 + 0.1 * lowRx.pulse)}
@@ -1065,7 +1065,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                         strokeLinecap="round"
                       />
                       <text x="408" y="148" fontSize="13.5" fontWeight="800" fill="#FDE68A" fontFamily="var(--font-mono), monospace">
-                        FRANÃ‡A Â· 1746 â€“ 1818
+                        FRANÇA · 1746 – 1818
                       </text>
                       <text
                         x="408"
@@ -1092,10 +1092,10 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                         strokeWidth="1.5"
                       />
                       <text x="426" y="290" fontSize="13.5" fontWeight="700" fill="#F8FAFC" fontFamily="var(--font-mono), monospace">
-                        2 planos a 90Â° (Ï€ e Ï€&apos;)
+                        2 planos a 90° (π e π&apos;)
                       </text>
                       <text x="426" y="318" fontSize="13" fill="#CBD5E1">
-                        ChÃ£o + parede localizam o ponto.
+                        Chão + parede localizam o ponto.
                       </text>
                     </g>
                   )}
@@ -1116,14 +1116,14 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     <line x1="104" y1="152" x2="142" y2="152" stroke="#2DD4BF" strokeWidth={3 + 1.5 * ltRx.pulse} />
                     <line x1="578" y1="152" x2="616" y2="152" stroke="#2DD4BF" strokeWidth={3 + 1.5 * ltRx.pulse} />
                     <text x="360" y="114" textAnchor="middle" fontSize="22" fontWeight="800" fill={ltRx.pulse > 0.05 ? "#99F6E4" : "#2DD4BF"} fontFamily="var(--font-mono), monospace">
-                      LINHA DE TERRA (LT) â€” O &ldquo;RODAPÃ‰&rdquo;
+                      LINHA DE TERRA (LT) — O &ldquo;RODAPÉ&rdquo;
                     </text>
                   </g>
                   {/* 3 Notation Cards */}
                   {[
-                    { x: 92, col: "#FDE68A", sym: "(A)", name: "Ponto no EspaÃ§o", sub: "Sempre entre parÃªnteses" },
-                    { x: 274, col: "#38BDF8", sym: "A", name: "Proj. Horizontal", sub: "No chÃ£o Ï€ (sem linha)" },
-                    { x: 456, col: "#F87171", sym: "A'", name: "Proj. Vertical", sub: "Na parede Ï€' (com apÃ³strofo)" },
+                    { x: 92, col: "#FDE68A", sym: "(A)", name: "Ponto no Espaço", sub: "Sempre entre parênteses" },
+                    { x: 274, col: "#38BDF8", sym: "A", name: "Proj. Horizontal", sub: "No chão π (sem linha)" },
+                    { x: 456, col: "#F87171", sym: "A'", name: "Proj. Vertical", sub: "Na parede π' (com apóstrofo)" },
                   ].map((c, idx) => {
                     const rx = beatReaction(beats, cardTargets[idx], sceneSeconds, 0.85);
                     return (
@@ -1180,7 +1180,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     <circle cx="255" cy="143" r="9" fill="rgba(45,212,191,0.2)" stroke="#2DD4BF" strokeWidth="1.6" />
                     <path d="M 251 143 L 254 146 L 260 139" fill="none" stroke="#2DD4BF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     <text x="373" y="148" textAnchor="middle" fontSize="15" fontWeight="800" fill="#2DD4BF" fontFamily="var(--font-mono), monospace">
-                      RESUMO DO EPISÃ“DIO 01
+                      RESUMO DO EPISÓDIO 01
                     </text>
                     <text
                       x="363"
@@ -1192,7 +1192,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                       fontFamily="var(--font-mono), monospace"
                       transform={popTransform(363, 202, 1 + 0.04 * pairRx.pulse)}
                     >
-                      1 Ponto <tspan fill="#FDE68A">(A)</tspan> â‡„ 2 ProjeÃ§Ãµes
+                      1 Ponto <tspan fill="#FDE68A">(A)</tspan> ⇄ 2 Projeções
                     </text>
                     <text
                       x="363"
@@ -1204,7 +1204,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                       fontFamily="var(--font-mono), monospace"
                       transform={popTransform(363, 250, 1 + 0.05 * Math.max(projARx.pulse, projA2Rx.pulse), (projARx.wiggle - projA2Rx.wiggle) * 1.4)}
                     >
-                      <tspan fill={projARx.pulse > 0.05 ? "#BAE6FD" : "#38BDF8"}>A</tspan> (avanÃ§o/lado) + <tspan fill={projA2Rx.pulse > 0.05 ? "#FEE2E2" : "#F87171"}>A&apos;</tspan> (altura)
+                      <tspan fill={projARx.pulse > 0.05 ? "#BAE6FD" : "#38BDF8"}>A</tspan> (avanço/lado) + <tspan fill={projA2Rx.pulse > 0.05 ? "#FEE2E2" : "#F87171"}>A&apos;</tspan> (altura)
                     </text>
                     <text
                       x="363"
@@ -1215,7 +1215,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                       fill={uniqRx.pulse > 0.05 ? "#FDE68A" : "#99F6E4"}
                       transform={popTransform(363, 294, 1 + 0.045 * uniqRx.pulse)}
                     >
-                      PosiÃ§Ã£o 100% Ãºnica e reconstruÃ­vel no espaÃ§o 3D!
+                      Posição 100% única e reconstruível no espaço 3D!
                     </text>
                   </g>
                 </g>
@@ -1236,7 +1236,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
               return (
                 <g opacity={e}>
                   <text x="360" y="102" textAnchor="middle" fontSize="15" fontWeight="800" fill="#94A3B8" fontFamily="var(--font-mono), monospace">
-                    CONVENÃ‡ÃƒO BRASILEIRA (UERJ) Â· ORDEM ALFABÃ‰TICA
+                    CONVENÇÃO BRASILEIRA (UERJ) · ORDEM ALFABÉTICA
                   </text>
                   <text
                     x="360"
@@ -1251,9 +1251,9 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     (A)(<tspan fill={c2.pulse > 0.05 ? "#99F6E4" : "#2DD4BF"}>+2</tspan>; <tspan fill={c5.pulse > 0.05 ? "#BAE6FD" : "#38BDF8"}>+5</tspan>; <tspan fill={c3.pulse > 0.05 ? "#FEE2E2" : "#F87171"}>+3</tspan>)
                   </text>
                   {[
-                    { x: 88, col: "#2DD4BF", k: "AB Â· 1Âº (X)", t: "Abscissa" },
-                    { x: 274, col: "#38BDF8", k: "AF Â· 2Âº (Y)", t: "Afastamento" },
-                    { x: 460, col: "#F87171", k: "CO Â· 3Âº (Z)", t: "Cota" },
+                    { x: 88, col: "#2DD4BF", k: "AB · 1º (X)", t: "Abscissa" },
+                    { x: 274, col: "#38BDF8", k: "AF · 2º (Y)", t: "Afastamento" },
+                    { x: 460, col: "#F87171", k: "CO · 3º (Z)", t: "Cota" },
                   ].map((b, i) => {
                     const rx = beatReaction(beats, cardTargets[i], sceneSeconds, 0.85);
                     return (
@@ -1294,7 +1294,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     </g>
                   )}
                   <text x="360" y="88" textAnchor="middle" fontSize="18" fontWeight="800" fill="#2DD4BF" fontFamily="var(--font-mono), monospace">
-                    1Âª COORDENADA Â· ABSCISSA (X = +2)
+                    1ª COORDENADA · ABSCISSA (X = +2)
                   </text>
                   {/* Ruler LT */}
                   <line x1="100" y1="215" x2="620" y2="215" stroke="#2DD4BF" strokeWidth="4" />
@@ -1333,7 +1333,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     </text>
                   </g>
                   <text x="360" y="346" textAnchor="middle" fontSize="14" fill="#CBD5E1">
-                    Positivo (+) anda para a DIREITA Â· Negativo (âˆ’) anda para a ESQUERDA
+                    Positivo (+) anda para a DIREITA · Negativo (−) anda para a ESQUERDA
                   </text>
                 </g>
               );
@@ -1349,14 +1349,14 @@ export const MotionCanvas = React.memo(function MotionCanvas({
               return (
                 <g opacity={e}>
                   <text x="360" y="72" textAnchor="middle" fontSize="18" fontWeight="800" fill="#38BDF8" fontFamily="var(--font-mono), monospace">
-                    2Âª COORDENADA Â· AFASTAMENTO (Y = +5)
+                    2ª COORDENADA · AFASTAMENTO (Y = +5)
                   </text>
-                  {/* Isometric 3D cutaway: Ï€' wall + Ï€ gridded floor slab */}
+                  {/* Isometric 3D cutaway: π' wall + π gridded floor slab */}
                   <g transform={popTransform(216, 178, 1 + 0.03 * wallRx.pulse)}>
                     <polygon points="182,114 252,86 252,238 182,266" fill="url(#verticalPlane)" stroke="#F87171" strokeWidth={2.2 + 1.8 * wallRx.pulse} />
                     <line x1="217" y1="100" x2="217" y2="252" stroke="#FCA5A5" strokeOpacity="0.16" strokeWidth="1" />
                     <text x="168" y="192" textAnchor="end" fontSize="15" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">
-                      Parede Ï€&apos;
+                      Parede π&apos;
                     </text>
                   </g>
                   <polygon points="182,266 520,286 520,295 182,275" fill="#0B2239" stroke="#38BDF8" strokeOpacity="0.4" strokeWidth="1" />
@@ -1376,11 +1376,11 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                   <g transform={popTransform(ax, projY, horizRx.scale)}>
                     <circle cx={ax} cy={projY} r={9 + 3.5 * horizRx.pulse} fill={horizRx.pulse > 0.05 ? "#BAE6FD" : "url(#sphereBlue)"} stroke="#E0F2FE" strokeWidth="1.4" />
                     <text x={ax} y="318" textAnchor="middle" fontSize="16" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">
-                      ProjeÃ§Ã£o A (afast. +5)
+                      Projeção A (afast. +5)
                     </text>
                   </g>
                   <text x="355" y="142" textAnchor="middle" fontSize="16" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">
-                    â† DistÃ¢ncia atÃ© Ï€&apos; = +5 â†’
+                    ← Distância até π&apos; = +5 →
                   </text>
                 </g>
               );
@@ -1395,16 +1395,16 @@ export const MotionCanvas = React.memo(function MotionCanvas({
               return (
                 <g opacity={e}>
                   <text x="360" y="72" textAnchor="middle" fontSize="18" fontWeight="800" fill="#F87171" fontFamily="var(--font-mono), monospace">
-                    3Âª COORDENADA Â· COTA (Z = +3)
+                    3ª COORDENADA · COTA (Z = +3)
                   </text>
-                  {/* Isometric 3D cutaway: Ï€ gridded floor slab + Ï€' wall */}
+                  {/* Isometric 3D cutaway: π gridded floor slab + π' wall */}
                   <polygon points="155,292 268,248 268,98 155,142" fill="url(#verticalPlane)" stroke="#F87171" strokeWidth="2.2" />
                   <polygon points="155,292 460,312 460,321 155,301" fill="#0B2239" stroke="#38BDF8" strokeOpacity="0.4" strokeWidth="1" />
                   <polygon points="460,312 572,268 572,277 460,321" fill="#081A2C" stroke="#38BDF8" strokeOpacity="0.3" strokeWidth="1" />
                   <polygon points="155,292 268,248 572,268 460,312" fill="url(#horizontalPlane)" stroke="#38BDF8" strokeWidth="2.2" />
                   <line x1="155" y1="292" x2="268" y2="248" stroke="#2DD4BF" strokeWidth="3.5" strokeLinecap="round" />
                   <text x="568" y="340" textAnchor="end" fontSize="15" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">
-                    ChÃ£o Ï€ (Cota = 0)
+                    Chão π (Cota = 0)
                   </text>
                   {/* Altitude vector rising +3 */}
                   <ellipse cx={ptX} cy="285" rx="14" ry="5.5" fill="url(#floorShadowGrad)" opacity={0.8} />
@@ -1428,7 +1428,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     fontFamily="var(--font-mono), monospace"
                     transform={popTransform(480, 212, 1 + 0.05 * altRx.pulse)}
                   >
-                    â†‘ ALTURA = +3
+                    ↑ ALTURA = +3
                   </text>
                 </g>
               );
@@ -1451,7 +1451,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     <line x1="116" y1="71" x2="116" y2="75" stroke="#FDE68A" strokeWidth="1.7" strokeLinecap="round" />
                     <circle cx="116" cy="78" r="0.9" fill="#FDE68A" />
                     <text x="370" y="79" textAnchor="middle" fontSize="14.2" fontWeight="800" fill="#FDE68A" fontFamily="var(--font-mono), monospace">
-                      A PEGADINHA #1: NA Ã‰PURA, +Y (AFASTAMENTO) DESCE!
+                      A PEGADINHA #1: NA ÉPURA, +Y (AFASTAMENTO) DESCE!
                     </text>
                   </g>
                   <line x1="100" y1="215" x2="610" y2="215" stroke={foldRx.pulse > 0.05 ? "#99F6E4" : "#2DD4BF"} strokeWidth={4 + 2.8 * foldRx.pulse} />
@@ -1462,7 +1462,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     <line x1="360" y1="215" x2="360" y2={215 - 88 * e} stroke="#F87171" strokeWidth={5.5 + 2.2 * upPulse} />
                     <circle cx="360" cy={215 - 88 * e} r={10 + 3 * upPulse} fill="#F87171" />
                     <text x="380" y={220 - 88 * e} fontSize="17" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">
-                      A&apos; Â· Cota +3 SOBE â†‘
+                      A&apos; · Cota +3 SOBE ↑
                     </text>
                   </g>
                   {/* Afastamento +5 DOWN */}
@@ -1470,7 +1470,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     <line x1="360" y1="215" x2="360" y2={215 + 125 * e} stroke="#38BDF8" strokeWidth={5.5 + 2.2 * downPulse} />
                     <circle cx="360" cy={215 + 125 * e} r={10 + 3 * downPulse} fill="#38BDF8" />
                     <text x="380" y={220 + 125 * e} fontSize="17" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">
-                      A Â· Afast. +5 DESCE â†“
+                      A · Afast. +5 DESCE ↓
                     </text>
                   </g>
                 </g>
@@ -1489,9 +1489,9 @@ export const MotionCanvas = React.memo(function MotionCanvas({
               return (
                 <g opacity={e}>
                   <text x="360" y="66" textAnchor="middle" fontSize="17" fontWeight="800" fill="#F59E0B" fontFamily="var(--font-mono), monospace">
-                    OS 4 DIEDROS Â· SENTIDO ANTI-HORÃRIO â†º
+                    OS 4 DIEDROS · SENTIDO ANTI-HORÁRIO ↺
                   </text>
-                  {/* 3D Isometric intersecting gridded planes Ï€ and Ï€' */}
+                  {/* 3D Isometric intersecting gridded planes π and π' */}
                   <polygon points="150,256 320,188 570,218 400,286" fill="url(#horizontalPlane)" stroke="#38BDF8" strokeOpacity="0.65" strokeWidth={1.8 + 1.4 * crossRx.pulse} />
                   <polygon points="318,92 402,102 402,354 318,344" fill="url(#verticalPlane)" stroke="#F87171" strokeOpacity="0.65" strokeWidth={1.8 + 1.4 * crossRx.pulse} />
                   <line x1="360" y1="92" x2="360" y2="368" stroke="#F87171" strokeWidth={3.6 + 2 * crossRx.pulse} />
@@ -1509,10 +1509,10 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     />
                     <polygon points="432,179 448,185 438,195" fill="#FDE68A" />
                   </g>
-                  <text x="476" y="152" fontSize="22" fontWeight="800" fill="#38BDF8" fontFamily="var(--font-mono), monospace" transform={popTransform(499, 145, fourRx.scale)}>1Âº D</text>
-                  <text x="195" y="152" fontSize="22" fontWeight="800" fill="#2DD4BF" fontFamily="var(--font-mono), monospace" transform={popTransform(218, 145, fourRx.scale)}>2Âº D</text>
-                  <text x="195" y="316" fontSize="22" fontWeight="800" fill="#F87171" fontFamily="var(--font-mono), monospace" transform={popTransform(218, 309, fourRx.scale)}>3Âº D</text>
-                  <text x="476" y="316" fontSize="22" fontWeight="800" fill="#F59E0B" fontFamily="var(--font-mono), monospace" transform={popTransform(499, 309, fourRx.scale)}>4Âº D</text>
+                  <text x="476" y="152" fontSize="22" fontWeight="800" fill="#38BDF8" fontFamily="var(--font-mono), monospace" transform={popTransform(499, 145, fourRx.scale)}>1º D</text>
+                  <text x="195" y="152" fontSize="22" fontWeight="800" fill="#2DD4BF" fontFamily="var(--font-mono), monospace" transform={popTransform(218, 145, fourRx.scale)}>2º D</text>
+                  <text x="195" y="316" fontSize="22" fontWeight="800" fill="#F87171" fontFamily="var(--font-mono), monospace" transform={popTransform(218, 309, fourRx.scale)}>3º D</text>
+                  <text x="476" y="316" fontSize="22" fontWeight="800" fill="#F59E0B" fontFamily="var(--font-mono), monospace" transform={popTransform(499, 309, fourRx.scale)}>4º D</text>
                 </g>
               );
             })()}
@@ -1523,7 +1523,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
           </>
         )}
 
-        {/* =================== EPISODE 04: REBATIMENTO 90Â° =================== */}
+        {/* =================== EPISODE 04: REBATIMENTO 90° =================== */}
         {episode.id === "ep04-rebatimento" && (() => {
           const cx = 340;
           const cy = 225;
@@ -1569,7 +1569,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
             return (
               <g opacity={e}>
                 <text x="360" y="76" textAnchor="middle" fontSize="18" fontWeight="800" fill="#2DD4BF" fontFamily="var(--font-mono), monospace">
-                  Ã‰PURA PRONTA: A LINHA DE CHAMADA (90Â° Ã€ LT)
+                  ÉPURA PRONTA: A LINHA DE CHAMADA (90° À LT)
                 </text>
                 <line x1="110" y1="220" x2="610" y2="220" stroke="#2DD4BF" strokeWidth={4.5 + 1.5 * clRx.pulse} />
                 <line x1="360" y1="118" x2="360" y2="338" stroke={clRx.pulse > 0.05 ? "#FFF7D6" : "#FDE68A"} strokeWidth={3.5 + 2.8 * clRx.pulse} strokeDasharray="7 5" />
@@ -1629,14 +1629,14 @@ export const MotionCanvas = React.memo(function MotionCanvas({
               })()}
               <text x="340" y="62" textAnchor="middle" fontSize="17" fontWeight="800" fill="#2DD4BF" fontFamily="var(--font-mono), monospace">
                 {sceneId === "intro"
-                  ? "NO ESPAÃ‡O: Ï€ E Ï€' FORMAM 90Â°"
+                  ? "NO ESPAÇO: π E π' FORMAM 90°"
                   : sceneId === "hinge"
-                    ? "DOBRADIÃ‡A NA LT Â· GIRO HORÃRIO DE 90Â°"
+                    ? "DOBRADIÇA NA LT · GIRO HORÁRIO DE 90°"
                     : sceneId === "front-down"
-                      ? `PISO FRONTAL (Ï€A) DESCENDO: ${Math.round(foldDeg)}Â°`
-                      : `PISO TRASEIRO (Ï€P) SUBINDO: ${Math.round(foldDeg)}Â°`}
+                      ? `PISO FRONTAL (πA) DESCENDO: ${Math.round(foldDeg)}°`
+                      : `PISO TRASEIRO (πP) SUBINDO: ${Math.round(foldDeg)}°`}
               </text>
-              {/* 3D axonometric glass planes extruding depth (+34, -18) behind Ï€' and rotating Ï€ */}
+              {/* 3D axonometric glass planes extruding depth (+34, -18) behind π' and rotating π */}
               {(() => {
                 const dx = 34;
                 const dy = -18;
@@ -1655,8 +1655,8 @@ export const MotionCanvas = React.memo(function MotionCanvas({
               })()}
               {/* Fixed PV */}
               <line x1={cx} y1="88" x2={cx} y2="362" stroke={Math.max(planesRx.pulse, wallRx.pulse) > 0.05 ? "#FEE2E2" : "#F87171"} strokeWidth={4.5 + 2.8 * Math.max(planesRx.pulse, wallRx.pulse)} />
-              <text x={cx + 42} y="102" fontSize="14" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">Ï€&apos;S (Fixo)</text>
-              <text x={cx + 12} y="356" fontSize="14" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">Ï€&apos;I (Fixo)</text>
+              <text x={cx + 42} y="102" fontSize="14" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">π&apos;S (Fixo)</text>
+              <text x={cx + 12} y="356" fontSize="14" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">π&apos;I (Fixo)</text>
               {sqRx.pulse > 0.05 && (
                 <rect x={cx} y={cy - 22} width="22" height="22" fill="rgba(253,230,138,0.2)" stroke="#FDE68A" strokeWidth={2.2 * sqRx.pulse} opacity={sqRx.pulse} />
               )}
@@ -1724,7 +1724,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                 strokeWidth="1.4"
               />
               <text x={frontX + 14} y={frontY + 6} fontSize="15" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">
-                Ï€A (+Y desce!)
+                πA (+Y desce!)
               </text>
               {/* Back point B (-Y) */}
               {backPulse > 0.05 && (
@@ -1747,7 +1747,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                 strokeWidth="1.4"
               />
               <text x={backX - 14} y={backY - 8} textAnchor="end" fontSize="15" fontWeight="800" fill="#99F6E4" fontFamily="var(--font-mono), monospace">
-                Ï€P (âˆ’Y sobe!)
+                πP (−Y sobe!)
               </text>
             </g>
           );
@@ -1762,7 +1762,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
               return (
                 <>
                   <text x="360" y="130" textAnchor="middle" fontSize="16" fontWeight="800" fill="#A78BFA" fontFamily="var(--font-mono), monospace">
-                    EPISÃ“DIO 05 Â· NÃVEL PROVA UERJ
+                    EPISÓDIO 05 · NÍVEL PROVA UERJ
                   </text>
                   <text
                     x="360"
@@ -1786,7 +1786,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     fontFamily="var(--font-mono), monospace"
                     transform={popTransform(360, 248, 1 + 0.04 * zRx.pulse)}
                   >
-                    Coordenada Zero Â· 1Âº Bissetor (Î²â‚â‚ƒ) Â· 2Âº Bissetor (Î²â‚‚â‚„)
+                    Coordenada Zero · 1º Bissetor (β₁₃) · 2º Bissetor (β₂₄)
                   </text>
                 </>
               );
@@ -1808,7 +1808,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     <circle cx="210" cy="220" r={9 + 3 * zCRx.pulse} fill="#F87171" />
                     <text x="210" y="196" textAnchor="middle" fontSize="14" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">A&apos; na LT (Cota=0)</text>
                     <circle cx="210" cy="310" r={9 + 2.5 * zCRx.pulse} fill="#38BDF8" />
-                    <text x="210" y="338" textAnchor="middle" fontSize="14" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">A (em Ï€)</text>
+                    <text x="210" y="338" textAnchor="middle" fontSize="14" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">A (em π)</text>
                   </g>
                   {/* Center: LT */}
                   <g transform={popTransform(360, 228, zBRx.scale)}>
@@ -1821,7 +1821,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     <circle cx="510" cy="220" r={9 + 3 * zARx.pulse} fill="#38BDF8" />
                     <text x="510" y="250" textAnchor="middle" fontSize="14" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">C na LT (Afast.=0)</text>
                     <circle cx="510" cy="130" r={9 + 2.5 * zARx.pulse} fill="#F87171" />
-                    <text x="510" y="110" textAnchor="middle" fontSize="14" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">C&apos; (em Ï€&apos;)</text>
+                    <text x="510" y="110" textAnchor="middle" fontSize="14" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">C&apos; (em π&apos;)</text>
                   </g>
                 </>
               );
@@ -1838,7 +1838,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
               const b24Glow = Math.max(biRx.pulse, b24Rx.pulse);
               return (
                 <>
-                  {/* 45Â° Bisector glass wedges & protractor arc */}
+                  {/* 45° Bisector glass wedges & protractor arc */}
                   <polygon points="255,214 375,94 375,214" fill="url(#bisectorGoldGrad)" opacity={0.45 + 0.5 * b13Glow} />
                   <polygon points="255,214 135,334 135,214" fill="url(#bisectorGoldGrad)" opacity={0.45 + 0.5 * b13Glow} />
                   <polygon points="255,214 135,94 255,94" fill="url(#bisectorVioletGrad)" opacity={0.45 + 0.5 * b24Glow} />
@@ -1847,9 +1847,9 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                   <line x1="255" y1="74" x2="255" y2="354" stroke="#F87171" strokeWidth="3" />
                   <line x1="115" y1="214" x2="395" y2="214" stroke="#38BDF8" strokeWidth="3" />
                   <line x1="135" y1="334" x2="375" y2="94" stroke={b13Glow > 0.05 ? "#FFF7D6" : "#F59E0B"} strokeWidth={(sceneId === "b13" ? 5.5 : 3) + 2.5 * b13Glow} strokeDasharray="8 5" />
-                  <text x="375" y="76" textAnchor="middle" fontSize="14" fontWeight="800" fill="#FDE68A" fontFamily="var(--font-mono), monospace" transform={popTransform(375, 72, 1 + 0.05 * Math.max(b13Glow, angRx.pulse))}>Î²â‚â‚ƒ (45Â°)</text>
+                  <text x="375" y="76" textAnchor="middle" fontSize="14" fontWeight="800" fill="#FDE68A" fontFamily="var(--font-mono), monospace" transform={popTransform(375, 72, 1 + 0.05 * Math.max(b13Glow, angRx.pulse))}>β₁₃ (45°)</text>
                   <line x1="135" y1="94" x2="375" y2="334" stroke={b24Glow > 0.05 ? "#F3E8FF" : "#A78BFA"} strokeWidth={(sceneId === "b24" ? 5.5 : 3) + 2.5 * b24Glow} strokeDasharray="8 5" />
-                  <text x="108" y="90" fontSize="14" fontWeight="800" fill="#DDD6FE" fontFamily="var(--font-mono), monospace" transform={popTransform(138, 86, 1 + 0.05 * Math.max(b24Glow, angRx.pulse))}>Î²â‚‚â‚„ (45Â°)</text>
+                  <text x="108" y="90" fontSize="14" fontWeight="800" fill="#DDD6FE" fontFamily="var(--font-mono), monospace" transform={popTransform(138, 86, 1 + 0.05 * Math.max(b24Glow, angRx.pulse))}>β₂₄ (45°)</text>
 
                   <rect
                     x="445"
@@ -1864,22 +1864,22 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                   <line x1="468" y1="214" x2="618" y2="214" stroke="#2DD4BF" strokeWidth="3" />
                   {sceneId === "b13" && (
                     <g transform={popTransform(542, 214, 1 + 0.04 * symRx.pulse)}>
-                      <text x="542" y="118" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#FDE68A" fontFamily="var(--font-mono), monospace">1Âº BISSETOR (+3; +3)</text>
+                      <text x="542" y="118" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#FDE68A" fontFamily="var(--font-mono), monospace">1º BISSETOR (+3; +3)</text>
                       <line x1="542" y1="146" x2="542" y2="282" stroke="#F59E0B" strokeDasharray="5 4" strokeWidth={2.5 + 1.8 * symRx.pulse} />
                       <circle cx="542" cy={146 - 4 * symRx.pulse} r={9 + 2.5 * symRx.pulse} fill="#F87171" />
                       <text x="560" y={151 - 4 * symRx.pulse} fontSize="14" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">A&apos; (+3)</text>
                       <circle cx="542" cy={282 + 4 * symRx.pulse} r={9 + 2.5 * symRx.pulse} fill="#38BDF8" />
                       <text x="560" y={287 + 4 * symRx.pulse} fontSize="14" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">A (+3)</text>
-                      <text x="542" y="320" textAnchor="middle" fontSize="12" fontWeight="800" fill={symRx.pulse > 0.05 ? "#FFF7D6" : "#FDE68A"}>SIMÃ‰TRICOS NA LT!</text>
+                      <text x="542" y="320" textAnchor="middle" fontSize="12" fontWeight="800" fill={symRx.pulse > 0.05 ? "#FFF7D6" : "#FDE68A"}>SIMÉTRICOS NA LT!</text>
                     </g>
                   )}
                   {sceneId === "b24" && (
                     <g transform={popTransform(542, 180, 1 + 0.05 * coinRx.pulse, coinRx.wiggle * 1.5)}>
-                      <text x="542" y="118" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#DDD6FE" fontFamily="var(--font-mono), monospace">2Âº BISSETOR (âˆ’3; +3)</text>
+                      <text x="542" y="118" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#DDD6FE" fontFamily="var(--font-mono), monospace">2º BISSETOR (−3; +3)</text>
                       <line x1="542" y1="150" x2="542" y2="214" stroke="#A78BFA" strokeDasharray="5 4" strokeWidth={2.5 + 2 * coinRx.pulse} />
                       <circle cx="542" cy="150" r={15 + Math.sin(localT * 8) * 3 + 5 * coinRx.pulse} fill="rgba(167,139,250,0.28)" stroke="#A78BFA" strokeWidth={3 + 1.5 * coinRx.pulse} />
                       <circle cx="542" cy="150" r={8 + 2.5 * coinRx.pulse} fill="#F87171" />
-                      <text x="542" y="264" textAnchor="middle" fontSize="19" fontWeight="800" fill={coinRx.pulse > 0.05 ? "#FFFFFF" : "#DDD6FE"} fontFamily="var(--font-mono), monospace">B â‰¡ B&apos; !</text>
+                      <text x="542" y="264" textAnchor="middle" fontSize="19" fontWeight="800" fill={coinRx.pulse > 0.05 ? "#FFFFFF" : "#DDD6FE"} fontFamily="var(--font-mono), monospace">B ≡ B&apos; !</text>
                       <text x="542" y="294" textAnchor="middle" fontSize="12" fontWeight="700" fill="#E9D5FF">COINCIDENTES!</text>
                     </g>
                   )}
@@ -1887,7 +1887,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     <g transform={popTransform(542, 214, 1 + 0.045 * Math.max(biRx.pulse, angRx.pulse))}>
                       <text x="542" y="160" textAnchor="middle" fontSize="14" fontWeight="800" fill="#FDE68A" fontFamily="var(--font-mono), monospace">|Afast.| = |Cota|</text>
                       <text x="542" y="256" textAnchor="middle" fontSize="13" fill="#CBD5E1">Cortam os diedros</text>
-                      <text x="542" y="278" textAnchor="middle" fontSize="13" fill="#CBD5E1">exatamente a 45Â°!</text>
+                      <text x="542" y="278" textAnchor="middle" fontSize="13" fill="#CBD5E1">exatamente a 45°!</text>
                     </g>
                   )}
                 </>
@@ -1921,16 +1921,16 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                   <g transform={popTransform(357, 213, 1 + 0.035 * prRx.pulse)}>
                     <rect x="84" y="96" width="546" height="234" rx="24" fill="rgba(9,16,30,0.72)" stroke="#FB7185" strokeWidth={2 + 2.2 * prRx.pulse} />
                     <text x="357" y="146" textAnchor="middle" fontSize="15" fontWeight="800" fill="#FB7185" fontFamily="var(--font-mono), monospace">
-                      SLIDE DA AULA 1 Â· UERJ
+                      SLIDE DA AULA 1 · UERJ
                     </text>
                     <text x="357" y="200" textAnchor="middle" fontSize="34" fontWeight="800" fill="#FFFFFF" fontFamily="var(--font-display)">
-                      ResoluÃ§Ã£o dos ExercÃ­cios 1 e 2
+                      Resolução dos Exercícios 1 e 2
                     </text>
                     <text x="357" y="252" textAnchor="middle" fontSize="14.5" fontWeight="700" fill="#FDE68A" fontFamily="var(--font-mono), monospace">
-                      Ex. 1: (A)(+2; +5; +3) e (B)(âˆ’2; âˆ’5; âˆ’3)
+                      Ex. 1: (A)(+2; +5; +3) e (B)(−2; −5; −3)
                     </text>
                     <text x="357" y="284" textAnchor="middle" fontSize="14.5" fontWeight="700" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">
-                      Ex. 2: (A)(+1;+2;+3) Â· (B)(+2;+3;+4) Â· (C)(+3;+4;+5)
+                      Ex. 2: (A)(+1;+2;+3) · (B)(+2;+3;+4) · (C)(+3;+4;+5)
                     </text>
                   </g>
                 </>
@@ -1948,7 +1948,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
               return (
                 <>
                   <text x="350" y="68" textAnchor="middle" fontSize="15" fontWeight="800" fill="#FB7185" fontFamily="var(--font-mono), monospace">
-                    EX. 1: (A)(+2; +5; +3) [1ÂºD] â‡„ (B)(âˆ’2; âˆ’5; âˆ’3) [3ÂºD]
+                    EX. 1: (A)(+2; +5; +3) [1ºD] ⇄ (B)(−2; −5; −3) [3ºD]
                   </text>
                   <line x1="100" y1="218" x2="600" y2="218" stroke="#2DD4BF" strokeWidth={4 + 1.8 * originPulse} />
                   {sceneId === "ex1-line" && (
@@ -1975,9 +1975,9 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                   <g transform={popTransform(220, 198, 1 + 0.045 * Math.max(pBRx.pulse, symRx.pulse), pBRx.wiggle * 1.5)}>
                     <line x1="220" y1="108" x2="220" y2="288" stroke="#94A3B8" strokeDasharray="4 4" strokeWidth={1.8 + 1.4 * pBRx.pulse} />
                     <circle cx="220" cy="288" r={8.5 + 3 * pBRx.pulse} fill="#F87171" />
-                    <text x="202" y="293" textAnchor="end" fontSize="15" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">B&apos; (âˆ’3)</text>
+                    <text x="202" y="293" textAnchor="end" fontSize="15" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">B&apos; (−3)</text>
                     <circle cx="220" cy="108" r={8.5 + 3 * pBRx.pulse} fill="#38BDF8" />
-                    <text x="202" y="113" textAnchor="end" fontSize="15" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">B (âˆ’5)</text>
+                    <text x="202" y="113" textAnchor="end" fontSize="15" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">B (−5)</text>
                   </g>
                 </>
               );
@@ -1992,8 +1992,8 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                 <>
                   <text x="355" y="68" textAnchor="middle" fontSize="15" fontWeight="800" fill="#34D399" fontFamily="var(--font-mono), monospace">
                     {sceneId === "ex2-points"
-                      ? "EX. 2: (A)(1;2;3) Â· (B)(2;3;4) Â· (C)(3;4;5) â€” PASSO (+1;+1;+1)"
-                      : "EX. 2 Â· PLOT TWIST: NÃƒO Ã‰ TRIÃ‚NGULO â€” SÃƒO COLINEARES!"}
+                      ? "EX. 2: (A)(1;2;3) · (B)(2;3;4) · (C)(3;4;5) — PASSO (+1;+1;+1)"
+                      : "EX. 2 · PLOT TWIST: NÃO É TRIÂNGULO — SÃO COLINEARES!"}
                   </text>
                   <line x1="100" y1="224" x2="600" y2="224" stroke="#2DD4BF" strokeWidth="4" />
                   {sceneId === "ex2-collinear" && (
@@ -2004,10 +2004,10 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                         <rect x="108" y="102" width="160" height="72" rx="14" fill="rgba(52,211,153,0.18)" stroke={parRx.pulse > 0.05 ? "#FDE68A" : "#34D399"} strokeWidth={2 + 2 * Math.max(noTriRx.pulse, parRx.pulse)} />
                         <path d="M 119 119 L 127 127 M 127 119 L 119 127" stroke="#FCA5A5" strokeWidth="2.2" strokeLinecap="round" />
                         <text x="195" y="128" textAnchor="middle" fontSize="13" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">
-                          SEM TRIÃ‚NGULO
+                          SEM TRIÂNGULO
                         </text>
                         <text x="188" y="154" textAnchor="middle" fontSize="12.5" fontWeight="800" fill={parRx.pulse > 0.05 ? "#FDE68A" : "#A7F3D0"} fontFamily="var(--font-mono), monospace">
-                          RETA // AO Î²â‚â‚ƒ!
+                          RETA // AO β₁₃!
                         </text>
                       </g>
                     </>
@@ -2057,8 +2057,8 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                   <g transform={popTransform(207, 214, yRx.scale, yRx.wiggle * 1.8)}>
                     <rect x="92" y="88" width="230" height="252" rx="20" fill="rgba(15,23,42,0.82)" stroke="#F87171" strokeWidth={2.2 + 2.4 * yRx.pulse} />
                     <text x="207" y="124" textAnchor="middle" fontSize="14" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">GAMES &amp; WEBGL (Y-UP)</text>
-                    <text x="207" y="148" textAnchor="middle" fontSize="12" fill="#CBD5E1">Unity Â· Three.js Â· OpenGL</text>
-                    <text x="207" y="198" textAnchor="middle" fontSize="32" fontWeight="800" fill="#F87171" fontFamily="var(--font-mono), monospace">Y = Altura â†‘</text>
+                    <text x="207" y="148" textAnchor="middle" fontSize="12" fill="#CBD5E1">Unity · Three.js · OpenGL</text>
+                    <text x="207" y="198" textAnchor="middle" fontSize="32" fontWeight="800" fill="#F87171" fontFamily="var(--font-mono), monospace">Y = Altura ↑</text>
                     {/* Mini 3D isometric Y-Up axis gizmo + XZ floor */}
                     <polygon points="155,294 207,276 259,294 207,312" fill="rgba(248,113,113,0.16)" stroke="#FCA5A5" strokeOpacity="0.6" strokeWidth="1.2" />
                     <line x1="207" y1="294" x2="207" y2="236" stroke="#F87171" strokeWidth="3" strokeLinecap="round" />
@@ -2070,14 +2070,14 @@ export const MotionCanvas = React.memo(function MotionCanvas({
 
                   <g transform={popTransform(358, 214, 1 + 0.08 * Math.max(yRx.pulse, zRx.pulse), 12 * Math.max(yRx.wiggle, zRx.wiggle))}>
                     <circle cx="358" cy="214" r="30" fill="url(#sphereGold)" stroke="#FFF7D6" strokeWidth="1.5" />
-                    <text x="358" y="220" textAnchor="middle" fontSize="16" fontWeight="800" fill="#1C1917" fontFamily="var(--font-mono), monospace">Y â‡„ Z</text>
+                    <text x="358" y="220" textAnchor="middle" fontSize="16" fontWeight="800" fill="#1C1917" fontFamily="var(--font-mono), monospace">Y ⇄ Z</text>
                   </g>
 
                   <g transform={popTransform(509, 214, zRx.scale, zRx.wiggle * 1.8)}>
                     <rect x="394" y="88" width="230" height="252" rx="20" fill="rgba(15,23,42,0.82)" stroke="#38BDF8" strokeWidth={2.2 + 2.4 * zRx.pulse} />
                     <text x="509" y="124" textAnchor="middle" fontSize="14" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">UERJ / GD / CAD (Z-UP)</text>
-                    <text x="509" y="148" textAnchor="middle" fontSize="12" fill="#CBD5E1">Monge Â· Blender Â· Engenharia</text>
-                    <text x="509" y="198" textAnchor="middle" fontSize="32" fontWeight="800" fill="#38BDF8" fontFamily="var(--font-mono), monospace">Z = Cota â†‘</text>
+                    <text x="509" y="148" textAnchor="middle" fontSize="12" fill="#CBD5E1">Monge · Blender · Engenharia</text>
+                    <text x="509" y="198" textAnchor="middle" fontSize="32" fontWeight="800" fill="#38BDF8" fontFamily="var(--font-mono), monospace">Z = Cota ↑</text>
                     {/* Mini 3D isometric Z-Up axis gizmo + XY floor */}
                     <polygon points="457,294 509,276 561,294 509,312" fill="rgba(56,189,248,0.18)" stroke="#7DD3FC" strokeOpacity="0.6" strokeWidth="1.2" />
                     <line x1="509" y1="294" x2="509" y2="236" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" />
@@ -2132,13 +2132,13 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                   {/* Right Integrated Motion Typography */}
                   <line x1="428" y1="106" x2={428 + 64 * e} y2="106" stroke="#F87171" strokeWidth="4" strokeLinecap="round" />
                   <text x="428" y="134" fontSize="13" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">
-                    MUNDO MONITOR Â· GAMES &amp; WEBGL
+                    MUNDO MONITOR · GAMES &amp; WEBGL
                   </text>
                   <text x="428" y="182" fontSize="34" fontWeight="800" fill="#FFFFFF" fontFamily="var(--font-display)">
-                    PadrÃ£o Y-Up
+                    Padrão Y-Up
                   </text>
                   <text x="428" y="218" fontSize="14" fill="#E2E8F0">
-                    Monitores 2D jÃ¡ usavam X e Y na tela.
+                    Monitores 2D já usavam X e Y na tela.
                   </text>
                   <text x="428" y="242" fontSize="14" fill="#E2E8F0">
                     No 3D, empurraram Z p/ profundidade!
@@ -2146,7 +2146,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                   <g transform={popTransform(537, 284, 1 + 0.04 * zRx.pulse)}>
                     <rect x="428" y="264" width="218" height="40" rx="12" fill="rgba(248,113,113,0.16)" stroke="#F87171" strokeWidth={1.5 + 1.8 * zRx.pulse} />
                     <text x="537" y="289" textAnchor="middle" fontSize="13" fontWeight="800" fill="#FECACA" fontFamily="var(--font-mono), monospace">
-                      Unity Â· Three.js Â· OpenGL
+                      Unity · Three.js · OpenGL
                     </text>
                   </g>
                 </>
@@ -2181,7 +2181,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                       <polygon points={`112,${295 - 175 * e} 102,${312 - 175 * e} 122,${312 - 175 * e}`} fill="#F87171" />
                       <circle cx="112" cy="305" r="5" fill="url(#sphereGold)" />
                       <text x="128" y={310 - 175 * e} fontSize="14" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">
-                        +Z COTA â†‘
+                        +Z COTA ↑
                       </text>
                     </g>
                   </g>
@@ -2190,13 +2190,13 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                   {/* Right Integrated Motion Typography */}
                   <line x1="428" y1="106" x2={428 + 64 * e} y2="106" stroke="#38BDF8" strokeWidth="4" strokeLinecap="round" />
                   <text x="428" y="134" fontSize="13" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">
-                    MUNDO PRANCHETA Â· UERJ &amp; CAD
+                    MUNDO PRANCHETA · UERJ &amp; CAD
                   </text>
                   <text x="428" y="182" fontSize="34" fontWeight="800" fill="#FFFFFF" fontFamily="var(--font-display)">
-                    PadrÃ£o Z-Up
+                    Padrão Z-Up
                   </text>
                   <text x="428" y="218" fontSize="14" fill="#E2E8F0">
-                    A planta baixa no chÃ£o usa X e Y (Ï€).
+                    A planta baixa no chão usa X e Y (π).
                   </text>
                   <text x="428" y="242" fontSize="14" fill="#E2E8F0">
                     Ao subir paredes, a altura vira Z!
@@ -2204,7 +2204,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                   <g transform={popTransform(539, 284, 1 + 0.045 * zGlow)}>
                     <rect x="428" y="264" width="222" height="40" rx="12" fill="rgba(56,189,248,0.16)" stroke="#38BDF8" strokeWidth={1.5 + 2 * zGlow} />
                     <text x="539" y="289" textAnchor="middle" fontSize="13" fontWeight="800" fill="#BAE6FD" fontFamily="var(--font-mono), monospace">
-                      Monge Â· Blender Â· AutoCAD
+                      Monge · Blender · AutoCAD
                     </text>
                   </g>
                 </>
@@ -2217,7 +2217,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
               return (
                 <>
                   <text x="360" y="88" textAnchor="middle" fontSize="16" fontWeight="800" fill="#34D399" fontFamily="var(--font-mono), monospace">
-                    TRADUÃ‡ÃƒO EM 1 SEGUNDO: MANTENHA X E TROQUE Y â‡„ Z!
+                    TRADUÇÃO EM 1 SEGUNDO: MANTENHA X E TROQUE Y ⇄ Z!
                   </text>
                   <g transform={popTransform(360, 158, 1 + 0.035 * swRx.pulse)}>
                     <rect x="115" y="122" width="490" height="72" rx="16" fill="rgba(56,189,248,0.14)" stroke="#38BDF8" strokeWidth={2 + 1.8 * swRx.pulse} />
@@ -2236,7 +2236,7 @@ export const MotionCanvas = React.memo(function MotionCanvas({
                     fontFamily="var(--font-mono), monospace"
                     transform={popTransform(360, 224, swRx.scale, swRx.wiggle * 2.2)}
                   >
-                    â†“  5 e 3 trocam de lugar!  â†“
+                    ↓  5 e 3 trocam de lugar!  ↓
                   </text>
 
                   <g transform={popTransform(360, 292, resRx.scale)}>

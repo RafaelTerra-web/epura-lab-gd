@@ -179,7 +179,7 @@ export const DEFAULT_PROGRESS: UserProgress = {
     checkpointsEnabled: true,
     professorAutoVoice: true,
   },
-  updatedAt: new Date().toISOString(),
+  updatedAt: "",
 };
 
 /** Dark ("blueprint") is the default; light only sticks if the student chose it. */
@@ -266,6 +266,9 @@ function normalizeProgress(parsed: Partial<UserProgress>): UserProgress {
       ...safeObj<UserProgress["topicStats"]>(parsed.topicStats),
     },
     preferences: mergedPrefs,
+    updatedAt: typeof parsed.updatedAt === "string" && Number.isFinite(Date.parse(parsed.updatedAt))
+      ? new Date(parsed.updatedAt).toISOString()
+      : "",
   });
 }
 
@@ -285,10 +288,7 @@ export function loadProgress(userId?: string | null): UserProgress {
 
 export function saveProgress(next: UserProgress, userId?: string | null): void {
   if (typeof window === "undefined") return;
-  const payload: UserProgress = {
-    ...stripSensitiveFields(next),
-    updatedAt: new Date().toISOString(),
-  };
+  const payload = stripSensitiveFields(next);
   try {
     window.localStorage.setItem(getStorageKey(userId), JSON.stringify(payload));
   } catch {
@@ -296,10 +296,10 @@ export function saveProgress(next: UserProgress, userId?: string | null): void {
   }
 }
 
-export function clearUserLocalData(userId?: string | null): void {
+export function clearUserLocalData(userId?: string | null, keepProgress = false): void {
   if (typeof window === "undefined" || !userId) return;
   try {
-    window.localStorage.removeItem(getStorageKey(userId));
+    if (!keepProgress) window.localStorage.removeItem(getStorageKey(userId));
     window.localStorage.removeItem(getCopilotStorageKey(userId));
   } catch {
     // ignore
@@ -378,7 +378,7 @@ export function mergeUserProgress(
       completedCheckpoints[cpId] = {
         answeredAt: (rCp.answeredAt ?? "") >= (lCp.answeredAt ?? "") ? rCp.answeredAt : lCp.answeredAt,
         correct: Boolean(lCp.correct || rCp.correct),
-        xpAwarded: Boolean(lCp.xpAwarded || rCp.xpAwarded),
+        xpAwarded: Boolean((lCp.correct && lCp.xpAwarded) || (rCp.correct && rCp.xpAwarded)),
       };
     }
   }

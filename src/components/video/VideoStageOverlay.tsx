@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import React from "react";
 import {
   MessageSquare,
@@ -56,6 +57,7 @@ export function VideoStageOverlay({
   onCancelUpNext,
   onAskProfessor,
 }: VideoStageOverlayProps) {
+  const pressedCenter = useRef(false);
   if (checkpointActive) return null;
 
   const showCenterButton = controlsVisible || !isPlaying;
@@ -66,6 +68,13 @@ export function VideoStageOverlay({
       {!upNextVisible && (
         <div
           data-stage-gesture-layer
+          onPointerDownCapture={() => { pressedCenter.current = false; }}
+          onPointerDown={(event) => {
+            const target = event.target as HTMLElement;
+            if (event.pointerType !== "mouse" && !target.closest("button, input, a")) {
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }
+          }}
           onPointerMove={onStagePointerMove}
           onPointerUp={onStagePointerUp}
           className={`absolute inset-0 z-10 ${
@@ -104,8 +113,14 @@ export function VideoStageOverlay({
               data-no-stage-tap
               disabled={!showCenterButton}
               aria-label={isPlaying ? "Pausar videoaula" : "Reproduzir videoaula"}
+              onPointerDown={() => { pressedCenter.current = true; }}
+              onPointerCancel={() => { pressedCenter.current = false; }}
               onClick={(e) => {
                 e.stopPropagation();
+                const startedOnButton = pressedCenter.current;
+                pressedCenter.current = false;
+                // A surface tap can reveal this button before mobile dispatches its click.
+                if (e.detail > 0 && !startedOnButton) return;
                 onTogglePlay();
               }}
               style={{

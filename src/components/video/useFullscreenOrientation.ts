@@ -87,6 +87,7 @@ export function useFullscreenOrientation(
         el && (document.fullscreenElement === el || doc.webkitFullscreenElement === el)
       );
       setIsNativeFullscreen(active);
+      if (active) setIsCssFullscreen(false);
       if (!active) {
         unlockOrientationSafe();
         setShowRotateHint(false);
@@ -151,8 +152,22 @@ export function useFullscreenOrientation(
       }
       if (typeof el.webkitRequestFullscreen === "function") {
         await Promise.resolve(el.webkitRequestFullscreen());
-        await tryLockLandscape();
-        return;
+        const doc = document as WebkitDoc;
+        if (doc.webkitFullscreenElement !== el) {
+          await new Promise<void>((resolve) => {
+            const finish = () => {
+              window.clearTimeout(timeout);
+              document.removeEventListener("webkitfullscreenchange", finish);
+              resolve();
+            };
+            const timeout = window.setTimeout(finish, 250);
+            document.addEventListener("webkitfullscreenchange", finish, { once: true });
+          });
+        }
+        if (doc.webkitFullscreenElement === el) {
+          await tryLockLandscape();
+          return;
+        }
       }
     } catch {
       // Fall through to CSS fullscreen fallback (iPhone Safari, etc.)

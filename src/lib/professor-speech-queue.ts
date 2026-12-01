@@ -138,21 +138,31 @@ class ProfessorSpeechQueue {
   }
 
   private cacheSet(key: string, url: string): void {
-    if (this.blobCache.has(key)) this.blobCache.delete(key);
+    const previous = this.blobCache.get(key);
+    this.blobCache.delete(key);
     this.blobCache.set(key, url);
-    if (this.blobCache.size > MAX_BLOB_CACHE) {
-      const oldestKey = this.blobCache.keys().next().value;
-      if (oldestKey) {
-        const oldUrl = this.blobCache.get(oldestKey);
-        this.blobCache.delete(oldestKey);
-        if (oldUrl) {
-          try {
-            URL.revokeObjectURL(oldUrl);
-          } catch {
-            // ignore
-          }
-        }
-      }
+    if (previous) this.revokeWhenUnused(previous);
+    this.trimCache();
+  }
+
+  private retiredUrls = new Set<string>();
+
+  private revokeWhenUnused(url: string): void {
+    if (this.segments.slice(this.playIndex).some((segment) => segment.blobUrl === url)) {
+      this.retiredUrls.add(url);
+    } else {
+      URL.revokeObjectURL(url);
+      this.retiredUrls.delete(url);
+    }
+  }
+
+  private trimCache(): void {
+    for (const url of this.retiredUrls) this.revokeWhenUnused(url);
+    while (this.blobCache.size > MAX_BLOB_CACHE) {
+      const oldest = this.blobCache.entries().next().value;
+      if (!oldest) break;
+      this.blobCache.delete(oldest[0]);
+      this.revokeWhenUnused(oldest[1]);
     }
   }
 
@@ -168,7 +178,7 @@ class ProfessorSpeechQueue {
   }
 
   beginResponse(responseId: string, opts: BeginOptions): void {
-    this.stopInternal(false);
+    this.stopInternal(true);
     this.generation++;
     this.activeResponseId = responseId;
     this.segments = [];
@@ -295,7 +305,7 @@ class ProfessorSpeechQueue {
       pause: () => this.pause(),
     });
 
-    if (this.audioEl && this.audioEl.src && this.audioEl.paused && this.status === "paused") {
+    if (this.audioEl?.onended && this.audioEl.paused && this.status === "paused") {
       this.status = "playing";
       this.emit();
       void this.audioEl.play().catch(() => {
@@ -352,12 +362,13 @@ class ProfessorSpeechQueue {
       }
     }
 
+    const hadBrowserUtterance = this.browserUtterance !== null;
     if (this.browserUtterance) {
       this.browserUtterance.onend = null;
       this.browserUtterance.onerror = null;
       this.browserUtterance = null;
     }
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    if (hadBrowserUtterance && typeof window !== "undefined" && "speechSynthesis" in window) {
       try {
         window.speechSynthesis.cancel();
       } catch {
@@ -367,6 +378,7 @@ class ProfessorSpeechQueue {
 
     this.activeResponseId = null;
     this.segments = [];
+    this.trimCache();
     this.playIndex = 0;
     this.finishedReceiving = false;
     this.status = "idle";
@@ -381,6 +393,7 @@ class ProfessorSpeechQueue {
   private pump(): void {
     const gen = this.generation;
     if (!this.activeResponseId || !this.autoPlay) return;
+    this.trimCache();
     if (this.status === "paused" || this.status === "autoplay_blocked") return;
 
     // 1. Prefetch up to PREFETCH_AHEAD segments respecting MAX_CONCURRENT_TTS
@@ -432,7 +445,7 @@ class ProfessorSpeechQueue {
     seg.state = "fetching";
     const controller = new AbortController();
     seg.controller = controller;
-    this.inFlightFetches++;
+    if (attempt === 0) this.inFlightFetches++;
 
     const timeout = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
@@ -455,10 +468,8 @@ class ProfessorSpeechQueue {
       if (!res.ok) {
         if (res.status >= 500 && attempt < 1) {
           window.clearTimeout(timeout);
-          this.inFlightFetches = Math.max(0, this.inFlightFetches - 1);
-          seg.controller = undefined;
           await new Promise((r) => window.setTimeout(r, 450));
-          return this.fetchSegment(seg, gen, attempt + 1);
+          return await this.fetchSegment(seg, gen, attempt + 1);
         }
         seg.state = "fallback";
         return;
@@ -486,10 +497,8 @@ class ProfessorSpeechQueue {
       if (gen !== this.generation) return;
       if (attempt < 1) {
         window.clearTimeout(timeout);
-        this.inFlightFetches = Math.max(0, this.inFlightFetches - 1);
-        seg.controller = undefined;
         await new Promise((r) => window.setTimeout(r, 450));
-        return this.fetchSegment(seg, gen, attempt + 1);
+        return await this.fetchSegment(seg, gen, attempt + 1);
       }
       seg.state = "fallback";
     } finally {
@@ -520,6 +529,7 @@ class ProfessorSpeechQueue {
     this.audioEl = audio;
     audio.onended = null;
     audio.onerror = null;
+    audio.muted = false;
     audio.src = seg.blobUrl;
     audio.playbackRate = this.rate;
 
@@ -529,6 +539,8 @@ class ProfessorSpeechQueue {
 
     audio.onended = () => {
       if (gen !== this.generation) return;
+      audio.onended = null;
+      audio.onerror = null;
       seg.state = "played";
       this.playIndex++;
       this.status = "synthesizing";
@@ -538,6 +550,8 @@ class ProfessorSpeechQueue {
 
     audio.onerror = () => {
       if (gen !== this.generation) return;
+      audio.onended = null;
+      audio.onerror = null;
       seg.state = "fallback";
       this.status = "synthesizing";
       this.emit();
@@ -547,7 +561,7 @@ class ProfessorSpeechQueue {
     try {
       await audio.play();
     } catch (err) {
-      if (gen !== this.generation) return;
+      if (gen !== this.generation || this.getSnapshot().status === "paused") return;
       const name = err instanceof Error ? err.name : "";
       if (name === "NotAllowedError" || name === "AbortError") {
         audio.onended = null;
@@ -585,7 +599,7 @@ class ProfessorSpeechQueue {
     });
 
     const speakNow = () => {
-      if (gen !== this.generation) return;
+      if (gen !== this.generation || this.status !== "playing") return;
       const voices = window.speechSynthesis.getVoices();
       const ptVoices = voices.filter((v) => v.lang.toLowerCase().startsWith("pt"));
       const voice =
@@ -626,6 +640,8 @@ class ProfessorSpeechQueue {
       window.speechSynthesis.speak(u);
     };
 
+    this.status = "playing";
+    this.emit();
     if (window.speechSynthesis.getVoices().length === 0) {
       let called = false;
       const once = () => {

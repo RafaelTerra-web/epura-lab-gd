@@ -101,7 +101,7 @@ export function CalcListVideoPlayer({
     onPlaybackContextChange,
     seekCommand,
     onSeekCommandConsumed,
-    checkpointActive: checkpointActiveRef.current,
+    checkpointActiveRef,
     onNotifySeek: (sec) => notifySeekRef.current(sec),
   });
 
@@ -175,10 +175,10 @@ export function CalcListVideoPlayer({
   const activeBlock = CALC_LIST_BLOCKS.find((b) => b.id === baseEp.blockId);
   const isCurrentWatched = watchedEpisodes.includes(baseEp.id);
 
-  const handleAskProfessor = useCallback(() => {
-    if (engine.isPlaying) engine.pausePlayback();
+  const handleAskProfessor = useCallback(async () => {
+    if (fs.isFullscreen) await fs.exitFullscreen();
     onAskProfessorAboutMoment?.();
-  }, [engine, onAskProfessorAboutMoment]);
+  }, [fs, onAskProfessorAboutMoment]);
 
   return (
     <div className="space-y-4">

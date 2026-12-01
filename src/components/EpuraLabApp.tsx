@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   GDPoint,
@@ -27,7 +27,7 @@ import { useProfessorVoice } from "@/lib/voice";
 import { audioCoordinator } from "@/lib/audio-coordinator";
 import { professorSpeechQueue } from "@/lib/professor-speech-queue";
 import type { AuthUser } from "@/lib/auth";
-import { CalcLabState, DEFAULT_CALC_LAB_STATE } from "@/lib/calc-math";
+import { CALC_PRESETS, CalcLabState, DEFAULT_CALC_LAB_STATE } from "@/lib/calc-math";
 import {
   DEFAULT_PHYSICS_LAB_STATE,
   PhysicsLabState,
@@ -259,11 +259,14 @@ export function EpuraLabApp() {
   const [videoSeekCommand, setVideoSeekCommand] =
     useState<VideoSeekCommand | null>(null);
 
-  const progressLoadedFromServerRef = useRef(false);
+  const [loadedProgressUser, setLoadedProgressUser] = useState<string | null>(null);
+  const progressOwnerRef = useRef<string | null>(null);
+  const progressLoadRef = useRef<AbortController | null>(null);
+  const progressRevision = useRef<{ owner: string; value: string | null } | null>(null);
+  const progressWrite = useRef<Promise<boolean> | null>(null);
+  const [syncGeneration, setSyncGeneration] = useState(0);
   const latestProgressRef = useRef(progress);
   latestProgressRef.current = progress;
-  const authUserRef = useRef(authUser);
-  authUserRef.current = authUser;
   const mountedSubjectRef = useRef(false);
 
   const voice = useProfessorVoice();
@@ -275,8 +278,8 @@ export function EpuraLabApp() {
     return audioCoordinator.bindAutoUnlock();
   }, []);
 
-  // Stop all audio on subject switch (skip initial mount)
-  useEffect(() => {
+  // Reset context before the new view reports its own context in passive effects.
+  useLayoutEffect(() => {
     if (!mountedSubjectRef.current) {
       mountedSubjectRef.current = true;
       return;
@@ -288,7 +291,7 @@ export function EpuraLabApp() {
   }, [activeSubject]);
 
   // Clear stale context & stop loose TTS on section change
-  useEffect(() => {
+  useLayoutEffect(() => {
     voiceStopRef.current();
     setActiveVideoContext(null);
     setActiveExerciseContext(null);
@@ -354,9 +357,10 @@ export function EpuraLabApp() {
     openSharedScene();
     setHydrated(true);
 
+    const sessionRequest = new AbortController();
     const hydrateSession = async () => {
       try {
-        const r = await fetch("/api/auth/session");
+        const r = await fetch("/api/auth/session", { signal: sessionRequest.signal });
         if (!r.ok) return;
         const data = (await r.json()) as {
           user: AuthUser | null;
@@ -365,82 +369,138 @@ export function EpuraLabApp() {
         };
         setDbConfigured(data.dbConfigured !== false);
         if (data.dbProvider) setDbProvider(data.dbProvider);
+        if (sessionRequest.signal.aborted || progressOwnerRef.current) return;
+        progressOwnerRef.current = data.user?.sub ?? null;
+        if (data.user?.sub) setProgress(loadProgress(data.user.sub));
         setAuthUser(data.user ?? null);
-        if (data.user?.sub) {
-          const local = loadProgress(data.user.sub);
-          setProgress(local);
-          try {
-            const pr = await fetch("/api/progress");
-            if (pr.ok) {
-              const pJson = (await pr.json()) as { data?: Partial<UserProgress> | null };
-              if (pJson.data && typeof pJson.data === "object") {
-                const merged = mergeUserProgress(local, pJson.data);
-                setProgress(merged);
-                saveProgress(merged, data.user.sub);
-              }
-            }
-          } catch {
-            // keep local progress silently if network hiccups
-          } finally {
-            progressLoadedFromServerRef.current = true;
-          }
-        }
       } catch {
         // leave authUser null -> LoginScreen renders safely
       } finally {
-        setAuthLoading(false);
+        if (!sessionRequest.signal.aborted) setAuthLoading(false);
       }
     };
     void hydrateSession();
 
     window.addEventListener("hashchange", openSharedScene);
-    return () => window.removeEventListener("hashchange", openSharedScene);
+    return () => {
+      sessionRequest.abort();
+      window.removeEventListener("hashchange", openSharedScene);
+    };
   }, []);
 
-  // Debounced sync of authenticated student/admin progress to ExatasLab database
+  // A failed or stale read must never authorize a write for this account.
   useEffect(() => {
-    if (!hydrated || authLoading || !authUser?.id || !progressLoadedFromServerRef.current) {
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      void fetch("/api/progress", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(stripSensitiveFields(progress)),
-      }).catch(() => {});
-    }, 1100);
-    return () => window.clearTimeout(timer);
-  }, [authLoading, authUser?.id, hydrated, progress]);
+    const account = authUser;
+    const sub = account?.sub;
+    if (!account || !sub) return;
+    const request = new AbortController();
+    progressLoadRef.current = request;
+    let retry: number | undefined;
+    let delay = 2000;
 
-  // Flush latest progress on tab hide / pagehide with keepalive
-  useEffect(() => {
-    const flushProgress = () => {
-      if (!authUserRef.current?.id || !progressLoadedFromServerRef.current) return;
+    const hydrateProgress = async () => {
       try {
-        void fetch("/api/progress", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(stripSensitiveFields(latestProgressRef.current)),
-          keepalive: true,
-        }).catch(() => {});
+        const response = await fetch("/api/progress", { signal: request.signal });
+        if (!response.ok) throw new Error("Falha ao ler progresso");
+        const payload = await response.json() as {
+          ok?: boolean;
+          storageMode?: string;
+          data?: Partial<UserProgress> | null;
+          revision?: string | null;
+        };
+        if (!payload.ok || payload.storageMode === "guest" || payload.data === undefined) {
+          throw new Error("Progresso indisponível");
+        }
+        if (request.signal.aborted || progressOwnerRef.current !== sub) return;
+        if (payload.data && typeof payload.data === "object") {
+          const remote = payload.data;
+          setProgress((local) => mergeUserProgress(local, remote));
+        }
+        progressRevision.current = { owner: account.id, value: payload.revision ?? null };
+        setLoadedProgressUser(sub);
       } catch {
-        // ignore
+        if (request.signal.aborted) return;
+        retry = window.setTimeout(() => void hydrateProgress(), delay);
+        delay = Math.min(delay * 2, 30_000);
       }
     };
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden") flushProgress();
-    };
-    window.addEventListener("pagehide", flushProgress);
-    document.addEventListener("visibilitychange", onVisibility);
+
+    void hydrateProgress();
     return () => {
-      window.removeEventListener("pagehide", flushProgress);
-      document.removeEventListener("visibilitychange", onVisibility);
+      request.abort();
+      window.clearTimeout(retry);
     };
+  }, [authUser, syncGeneration]);
+
+  useEffect(() => {
+    if (hydrated && !authLoading && progressOwnerRef.current === (authUser?.sub ?? null)) {
+      saveProgress(progress, authUser?.sub);
+    }
+  }, [authLoading, authUser?.sub, hydrated, progress]);
+
+  const persistRemoteProgress = useCallback(async (
+    user: AuthUser, snapshot: UserProgress, keepalive = false, signingOut = false
+  ) => {
+    while (progressWrite.current) {
+      if (keepalive) return false;
+      if (!await progressWrite.current) return false;
+    }
+    if ((!signingOut && progressOwnerRef.current !== user.sub) ||
+        progressRevision.current?.owner !== user.id) return false;
+    const write = (async () => {
+      try {
+        const response = await fetch("/api/progress", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-progress-account": user.id,
+            "x-progress-revision": progressRevision.current?.value ?? "new",
+          },
+          body: JSON.stringify(stripSensitiveFields(signingOut ? snapshot : latestProgressRef.current)),
+          keepalive,
+          signal: keepalive ? undefined : AbortSignal.timeout(8000),
+        });
+        if (response.status === 409 && progressOwnerRef.current === user.sub) {
+          setLoadedProgressUser(null);
+          setSyncGeneration((previous) => previous + 1);
+        }
+        if (!response.ok) return false;
+        const payload = await response.json() as { syncedAt: string };
+        if (progressRevision.current?.owner === user.id) {
+          progressRevision.current.value = payload.syncedAt;
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    })();
+    progressWrite.current = write;
+    const saved = await write;
+    if (progressWrite.current === write) progressWrite.current = null;
+    return saved;
   }, []);
+
+  // Debounce progress writes and keep all writes gated by the hydrated account.
+  useEffect(() => {
+    const user = authUser;
+    const sub = user?.sub;
+    if (!user || !sub || !hydrated || authLoading || loadedProgressUser !== sub) return;
+    const flush = (keepalive: boolean) => {
+      if (progressOwnerRef.current !== sub) return;
+      void persistRemoteProgress(user, latestProgressRef.current, keepalive);
+    };
+    const timer = window.setTimeout(() => flush(false), 1100);
+    const onPageHide = () => flush(true);
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pagehide", onPageHide);
+    };
+  }, [authLoading, authUser, hydrated, loadedProgressUser, persistRemoteProgress, progress]);
 
   // Sync URL query params (?disciplina=...&aba=...) and persist lastVisit
   useEffect(() => {
-    if (!hydrated || typeof window === "undefined") return;
+    if (!hydrated || authLoading || typeof window === "undefined") return;
 
     const currentSection =
       activeSubject === "gd"
@@ -487,11 +547,10 @@ export function EpuraLabApp() {
             updatedAt: new Date().toISOString(),
           },
         };
-        saveProgress(next, authUser?.sub);
         return next;
       });
     }
-  }, [activeSubject, authUser?.sub, calcSection, fisSection, hydrated, section]);
+  }, [activeSubject, authLoading, authUser?.sub, calcSection, fisSection, hydrated, loadedProgressUser, section]);
 
   // Sync dark class & sound effects preference
   const dark = progress.preferences.theme === "blueprint";
@@ -506,8 +565,7 @@ export function EpuraLabApp() {
     (updater: (prev: UserProgress) => UserProgress) => {
       setProgress((prev) => {
         const next = updater(prev);
-        if (next !== prev) saveProgress(next, authUserRef.current?.sub);
-        return next;
+        return next === prev ? prev : { ...next, updatedAt: new Date().toISOString() };
       });
     },
     []
@@ -529,12 +587,18 @@ export function EpuraLabApp() {
 
   const handleLogout = async () => {
     const prevSub = authUser?.sub;
+    progressLoadRef.current?.abort();
+    progressOwnerRef.current = null;
+    setLoadedProgressUser(null);
     audioCoordinator.stopAll("logout");
     professorSpeechQueue.stop();
     voice.stop();
+    const snapshot = latestProgressRef.current;
+    if (prevSub) saveProgress(snapshot, prevSub);
+    const synced = Boolean(authUser && loadedProgressUser === prevSub &&
+      await persistRemoteProgress(authUser, snapshot, false, true));
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-    clearUserLocalData(prevSub);
-    progressLoadedFromServerRef.current = false;
+    clearUserLocalData(prevSub, !synced);
     setWhitelistModalOpen(false);
     setDrawerOpen(false);
     setLiveChatOpen(false);
@@ -544,26 +608,12 @@ export function EpuraLabApp() {
     setAuthNotice(null);
   };
 
-  const handleAuthenticated = async (user: AuthUser) => {
-    progressLoadedFromServerRef.current = false;
+  const handleAuthenticated = (user: AuthUser) => {
+    progressLoadRef.current?.abort();
+    progressOwnerRef.current = user.sub;
+    setLoadedProgressUser(null);
+    setProgress(loadProgress(user.sub));
     setAuthUser(user);
-    const local = loadProgress(user.sub);
-    setProgress(local);
-    try {
-      const pr = await fetch("/api/progress");
-      if (pr.ok) {
-        const pJson = (await pr.json()) as { data?: Partial<UserProgress> | null };
-        if (pJson.data && typeof pJson.data === "object") {
-          const merged = mergeUserProgress(local, pJson.data);
-          setProgress(merged);
-          saveProgress(merged, user.sub);
-        }
-      }
-    } catch {
-      // local progress preserved
-    } finally {
-      progressLoadedFromServerRef.current = true;
-    }
   };
 
   /* ---- Cálculo 1 Handlers (XP Anti-Duplication via rewardedItems) ---- */
@@ -951,9 +1001,10 @@ export function EpuraLabApp() {
     (xpEarned: number, topicKey: string, isCorrect: boolean, checkpointId?: string) => {
       updateProgress((prev) => {
         const alreadyRewarded = Boolean(
-          checkpointId && prev.completedCheckpoints[checkpointId]?.xpAwarded
+          checkpointId && prev.completedCheckpoints[checkpointId]?.correct &&
+            prev.completedCheckpoints[checkpointId]?.xpAwarded
         );
-        const awarded = alreadyRewarded ? 0 : Math.max(0, xpEarned);
+        const awarded = alreadyRewarded || !isCorrect ? 0 : Math.max(0, xpEarned);
         const prevStat = prev.topicStats[topicKey] || { attempts: 0, correct: 0 };
         return {
           ...prev,
@@ -968,7 +1019,7 @@ export function EpuraLabApp() {
                   correct: Boolean(
                     isCorrect || prev.completedCheckpoints[checkpointId]?.correct
                   ),
-                  xpAwarded: true,
+                  xpAwarded: alreadyRewarded || awarded > 0,
                 },
               }
             : prev.completedCheckpoints,
@@ -1084,8 +1135,9 @@ export function EpuraLabApp() {
       }
 
       if (action.type === "open_calc_lab") {
+        const preset = CALC_PRESETS.find(({ id }) => id === action.presetId);
         handleOpenInCalcLab({
-          ...DEFAULT_CALC_LAB_STATE,
+          ...(preset?.state ?? DEFAULT_CALC_LAB_STATE),
           ...(action.state ?? {}),
         });
         return;
@@ -2130,8 +2182,7 @@ export function EpuraLabApp() {
         }}
         onDeleteSnapshot={handleDeleteSnapshot}
         onResetProgress={() => {
-          setProgress(DEFAULT_PROGRESS);
-          saveProgress(DEFAULT_PROGRESS, authUser?.sub);
+          updateProgress(() => DEFAULT_PROGRESS);
         }}
         voice={voice}
       />

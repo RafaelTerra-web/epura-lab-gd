@@ -118,7 +118,7 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
     );
   };
 
-  /* ---------------- EP 01: CONJUNTOS & NÃšMEROS REAIS ---------------- */
+  /* ---------------- EP 01: CONJUNTOS & NÚMEROS REAIS ---------------- */
   if (epId === "calc-ep01-conjuntos") {
     if (scId === "intro") {
       const lineP = easeOut(t * 2.2);
@@ -126,10 +126,10 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
       return (
         <g>
           <text x="96" y="128" fontSize="28" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
-            O que Ã© um NÃºmero Real (â„)?
+            O que é um Número Real (ℝ)?
           </text>
           <text x="96" y="156" fontSize="14.5" fill="#94A3B8">
-            CÃ¡lculo I estuda funÃ§Ãµes reais em uma reta 100% contÃ­nua â€” sem buracos!
+            Cálculo I estuda funções reais em uma reta 100% contínua — sem buracos!
           </text>
 
           {/* Animated Real Line */}
@@ -160,15 +160,15 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
             <circle r="36" fill="rgba(56,189,248,0.16)" stroke="#FDE047" strokeWidth="2.8" />
             <line x1="25" y1="25" x2="46" y2="46" stroke="#FDE047" strokeWidth="5" strokeLinecap="round" />
             <text y="5" textAnchor="middle" fontSize="12" fontWeight="800" fill="#FEF08A" fontFamily="var(--font-mono), monospace">
-              âˆž pontos
+              ∞ pontos
             </text>
           </g>
 
           {/* Floating Calculus Cards */}
           {[
-            { label: "f: A âŠ† â„ â†’ â„", x: 110, d: 0.45, color: "#38BDF8" },
+            { label: "f: A ⊆ ℝ → ℝ", x: 110, d: 0.45, color: "#38BDF8" },
             { label: "lim f(x)", x: 325, d: 0.58, color: "#2DD4BF" },
-            { label: "f'(x) & âˆ« f(x)dx", x: 500, d: 0.72, color: "#F59E0B" },
+            { label: "f'(x) & ∫ f(x)dx", x: 500, d: 0.72, color: "#F59E0B" },
           ].map((c) => {
             const p = easeOut((t - c.d) * 3);
             return (
@@ -192,34 +192,34 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
       return (
         <g>
           <text x="96" y="106" fontSize="22" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-mono), monospace">
-            â„• âŠ‚ â„¤ âŠ‚ â„š âŠ‚ â„
+            ℕ ⊂ ℤ ⊂ ℚ ⊂ ℝ
           </text>
           {/* Concentric set diagram */}
           <g opacity={pR}>
             <rect x="96" y="124" width="600" height="278" rx="28" fill="rgba(56,189,248,0.08)" stroke="#38BDF8" strokeWidth="2.5" />
             <text x="676" y="152" textAnchor="end" fontSize="16" fontWeight="800" fill="#38BDF8" fontFamily="var(--font-mono), monospace">
-              â„ (Reais = â„š âˆª ð•€)
+              ℝ (Reais = ℚ ∪ 𝕀)
             </text>
           </g>
           <g opacity={pQ}>
             <ellipse cx="320" cy="268" rx={198 * pQ} ry={116 * pQ} fill="rgba(45,212,191,0.12)" stroke="#2DD4BF" strokeWidth="2.4" />
             <text x="150" y="184" fontSize="14" fontWeight="800" fill="#2DD4BF" fontFamily="var(--font-mono), monospace">
-              â„š = &#123;a/b, bâ‰ 0&#125;
+              ℚ = &#123;a/b, b≠0&#125;
             </text>
             <text x="435" y="218" fontSize="13" fontWeight="800" fill="#5EEAD4" fontFamily="var(--font-mono), monospace">
-              1/2 Â· âˆ’3/4 Â· 0.25
+              1/2 · −3/4 · 0.25
             </text>
           </g>
           <g opacity={pZ}>
             <ellipse cx="288" cy="278" rx={128 * pZ} ry={78 * pZ} fill="rgba(251,191,36,0.14)" stroke="#FBBF24" strokeWidth="2.2" />
             <text x="186" y="232" fontSize="13.5" fontWeight="800" fill="#FDE047" fontFamily="var(--font-mono), monospace">
-              â„¤ (...,âˆ’2,âˆ’1,0)
+              ℤ (...,−2,−1,0)
             </text>
           </g>
           <g opacity={pN}>
             <ellipse cx="268" cy="294" rx={68 * pN} ry={42 * pN} fill="rgba(168,85,247,0.28)" stroke="#C084FC" strokeWidth="2.2" />
             <text x="268" y="290" textAnchor="middle" fontSize="14" fontWeight="800" fill="#F3E8FF" fontFamily="var(--font-mono), monospace">
-              â„•
+              ℕ
             </text>
             <text x="268" y="309" textAnchor="middle" fontSize="11.5" fill="#E9D5FF" fontFamily="var(--font-mono), monospace">
               1, 2, 3...
@@ -229,20 +229,20 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
           <g opacity={pR}>
             <rect x="536" y="182" width="140" height="196" rx="18" fill="rgba(244,63,94,0.14)" stroke="#FB7185" strokeWidth="2" strokeDasharray="6 4" />
             <text x="606" y="214" textAnchor="middle" fontSize="16" fontWeight="800" fill="#FDA4AF" fontFamily="var(--font-mono), monospace">
-              ð•€ (Irracionais)
+              𝕀 (Irracionais)
             </text>
             <text x="606" y="256" textAnchor="middle" fontSize="18" fontWeight="800" fill="#FFFFFF" fontFamily="var(--font-mono), monospace">
-              âˆš2 Â· Ï€ Â· e
+              √2 · π · e
             </text>
             <text x="606" y="288" textAnchor="middle" fontSize="11" fill="#FECDD3">
-              NÃ£o viram a/b!
+              Não viram a/b!
             </text>
           </g>
           {/* Alert callout */}
           <g opacity={smooth(0.55, 0.72, t)}>
             <rect x="96" y="410" width="540" height="32" rx="10" fill="rgba(245,158,11,0.2)" stroke="#F59E0B" strokeWidth="1.5" />
             <text x="112" y="431" fontSize="12.5" fontWeight="800" fill="#FDE68A" fontFamily="var(--font-mono), monospace">
-              âš¡ Cuidado no caderno: &#123; a/b | a,b âˆˆ â„¤, b â‰  0 &#125; Ã© â„š (Racionais), nÃ£o â„¤!
+              ⚡ Cuidado no caderno: &#123; a/b | a,b ∈ ℤ, b ≠ 0 &#125; é ℚ (Racionais), não ℤ!
             </text>
           </g>
         </g>
@@ -260,27 +260,27 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
       return (
         <g>
           <text x="96" y="120" fontSize="24" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
-            Irracionais (ð•€) &amp; AproximaÃ§Ã£o por Racionais
+            Irracionais (𝕀) &amp; Aproximação por Racionais
           </text>
           <text x="96" y="148" fontSize="13.5" fill="#94A3B8">
-            NÃ£o existe fraÃ§Ã£o exata para âˆš2, mas sempre aproximamos tÃ£o perto quanto quisermos!
+            Não existe fração exata para √2, mas sempre aproximamos tão perto quanto quisermos!
           </text>
           <rect x="96" y="176" width="600" height="190" rx="20" fill="#0B1426" stroke="rgba(148,163,184,0.22)" strokeWidth="1.5" />
           <line x1="140" y1="274" x2="656" y2="274" stroke="#64748B" strokeWidth="3" />
           <circle cx="516" cy="274" r={9 + Math.sin(t * 14) * 2} fill="#FB7185" stroke="#FFFFFF" strokeWidth="2.5" />
           <text x="516" y="244" textAnchor="middle" fontSize="16" fontWeight="800" fill="#FDA4AF" fontFamily="var(--font-mono), monospace">
-            âˆš2 â‰ˆ 1.4142135... âˆˆ ð•€
+            √2 ≈ 1.4142135... ∈ 𝕀
           </text>
           {approx.slice(0, approxStep + 1).map((a, idx) => (
             <g key={a.lbl}>
               <circle cx={a.x} cy="274" r="6" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="1.8" />
               <text x={a.x} y={310 + (idx % 2) * 18} textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">
-                {a.lbl} âˆˆ â„š
+                {a.lbl} ∈ ℚ
               </text>
             </g>
           ))}
           <text x="396" y="405" textAnchor="middle" fontSize="16" fontWeight="800" fill="#2DD4BF" fontFamily="var(--font-mono), monospace">
-            â„ = â„š âˆª ð•€   (Reta Real Completa!)
+            ℝ = ℚ ∪ 𝕀   (Reta Real Completa!)
           </text>
         </g>
       );
@@ -290,12 +290,12 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
     return (
       <g>
         <text x="96" y="122" fontSize="24" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
-          ConvenÃ§Ãµes Oficiais do Caderno (UERJ)
+          Convenções Oficiais do Caderno (UERJ)
         </text>
         {[
-          { sym: "A, B, X, Y", desc: "Conjuntos usam LETRA MAIÃšSCULA", color: "#38BDF8", y: 158, d: 0.08 },
-          { sym: "x, y, a, b, p", desc: "Elementos usam letra minÃºscula", color: "#2DD4BF", y: 236, d: 0.3 },
-          { sym: "â‡”", desc: "LÃª-se 'se e somente se' (equivalÃªncia)", color: "#F59E0B", y: 314, d: 0.54 },
+          { sym: "A, B, X, Y", desc: "Conjuntos usam LETRA MAIÚSCULA", color: "#38BDF8", y: 158, d: 0.08 },
+          { sym: "x, y, a, b, p", desc: "Elementos usam letra minúscula", color: "#2DD4BF", y: 236, d: 0.3 },
+          { sym: "⇔", desc: "Lê-se 'se e somente se' (equivalência)", color: "#F59E0B", y: 314, d: 0.54 },
         ].map((row) => {
           const p = easeOut((t - row.d) * 3.5);
           return (
@@ -318,10 +318,10 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
   if (epId === "calc-ep02-intervalos") {
     if (scId === "types") {
       const rows = [
-        { y: 156, label: "Fechado: [a, b] = { x âˆˆ â„ / a â‰¤ x â‰¤ b }", c1: true, c2: true, infL: false, infR: false, color: "#38BDF8", d: 0.05 },
-        { y: 226, label: "Aberto: ]a, b[ = { x âˆˆ â„ / a < x < b }", c1: false, c2: false, infL: false, infR: false, color: "#A855F7", d: 0.25 },
+        { y: 156, label: "Fechado: [a, b] = { x ∈ ℝ / a ≤ x ≤ b }", c1: true, c2: true, infL: false, infR: false, color: "#38BDF8", d: 0.05 },
+        { y: 226, label: "Aberto: ]a, b[ = { x ∈ ℝ / a < x < b }", c1: false, c2: false, infL: false, infR: false, color: "#A855F7", d: 0.25 },
         { y: 296, label: "Semiaberto: ]a, b]  ou  [a, b[", c1: false, c2: true, infL: false, infR: false, color: "#2DD4BF", d: 0.45 },
-        { y: 366, label: "Ilimitado: ]âˆ’âˆž, a]  e  [a, +âˆž[  (âˆž sempre aberto!)", c1: false, c2: true, infL: true, infR: false, color: "#F59E0B", d: 0.65 },
+        { y: 366, label: "Ilimitado: ]−∞, a]  e  [a, +∞[  (∞ sempre aberto!)", c1: false, c2: true, infL: true, infR: false, color: "#F59E0B", d: 0.65 },
       ];
       return (
         <g>
@@ -361,7 +361,7 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
       return (
         <g>
           <text x="96" y="114" fontSize="23" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
-            Blocos Construtores Â· UniÃ£o (âˆª) vs InterseÃ§Ã£o (âˆ©)
+            Blocos Construtores · União (∪) vs Interseção (∩)
           </text>
           <defs>
             <clipPath id="calcVennClip">
@@ -384,11 +384,11 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
           <rect x="96" y="366" width="590" height="58" rx="16" fill="#0B1426" stroke={showInter ? "#F59E0B" : "#10B981"} strokeWidth="2" />
           <text x="391" y="392" textAnchor="middle" fontSize="16" fontWeight="800" fill={showInter ? "#FDE047" : "#6EE7B7"} fontFamily="var(--font-mono), monospace">
             {showInter
-              ? "X âˆ© Y = { p t.q. p âˆˆ X  E  p âˆˆ Y }  (sÃ³ a faixa comum!)"
-              : "X âˆª Y = { p t.q. p âˆˆ X  OU  p âˆˆ Y }  (junta os dois blocos!)"}
+              ? "X ∩ Y = { p t.q. p ∈ X  E  p ∈ Y }  (só a faixa comum!)"
+              : "X ∪ Y = { p t.q. p ∈ X  OU  p ∈ Y }  (junta os dois blocos!)"}
           </text>
           <text x="391" y="414" textAnchor="middle" fontSize="12" fill="#94A3B8" fontFamily="var(--font-mono), monospace">
-            A = â‹ƒ Iáµ¢  Â·  B = â‹‚ Iáµ¢  (intervalos constroem domÃ­nios e soluÃ§Ãµes!)
+            A = ⋃ Iᵢ  ·  B = ⋂ Iᵢ  (intervalos constroem domínios e soluções!)
           </text>
         </g>
       );
@@ -402,17 +402,17 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
       return (
         <g>
           <text x="96" y="114" fontSize="22" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
-            Ex 1 do Caderno Â· Desigualdade do 1Âº Grau
+            Ex 1 do Caderno · Desigualdade do 1º Grau
           </text>
           <rect x="96" y="136" width="590" height="145" rx="18" fill="#0B1426" stroke="#38BDF8" strokeWidth="1.8" />
           <text x="126" y="176" fontSize="19" fontWeight="800" fill="#38BDF8" fontFamily="var(--font-mono), monospace" opacity={s1}>
-            A = &#123; x âˆˆ â„ / 2x âˆ’ 1 â‰¤ 0 &#125;
+            A = &#123; x ∈ ℝ / 2x − 1 ≤ 0 &#125;
           </text>
           <text x="126" y="216" fontSize="18" fontWeight="700" fill="#E2E8F0" fontFamily="var(--font-mono), monospace" opacity={s2}>
-            2x âˆ’ 1 â‰¤ 0   â‡”   2x â‰¤ 1   â‡”   x â‰¤ 1/2
+            2x − 1 ≤ 0   ⇔   2x ≤ 1   ⇔   x ≤ 1/2
           </text>
           <text x="126" y="256" fontSize="19" fontWeight="800" fill="#10B981" fontFamily="var(--font-mono), monospace" opacity={s3}>
-            â‡’  A = ]âˆ’âˆž, 1/2]
+            ⇒  A = ]−∞, 1/2]
           </text>
 
           {/* Animated solution ray */}
@@ -420,13 +420,13 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
           <line x1={430 - ray * 310} y1="336" x2="430" y2="336" stroke="#10B981" strokeWidth="8" strokeLinecap="round" />
           <circle cx="430" cy="336" r="8" fill="#10B981" stroke="#FFFFFF" strokeWidth="2.5" />
           <text x="430" y="366" textAnchor="middle" fontSize="14" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">
-            1/2 (â— fechado)
+            1/2 (● fechado)
           </text>
 
           <g opacity={smooth(0.7, 0.88, t)}>
             <rect x="96" y="388" width="590" height="36" rx="10" fill="rgba(239,68,68,0.18)" stroke="#EF4444" strokeWidth="1.5" />
             <text x="391" y="411" textAnchor="middle" fontSize="13" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">
-              âš ï¸ Regra de ouro: dividiu por NEGATIVO? O sinal INVERTE (â‰¤ vira â‰¥)!
+              ⚠️ Regra de ouro: dividiu por NEGATIVO? O sinal INVERTE (≤ vira ≥)!
             </text>
           </g>
         </g>
@@ -440,10 +440,10 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
       return (
         <g>
           <text x="96" y="108" fontSize="22" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
-            Ex 2 do Caderno Â· FatoraÃ§Ã£o + Quadro de Sinais
+            Ex 2 do Caderno · Fatoração + Quadro de Sinais
           </text>
           <text x="96" y="140" fontSize="17" fontWeight="800" fill="#38BDF8" fontFamily="var(--font-mono), monospace">
-            xÂ² + x âˆ’ 2 â‰¥ 0   â‡”   (x + 2)(x âˆ’ 1) â‰¥ 0
+            x² + x − 2 ≥ 0   ⇔   (x + 2)(x − 1) ≥ 0
           </text>
 
           {/* Animated Sign Table */}
@@ -451,21 +451,21 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
           {/* Header */}
           <rect x="96" y="160" width="594" height="44" rx="16" fill="#1E293B" />
           <text x="168" y="188" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#CBD5E1" fontFamily="var(--font-mono), monospace">Fator</text>
-          <text x="322" y="188" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">x &lt; âˆ’2</text>
-          <text x="468" y="188" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">âˆ’2 &lt; x &lt; 1</text>
+          <text x="322" y="188" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">x &lt; −2</text>
+          <text x="468" y="188" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">−2 &lt; x &lt; 1</text>
           <text x="614" y="188" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">x &gt; 1</text>
 
           {/* Row 1: (x+2) */}
           <text x="168" y="236" textAnchor="middle" fontSize="15" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">(x + 2)</text>
-          <text x="322" y="236" textAnchor="middle" fontSize="20" fontWeight="800" fill="#FB7185" opacity={c1}>âˆ’</text>
+          <text x="322" y="236" textAnchor="middle" fontSize="20" fontWeight="800" fill="#FB7185" opacity={c1}>−</text>
           <text x="468" y="236" textAnchor="middle" fontSize="20" fontWeight="800" fill="#34D399" opacity={c2}>+</text>
           <text x="614" y="236" textAnchor="middle" fontSize="20" fontWeight="800" fill="#34D399" opacity={c3}>+</text>
 
           {/* Row 2: (x-1) */}
           <line x1="112" y1="258" x2="674" y2="258" stroke="#1E293B" strokeWidth="1.5" />
-          <text x="168" y="294" textAnchor="middle" fontSize="15" fontWeight="800" fill="#C084FC" fontFamily="var(--font-mono), monospace">(x âˆ’ 1)</text>
-          <text x="322" y="294" textAnchor="middle" fontSize="20" fontWeight="800" fill="#FB7185" opacity={c1}>âˆ’</text>
-          <text x="468" y="294" textAnchor="middle" fontSize="20" fontWeight="800" fill="#FB7185" opacity={c2}>âˆ’</text>
+          <text x="168" y="294" textAnchor="middle" fontSize="15" fontWeight="800" fill="#C084FC" fontFamily="var(--font-mono), monospace">(x − 1)</text>
+          <text x="322" y="294" textAnchor="middle" fontSize="20" fontWeight="800" fill="#FB7185" opacity={c1}>−</text>
+          <text x="468" y="294" textAnchor="middle" fontSize="20" fontWeight="800" fill="#FB7185" opacity={c2}>−</text>
           <text x="614" y="294" textAnchor="middle" fontSize="20" fontWeight="800" fill="#34D399" opacity={c3}>+</text>
 
           {/* Product Row */}
@@ -473,19 +473,19 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
           <text x="168" y="356" textAnchor="middle" fontSize="15" fontWeight="800" fill="#FDE047" fontFamily="var(--font-mono), monospace">Produto</text>
           <g opacity={c1}>
             <rect x="260" y="330" width="124" height="36" rx="10" fill="rgba(16,185,129,0.22)" stroke="#10B981" strokeWidth="1.8" />
-            <text x="322" y="354" textAnchor="middle" fontSize="16" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">(+) âœ“</text>
+            <text x="322" y="354" textAnchor="middle" fontSize="16" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">(+) ✓</text>
           </g>
           <g opacity={c2}>
             <rect x="406" y="330" width="124" height="36" rx="10" fill="rgba(239,68,68,0.16)" stroke="#EF4444" strokeWidth="1.5" />
-            <text x="468" y="354" textAnchor="middle" fontSize="16" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">(âˆ’) âœ—</text>
+            <text x="468" y="354" textAnchor="middle" fontSize="16" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">(−) ✗</text>
           </g>
           <g opacity={c3}>
             <rect x="552" y="330" width="124" height="36" rx="10" fill="rgba(16,185,129,0.22)" stroke="#10B981" strokeWidth="1.8" />
-            <text x="614" y="354" textAnchor="middle" fontSize="16" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">(+) âœ“</text>
+            <text x="614" y="354" textAnchor="middle" fontSize="16" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">(+) ✓</text>
           </g>
 
           <text x="393" y="416" textAnchor="middle" fontSize="15.5" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace" opacity={c3}>
-            (âˆ’)Â·(âˆ’) = (+)  e  (+)Â·(+) = (+)  â‡’  B = ]âˆ’âˆž, âˆ’2] âˆª [1, +âˆž[
+            (−)·(−) = (+)  e  (+)·(+) = (+)  ⇒  B = ]−∞, −2] ∪ [1, +∞[
           </text>
         </g>
       );
@@ -510,13 +510,13 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
           <circle cx={mapXY(1, 0, -4, 4, -3, 4).px} cy={mapXY(1, 0, -4, 4, -3, 4).py} r="7" fill="#10B981" stroke="#FFF" strokeWidth="2" />
         </g>
         <text x="401" y="432" textAnchor="middle" fontSize="16" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">
-          B = ]âˆ’âˆž, âˆ’2] âˆª [1, +âˆž[  (curva acima ou no eixo X!)
+          B = ]−∞, −2] ∪ [1, +∞[  (curva acima ou no eixo X!)
         </text>
       </g>
     );
   }
 
-  /* ---------------- EP 03: DEFINIÃ‡ÃƒO DE FUNÃ‡ÃƒO, DOMÃNIO NATURAL & RAIZ ---------------- */
+  /* ---------------- EP 03: DEFINIÇÃO DE FUNÇÃO, DOMÍNIO NATURAL & RAIZ ---------------- */
   if (epId === "calc-ep03-funcoes") {
     if (scId === "arrows") {
       const aCount = Math.min(4, Math.floor(t * 5));
@@ -531,14 +531,14 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
       return (
         <g>
           <text x="96" y="108" fontSize="22" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
-            f: A â†’ B  (DomÃ­nio D_f Â· ContradomÃ­nio B Â· Imagem Im_f)
+            f: A → B  (Domínio D_f · Contradomínio B · Imagem Im_f)
           </text>
           <ellipse cx="220" cy="260" rx="84" ry="120" fill="rgba(56,189,248,0.12)" stroke="#38BDF8" strokeWidth="2.8" />
           <ellipse cx="556" cy="260" rx="96" ry="126" fill="rgba(45,212,191,0.1)" stroke="#2DD4BF" strokeWidth="2.8" />
           <ellipse cx="556" cy="230" rx="64" ry="74" fill="rgba(16,185,129,0.18)" stroke="#10B981" strokeWidth="2" strokeDasharray="5 4" opacity={smooth(0.5, 0.75, t)} />
-          <text x="220" y="128" textAnchor="middle" fontSize="14" fontWeight="800" fill="#38BDF8" fontFamily="var(--font-mono), monospace">DomÃ­nio D_f (sai)</text>
-          <text x="556" y="124" textAnchor="middle" fontSize="14" fontWeight="800" fill="#2DD4BF" fontFamily="var(--font-mono), monospace">ContradomÃ­nio B (vai)</text>
-          <text x="556" y="324" textAnchor="middle" fontSize="12" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace" opacity={smooth(0.55, 0.75, t)}>Im_f âŠ† B</text>
+          <text x="220" y="128" textAnchor="middle" fontSize="14" fontWeight="800" fill="#38BDF8" fontFamily="var(--font-mono), monospace">Domínio D_f (sai)</text>
+          <text x="556" y="124" textAnchor="middle" fontSize="14" fontWeight="800" fill="#2DD4BF" fontFamily="var(--font-mono), monospace">Contradomínio B (vai)</text>
+          <text x="556" y="324" textAnchor="middle" fontSize="12" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace" opacity={smooth(0.55, 0.75, t)}>Im_f ⊆ B</text>
 
           {pairs.slice(0, aCount).map(([fi, ti], idx) => (
             <path
@@ -563,7 +563,7 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
             </g>
           ))}
           <text x="390" y="422" textAnchor="middle" fontSize="14" fontWeight="800" fill="#FDE68A" fontFamily="var(--font-mono), monospace">
-            Regra: cada x âˆˆ D_f dispara 1 e SOMENTE 1 flecha!
+            Regra: cada x ∈ D_f dispara 1 e SOMENTE 1 flecha!
           </text>
         </g>
       );
@@ -580,7 +580,7 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
           <line x1={pt.px} y1={BOX.y + 8} x2={pt.px} y2={BOX.y + BOX.h - 8} stroke="#F59E0B" strokeWidth="2.4" strokeDasharray="6 4" />
           <circle cx={pt.px} cy={pt.py} r="7.5" fill="#10B981" stroke="#FFF" strokeWidth="2.5" />
           <text x="401" y="434" textAnchor="middle" fontSize="14.5" fontWeight="800" fill="#FDE047" fontFamily="var(--font-mono), monospace">
-            Teste da Reta Vertical: corta Gr_f em no mÃ¡ximo 1 ponto âœ“
+            Teste da Reta Vertical: corta Gr_f em no máximo 1 ponto ✓
           </text>
         </g>
       );
@@ -595,14 +595,14 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
           {/* Forbidden x < 0 zone */}
           <rect x={BOX.x + 8} y={BOX.y + 8} width={o.px - BOX.x - 8} height={BOX.h - 16} fill="rgba(239,68,68,0.14)" />
           <text x={(BOX.x + o.px) / 2} y={BOX.y + 52} textAnchor="middle" fontSize="13" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">
-            x &lt; 0 âœ—
+            x &lt; 0 ✗
           </text>
           {/* Domain highlight on X axis */}
           <line x1={o.px} y1={o.py} x2={BOX.x + BOX.w - 10} y2={o.py} stroke="#38BDF8" strokeWidth="6" />
           <path d={buildSvgPolyline((x) => (x >= 0 ? Math.sqrt(x) : null), -2, 6, -1, 3.5, BOX, p)} fill="none" stroke="#10B981" strokeWidth="4" />
           <circle cx={o.px} cy={o.py} r="7" fill="#10B981" stroke="#FFF" strokeWidth="2" />
           <text x="401" y="434" textAnchor="middle" fontSize="15.5" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">
-            Ex 1 Caderno: f(x) = âˆšx  â‡’  D_f = [0, +âˆž[
+            Ex 1 Caderno: f(x) = √x  ⇒  D_f = [0, +∞[
           </text>
         </g>
       );
@@ -624,7 +624,7 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
             <circle cx={asym.px} cy={asym.py} r="7" fill="#0B1426" stroke="#EF4444" strokeWidth="3" />
           </g>
           <text x="401" y="434" textAnchor="middle" fontSize="15.5" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">
-            Ex 2 Caderno: f(x) = 1/(xâˆ’1)  â‡’  D_f = ]âˆ’âˆž, 1[ âˆª ]1, +âˆž[
+            Ex 2 Caderno: f(x) = 1/(x−1)  ⇒  D_f = ]−∞, 1[ ∪ ]1, +∞[
           </text>
         </g>
       );
@@ -644,17 +644,17 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
           <circle cx={r2.px} cy={r2.py} r={pulseR} fill="none" stroke="#10B981" strokeWidth="2.5" opacity="0.65" />
           <circle cx={r1.px} cy={r1.py} r="7" fill="#10B981" stroke="#FFF" strokeWidth="2" />
           <circle cx={r2.px} cy={r2.py} r="7" fill="#10B981" stroke="#FFF" strokeWidth="2" />
-          <text x={r1.px} y={r1.py - 16} textAnchor="middle" fontSize="13" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">raiz âˆ’2</text>
+          <text x={r1.px} y={r1.py - 16} textAnchor="middle" fontSize="13" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">raiz −2</text>
           <text x={r2.px} y={r2.py - 16} textAnchor="middle" fontSize="13" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">raiz +1</text>
         </g>
         <text x="401" y="434" textAnchor="middle" fontSize="15.5" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">
-          Raiz da FunÃ§Ã£o: todo x com f(x) = 0 (corte no eixo X!)
+          Raiz da Função: todo x com f(x) = 0 (corte no eixo X!)
         </text>
       </g>
     );
   }
 
-  /* ---------------- EP 04: FUNÃ‡Ã•ES ELEMENTARES ---------------- */
+  /* ---------------- EP 04: FUNÇÕES ELEMENTARES ---------------- */
   if (epId === "calc-ep04-elementares") {
     if (scId === "constant") {
       const p = Math.max(0.35, easeOut(t * 2.2));
@@ -671,7 +671,7 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
             </text>
           </g>
           <text x="401" y="434" textAnchor="middle" fontSize="15.5" fontWeight="800" fill="#E9D5FF" fontFamily="var(--font-mono), monospace">
-            0) FunÃ§Ã£o Constante: f(x) = c  Â·  D_f = â„  Â·  Im_f = &#123; c &#125;
+            0) Função Constante: f(x) = c  ·  D_f = ℝ  ·  Im_f = &#123; c &#125;
           </text>
         </g>
       );
@@ -686,15 +686,15 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
           {renderAxes()}
           <g clipPath="url(#calcPlotClip)">
             <path d={buildSvgPolyline((x) => a * x + 1, -4, 4, -3, 3, BOX, 1)} fill="none" stroke="#38BDF8" strokeWidth="3.8" />
-            {/* Slope right triangle Î”x, Î”y, Î± */}
+            {/* Slope right triangle Δx, Δy, α */}
             <polygon points={`${p1.px},${p1.py} ${p2.px},${p1.py} ${p2.px},${p2.py}`} fill="#F59E0B" fillOpacity="0.22" />
             <line x1={p1.px} y1={p1.py} x2={p2.px} y2={p1.py} stroke="#F59E0B" strokeWidth="2.8" strokeDasharray="6 4" />
             <line x1={p2.px} y1={p1.py} x2={p2.px} y2={p2.py} stroke="#EF4444" strokeWidth="2.8" strokeDasharray="6 4" />
-            <text x={(p1.px + p2.px) / 2} y={p1.py + (a > 0 ? 18 : -10)} textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#FDE047" fontFamily="var(--font-mono), monospace">Î”x</text>
-            <text x={p2.px + 12} y={(p1.py + p2.py) / 2 + 5} fontSize="13.5" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">Î”y</text>
+            <text x={(p1.px + p2.px) / 2} y={p1.py + (a > 0 ? 18 : -10)} textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#FDE047" fontFamily="var(--font-mono), monospace">Δx</text>
+            <text x={p2.px + 12} y={(p1.py + p2.py) / 2 + 5} fontSize="13.5" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">Δy</text>
           </g>
           <text x="401" y="434" textAnchor="middle" fontSize="15.5" fontWeight="800" fill="#FDE047" fontFamily="var(--font-mono), monospace">
-            1) Afim: tg Î± = Î”y/Î”x = a = {a > 0 ? "+1 (subindo â†—)" : "âˆ’1 (descendo â†˜)"}
+            1) Afim: tg α = Δy/Δx = a = {a > 0 ? "+1 (subindo ↗)" : "−1 (descendo ↘)"}
           </text>
         </g>
       );
@@ -717,10 +717,10 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
             <line x1={curvePt.px} y1={curvePt.py} x2={pxPt.px} y2={pxPt.py} stroke="#F59E0B" strokeWidth="2.4" strokeDasharray="5 4" />
             <circle cx={curvePt.px} cy={curvePt.py} r="7" fill="#F59E0B" stroke="#FFF" strokeWidth="2" />
             <circle cx={rootPt.px} cy={rootPt.py} r="6.5" fill="#10B981" stroke="#FFF" strokeWidth="2" />
-            <text x={rootPt.px} y={rootPt.py + 22} textAnchor="middle" fontSize="12" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">raiz âˆ’b/a</text>
+            <text x={rootPt.px} y={rootPt.py + 22} textAnchor="middle" fontSize="12" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">raiz −b/a</text>
           </g>
           <text x="401" y="434" textAnchor="middle" fontSize="14.5" fontWeight="800" fill="#5EEAD4" fontFamily="var(--font-mono), monospace">
-            Prova Im_f = â„: para todo y, x = (y âˆ’ b)/a â‡’ f((y âˆ’ b)/a) = y!
+            Prova Im_f = ℝ: para todo y, x = (y − b)/a ⇒ f((y − b)/a) = y!
           </text>
         </g>
       );
@@ -731,18 +731,18 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
       return (
         <g>
           <text x="96" y="122" fontSize="24" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
-            FunÃ§Ã£o Composta: (f âˆ˜ g)(x) = f(g(x))
+            Função Composta: (f ∘ g)(x) = f(g(x))
           </text>
           <line x1="120" y1="265" x2="660" y2="265" stroke="#475569" strokeWidth="4" strokeDasharray="8 6" />
           <rect x="215" y="210" width="145" height="110" rx="22" fill="rgba(56,189,248,0.18)" stroke="#38BDF8" strokeWidth="3" />
           <text x="287" y="258" textAnchor="middle" fontSize="22" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">g(x)</text>
-          <text x="287" y="286" textAnchor="middle" fontSize="12" fill="#CBD5E1">1Âª mÃ¡quina</text>
+          <text x="287" y="286" textAnchor="middle" fontSize="12" fill="#CBD5E1">1ª máquina</text>
           <rect x="445" y="210" width="145" height="110" rx="22" fill="rgba(168,85,247,0.2)" stroke="#A855F7" strokeWidth="3" />
           <text x="517" y="258" textAnchor="middle" fontSize="22" fontWeight="800" fill="#E9D5FF" fontFamily="var(--font-mono), monospace">f(u)</text>
-          <text x="517" y="286" textAnchor="middle" fontSize="12" fill="#CBD5E1">2Âª mÃ¡quina</text>
+          <text x="517" y="286" textAnchor="middle" fontSize="12" fill="#CBD5E1">2ª máquina</text>
           <circle cx={ballX} cy="265" r="14" fill="#F59E0B" stroke="#FFF" strokeWidth="2.5" />
           <text x="395" y="388" textAnchor="middle" fontSize="15" fontWeight="800" fill="#FDE68A" fontFamily="var(--font-mono), monospace">
-            x  âŸ¶  g(x)  âŸ¶  f(g(x))   (base da Regra da Cadeia!)
+            x  ⟶  g(x)  ⟶  f(g(x))   (base da Regra da Cadeia!)
           </text>
         </g>
       );
@@ -760,7 +760,7 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
           <path d={buildSvgPolyline((x) => (x > 0.05 ? Math.log(x) / 0.7 : null), -3, 4, -3, 4, BOX, p2)} fill="none" stroke="#C084FC" strokeWidth="3.8" />
         </g>
         <text x="401" y="434" textAnchor="middle" fontSize="15.5" fontWeight="800" fill="#E9D5FF" fontFamily="var(--font-mono), monospace">
-          Inversa fâ»Â¹: espelho perfeito na reta y = x  (e^x â‡„ ln x)
+          Inversa f⁻¹: espelho perfeito na reta y = x  (e^x ⇄ ln x)
         </text>
       </g>
     );
@@ -783,7 +783,7 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
           <text x={hole.px + 14} y={hole.py - 10} fontSize="13.5" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">buraco (1, 2)</text>
         </g>
         <text x="401" y="434" textAnchor="middle" fontSize="15" fontWeight="800" fill="#5EEAD4" fontFamily="var(--font-mono), monospace">
-          P1 Â· lim xâ†’1 (xÂ²âˆ’1)/(xâˆ’1) = 2  (mesmo sem f(1) existir!)
+          P1 · lim x→1 (x²−1)/(x−1) = 2  (mesmo sem f(1) existir!)
         </text>
       </g>
     );
@@ -810,7 +810,7 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
           <circle cx={pt1.px} cy={pt1.py} r="6" fill="#F59E0B" stroke="#FFF" strokeWidth="2" />
         </g>
         <text x="401" y="434" textAnchor="middle" fontSize="15" fontWeight="800" fill={h < 0.2 ? "#FCA5A5" : "#FDE047"} fontFamily="var(--font-mono), monospace">
-          P2 Â· h = {h.toFixed(2)} â†’ 0  Â·  Secante vira Tangente f&apos;(xâ‚€)!
+          P2 · h = {h.toFixed(2)} → 0  ·  Secante vira Tangente f&apos;(x₀)!
         </text>
       </g>
     );
@@ -831,20 +831,20 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
           <g opacity={Math.max(0.35, smooth(0.35, 0.55, t))}>
             <line x1={maxPt.px - 32} y1={maxPt.py} x2={maxPt.px + 32} y2={maxPt.py} stroke="#F59E0B" strokeWidth="2.8" />
             <circle cx={maxPt.px} cy={maxPt.py} r="7" fill="#F59E0B" stroke="#FFF" strokeWidth="2" />
-            <text x={maxPt.px} y={maxPt.py - 14} textAnchor="middle" fontSize="12" fontWeight="800" fill="#FDE047" fontFamily="var(--font-mono), monospace">MÃ¡x (f&apos;=0)</text>
+            <text x={maxPt.px} y={maxPt.py - 14} textAnchor="middle" fontSize="12" fontWeight="800" fill="#FDE047" fontFamily="var(--font-mono), monospace">Máx (f&apos;=0)</text>
           </g>
           <g opacity={Math.max(0.35, smooth(0.5, 0.7, t))}>
             <line x1={minPt.px - 32} y1={minPt.py} x2={minPt.px + 32} y2={minPt.py} stroke="#10B981" strokeWidth="2.8" />
             <circle cx={minPt.px} cy={minPt.py} r="7" fill="#10B981" stroke="#FFF" strokeWidth="2" />
-            <text x={minPt.px} y={minPt.py + 22} textAnchor="middle" fontSize="12" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">MÃ­n (f&apos;=0)</text>
+            <text x={minPt.px} y={minPt.py + 22} textAnchor="middle" fontSize="12" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">Mín (f&apos;=0)</text>
           </g>
           <g opacity={Math.max(0.35, smooth(0.68, 0.85, t))}>
             <circle cx={infPt.px} cy={infPt.py} r="7" fill="#EC4899" stroke="#FFF" strokeWidth="2" />
-            <text x={infPt.px + 14} y={infPt.py - 10} fontSize="12" fontWeight="800" fill="#F9A8D4" fontFamily="var(--font-mono), monospace">InflexÃ£o (f&apos;&apos;=0)</text>
+            <text x={infPt.px + 14} y={infPt.py - 10} fontSize="12" fontWeight="800" fill="#F9A8D4" fontFamily="var(--font-mono), monospace">Inflexão (f&apos;&apos;=0)</text>
           </g>
         </g>
         <text x="401" y="434" textAnchor="middle" fontSize="15" fontWeight="800" fill="#FDE68A" fontFamily="var(--font-mono), monospace">
-          P2 Â· f&apos;(x) = 0 acha extremos Â· f&apos;&apos;(x) = 0 acha inflexÃ£o!
+          P2 · f&apos;(x) = 0 acha extremos · f&apos;&apos;(x) = 0 acha inflexão!
         </text>
       </g>
     );
@@ -875,7 +875,7 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
           />
         </g>
         <text x="401" y="434" textAnchor="middle" fontSize="15.5" fontWeight="800" fill="#5EEAD4" fontFamily="var(--font-mono), monospace">
-          P3 Â· âˆ« f(x) dx = F(x) + C   (C atual = {liveC >= 0 ? "+" : ""}{liveC.toFixed(1)})
+          P3 · ∫ f(x) dx = F(x) + C   (C atual = {liveC >= 0 ? "+" : ""}{liveC.toFixed(1)})
         </text>
       </g>
     );
@@ -883,14 +883,14 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
 
   // uerj-roadmap
   const cards = [
-    { t: "P1", sub: "FunÃ§Ãµes, Limites & TVI", color: "#38BDF8", x: 96, d: 0.05 },
-    { t: "P2", sub: "Derivadas & AplicaÃ§Ãµes", color: "#F59E0B", x: 298, d: 0.25 },
-    { t: "P3", sub: "IntegraÃ§Ã£o Indefinida", color: "#2DD4BF", x: 500, d: 0.45 },
+    { t: "P1", sub: "Funções, Limites & TVI", color: "#38BDF8", x: 96, d: 0.05 },
+    { t: "P2", sub: "Derivadas & Aplicações", color: "#F59E0B", x: 298, d: 0.25 },
+    { t: "P3", sub: "Integração Indefinida", color: "#2DD4BF", x: 500, d: 0.45 },
   ];
   return (
     <g>
       <text x="96" y="122" fontSize="24" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
-        Roteiro de AprovaÃ§Ã£o Â· Prof. Mateus Spezia (UERJ)
+        Roteiro de Aprovação · Prof. Mateus Spezia (UERJ)
       </text>
       {cards.map((c) => {
         const p = easeOut((t - c.d) * 3.5);
@@ -905,13 +905,13 @@ export const CalcSceneCanvas = React.memo(function CalcSceneCanvas({
       <g opacity={smooth(0.58, 0.78, t)}>
         <rect x="96" y="302" width="590" height="106" rx="18" fill="rgba(16,185,129,0.14)" stroke="#10B981" strokeWidth="2" />
         <text x="391" y="338" textAnchor="middle" fontSize="18" fontWeight="800" fill="#6EE7B7" fontFamily="var(--font-mono), monospace">
-          MP = (P1 + P2 + P3) / 3  â‰¥  7,0  â‡’  Aprovado Direto!
+          MP = (P1 + P2 + P3) / 3  ≥  7,0  ⇒  Aprovado Direto!
         </text>
         <text x="391" y="370" textAnchor="middle" fontSize="13.5" fontWeight="700" fill="#E2E8F0" fontFamily="var(--font-mono), monospace">
-          PresenÃ§a â‰¥ 75%  Â·  PR: 13/04/2027  Â·  PF: 20/04/2027 (MF â‰¥ 5)
+          Presença ≥ 75%  ·  PR: 13/04/2027  ·  PF: 20/04/2027 (MF ≥ 5)
         </text>
         <text x="391" y="394" textAnchor="middle" fontSize="12" fill="#94A3B8">
-          Bibliografia: Stewart Vol. 1 Â· Guidorizzi Vol. 1
+          Bibliografia: Stewart Vol. 1 · Guidorizzi Vol. 1
         </text>
       </g>
       <circle cx="96" cy="96" r="0" fill={accent} />

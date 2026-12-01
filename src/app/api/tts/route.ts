@@ -4,7 +4,6 @@ import { getAuthenticatedUser } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
   formatTextForSpeech,
-  segmentTextForTts,
   type SpeechSubject,
 } from "@/lib/speech-formatter";
 
@@ -154,18 +153,18 @@ export async function POST(req: NextRequest) {
         ? body.subject
         : undefined;
 
-    // Format for speech BEFORE enforcing single-segment cap (never cuts mid-word or mid-formula)
-    let spoken = formatTextForSpeech(rawText, subject);
+    if (rawText.length > 4000) {
+      return NextResponse.json({ fallback: true, reason: "text_too_long" }, { status: 413 });
+    }
+
+    const spoken = formatTextForSpeech(rawText, subject);
     if (!spoken) {
       return NextResponse.json({ error: "Texto vazio após formatação" }, { status: 400 });
     }
     if (spoken.length > 1200) {
-      const segs = segmentTextForTts(rawText, {
-        firstChunkMaxChars: 1000,
-        maxChars: 1000,
-        subject,
-      });
-      spoken = segs[0]?.spokenText ?? spoken.slice(0, 1000);
+      // The copilot submits one short segment at a time. Other callers can speak
+      // the full passage using their existing local fallback.
+      return NextResponse.json({ fallback: true, reason: "segment_too_long" });
     }
 
     const customKey =
@@ -294,7 +293,8 @@ export async function POST(req: NextRequest) {
         mime.toLowerCase().includes("pcm")
       ) {
         const rateMatch = mime.match(/rate=(\d+)/i);
-        const rate = rateMatch ? Number(rateMatch[1]) : 24000;
+        const parsedRate = rateMatch ? Number(rateMatch[1]) : 0;
+        const rate = parsedRate >= 8000 && parsedRate <= 192000 ? parsedRate : 24000;
         const cleanPcm = cleanGeminiTtsPcm(rawBytes, rate);
         outBuffer = pcm16ToWav(cleanPcm, rate, 1);
         outMime = "audio/wav";

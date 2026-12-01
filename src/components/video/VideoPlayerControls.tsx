@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Captions,
   FastForward,
@@ -97,6 +97,7 @@ export function VideoPlayerControls({
   onUserInteraction,
 }: VideoPlayerControlsProps) {
   const timelineRef = useRef<HTMLDivElement | null>(null);
+  const speedMenuRef = useRef<HTMLDivElement | null>(null);
   const scrubbingRef = useRef(false);
   const [speedMenuOpen, setSpeedMenuOpen] = useState(false);
   const [scrubPreview, setScrubPreview] = useState<{
@@ -151,6 +152,35 @@ export function VideoPlayerControls({
     onMenuOpenChange(false);
     onUserInteraction();
   };
+
+  const finishScrubbing = () => {
+    if (!scrubbingRef.current) return;
+    scrubbingRef.current = false;
+    onScrubStateChange(false);
+    setScrubPreview(null);
+  };
+
+  useEffect(() => {
+    if (!speedMenuOpen) return;
+    const dismiss = (event: Event) => {
+      if (event instanceof KeyboardEvent && event.key !== "Escape") return;
+      if (!(event instanceof KeyboardEvent) && event.target instanceof Node &&
+          speedMenuRef.current?.contains(event.target)) return;
+      if (event instanceof KeyboardEvent) {
+        event.preventDefault();
+        event.stopPropagation();
+        speedMenuRef.current?.querySelector("button")?.focus();
+      }
+      setSpeedMenuOpen(false);
+      onMenuOpenChange(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", dismiss, true);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", dismiss, true);
+    };
+  }, [onMenuOpenChange, speedMenuOpen]);
 
   return (
     <div
@@ -255,22 +285,18 @@ export function VideoPlayerControls({
             max={1000}
             value={Math.round(progress * 1000)}
             onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
               scrubbingRef.current = true;
               onScrubStateChange(true);
               updateScrubPreview(e.clientX, e.pointerType !== "mouse");
               onUserInteraction();
             }}
             onPointerUp={() => {
-              scrubbingRef.current = false;
-              onScrubStateChange(false);
-              setScrubPreview(null);
+              finishScrubbing();
               onUserInteraction();
             }}
-            onPointerCancel={() => {
-              scrubbingRef.current = false;
-              onScrubStateChange(false);
-              setScrubPreview(null);
-            }}
+            onPointerCancel={finishScrubbing}
+            onLostPointerCapture={finishScrubbing}
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => {
               onSeek((Number(e.target.value) / 1000) * effectiveDuration);
@@ -428,7 +454,7 @@ export function VideoPlayerControls({
           </div>
 
           {/* Speed Popover */}
-          <div className="relative">
+          <div ref={speedMenuRef} className="relative">
             <button
               type="button"
               data-speed-toggle

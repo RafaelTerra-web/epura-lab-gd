@@ -20,12 +20,13 @@ export async function GET(req: NextRequest) {
       );
     }
     const raw = await getUserProgressJson(user.id);
-    const data = raw ? JSON.parse(raw) : null;
+    const data = raw ? JSON.parse(raw.data_json) : null;
     return NextResponse.json(
       {
         ok: true,
         storageMode: getDbProvider(),
         data,
+        revision: raw?.updated_at ?? null,
       },
       { headers: NO_STORE }
     );
@@ -51,6 +52,11 @@ export async function POST(req: NextRequest) {
         { ok: false, error: "Não autenticado" },
         { status: 401, headers: NO_STORE }
       );
+    }
+
+    const expectedAccount = req.headers.get("x-progress-account");
+    if (expectedAccount && expectedAccount !== user.id) {
+      return NextResponse.json({ ok: false, error: "Sessão alterada." }, { status: 409, headers: NO_STORE });
     }
 
     const rawText = await req.text();
@@ -82,8 +88,13 @@ export async function POST(req: NextRequest) {
 
     const syncedAt = await upsertUserProgressJson(
       user.id,
-      JSON.stringify(payload)
+      JSON.stringify(payload),
+      req.headers.get("x-progress-revision") === "new"
+        ? null : req.headers.get("x-progress-revision") ?? undefined
     );
+    if (syncedAt === null) {
+      return NextResponse.json({ ok: false, error: "Progresso alterado em outra sessão." }, { status: 409, headers: NO_STORE });
+    }
     return NextResponse.json(
       {
         ok: true,

@@ -81,7 +81,7 @@ interface UseUnifiedVideoEngineParams extends SharedPlayerPrefsProps {
   ttsModelTier?: TtsModelTier;
   onEpisodeWatched?: (episodeId: string) => void;
   getBeatCues?: (episodeId: string, scenes: UnifiedSceneCue[]) => SoundBeatCue[];
-  checkpointActive?: boolean;
+  checkpointActiveRef?: { readonly current: boolean };
   onNotifySeek?: (sec: number) => void;
 }
 
@@ -115,7 +115,7 @@ export function useUnifiedVideoEngine({
   onPlaybackContextChange,
   seekCommand,
   onSeekCommandConsumed,
-  checkpointActive = false,
+  checkpointActiveRef,
   onNotifySeek,
 }: UseUnifiedVideoEngineParams) {
   const [epIndex, setEpIndex] = useState(() => {
@@ -128,9 +128,12 @@ export function useUnifiedVideoEngine({
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioFailed, setAudioFailed] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState<number>(
-    episodes[0]?.defaultDurationSec ?? 150
-  );
+  const [metadata, setMetadata] = useState<{ episodeId: string; duration: number }>();
+  const [pendingPlayback, setPendingPlayback] = useState<{
+    episodeId: string;
+    timeSec?: number;
+    autoPlay: boolean;
+  }>();
   const [playbackRate, setPlaybackRateState] = useState<number>(
     videoPrefs?.videoPlaybackRate ?? 1.0
   );
@@ -157,6 +160,7 @@ export function useUnifiedVideoEngine({
   const mixGainRef = useRef<GainNode | null>(null);
   const rafRef = useRef<number | null>(null);
   const currentTimeRef = useRef(0);
+  const playbackRequestRef = useRef(0);
   const smoothEnergyRef = useRef(0);
   const currentMouthRef = useRef<MouthFrame>("closed");
   const lastMouthSwitchRef = useRef(0);
@@ -214,25 +218,6 @@ export function useUnifiedVideoEngine({
     return () => controller.abort();
   }, [timingsUrl]);
 
-  // Handle initialEpisodeId prop changes cleanly (pausing audio first!)
-  const prevInitEpRef = useRef<string | null | undefined>(initialEpisodeId);
-  useEffect(() => {
-    if (!initialEpisodeId || initialEpisodeId === prevInitEpRef.current) return;
-    prevInitEpRef.current = initialEpisodeId;
-    const found = episodes.findIndex((e) => e.id === initialEpisodeId);
-    if (found >= 0) {
-      audioRef.current?.pause();
-      if (audioRef.current) audioRef.current.currentTime = 0;
-      setEpIndex(found);
-      setIsPlaying(false);
-      setCurrentTime(0);
-      currentTimeRef.current = 0;
-      setUpNextVisible(false);
-      setMouth("closed");
-      setEnergy(0);
-    }
-  }, [episodes, initialEpisodeId]);
-
   const activeEpisode = episodes[epIndex] ?? episodes[0];
   const epTiming = timings[activeEpisode.id];
   const audioSrc = epTiming?.audioSrc || activeEpisode.audioSrc;
@@ -254,7 +239,7 @@ export function useUnifiedVideoEngine({
     1,
     audioFailed
       ? scenes[scenes.length - 1]?.endSec || activeEpisode.defaultDurationSec
-      : duration ||
+      : (metadata?.episodeId === activeEpisode.id ? metadata.duration : 0) ||
           epTiming?.duration ||
           scenes[scenes.length - 1]?.endSec ||
           activeEpisode.defaultDurationSec
@@ -336,6 +321,7 @@ export function useUnifiedVideoEngine({
 
   // Cleanup AudioContext, AudioCoordinator, and fallback TTS on unmount!
   useEffect(() => {
+    const playbackRequest = playbackRequestRef;
     return () => {
       const curT = currentTimeRef.current;
       const latestEp = activeEpisodeRef.current;
@@ -349,6 +335,7 @@ export function useUnifiedVideoEngine({
           false
         );
       }
+      playbackRequest.current++;
       audioCoordinator.unregisterVideo(playerId);
       onContextChangeRef.current?.(null);
       if (enableTtsFallback) {
@@ -424,7 +411,8 @@ export function useUnifiedVideoEngine({
           "monge",
           Math.max(0.85, Math.min(1.35, voiceRate * playbackRate)),
           customApiKey,
-          ttsModelTier
+          ttsModelTier,
+          false
         );
       }
     }
@@ -449,6 +437,7 @@ export function useUnifiedVideoEngine({
   const pausePlaybackInternal = useCallback((isManual: boolean) => {
     audioRef.current?.pause();
     if (enableTtsFallback) voiceRef.current?.stop();
+    playbackRequestRef.current++;
     setIsPlaying(false);
     setEnergy(0);
     if (currentMouthRef.current !== "closed") {
@@ -469,6 +458,7 @@ export function useUnifiedVideoEngine({
   }, [activeEpisode.id, activeEpisode.number, activeEpisode.title, effectiveDuration, enableTtsFallback, playerId]);
 
   const startPlaybackInternal = useCallback(async () => {
+    const request = ++playbackRequestRef.current;
     audioCoordinator.unlockAudioOnGesture();
     ensureAudioGraph();
     setUpNextVisible(false);
@@ -499,9 +489,16 @@ export function useUnifiedVideoEngine({
       }
       try {
         await audio.play();
+        if (request !== playbackRequestRef.current) return;
         setIsPlaying(true);
         return;
-      } catch {
+      } catch (error) {
+        if (request !== playbackRequestRef.current) return;
+        if (error instanceof Error && error.name === "AbortError") {
+          audioCoordinator.release("video", playerId);
+          setIsPlaying(false);
+          return;
+        }
         if (enableTtsFallback) {
           setAudioFailed(true);
         } else {
@@ -577,15 +574,16 @@ export function useUnifiedVideoEngine({
   );
 
   const selectEpisode = useCallback(
-    (idx: number, autoStart = false) => {
+    (idx: number, autoStart = false, timeSec?: number) => {
       const safe = ((idx % episodes.length) + episodes.length) % episodes.length;
       const nextEp = episodes[safe];
+      pausePlaybackInternal(true);
+      setMetadata(undefined);
       const audio = audioRef.current;
       if (audio) {
         audio.pause();
         audio.currentTime = 0;
       }
-      if (enableTtsFallback) voiceRef.current?.stop();
       prevAudioStepRef.current = null;
       spokenFallbackRef.current = null;
       setAudioFailed(false);
@@ -601,55 +599,42 @@ export function useUnifiedVideoEngine({
       setEpIndex(safe);
       sfx.click();
 
-      if (autoStart) {
-        window.setTimeout(() => {
-          void startPlaybackInternal();
-        }, 60);
-      }
+      setPendingPlayback(autoStart || timeSec !== undefined
+        ? { episodeId: nextEp.id, autoPlay: autoStart, timeSec }
+        : undefined);
     },
-    [enableTtsFallback, episodes, startPlaybackInternal]
+    [episodes, pausePlaybackInternal]
   );
 
-  // Handle external seekCommand (from AI Professor timestamp jump or "Continuar estudando")
+  const prevInitEpRef = useRef(initialEpisodeId);
   useEffect(() => {
-    if (!seekCommand || seekCommand.playerId !== playerId) return;
-    if (seekCommand.seq <= consumedSeekSeqRef.current) return;
-    consumedSeekSeqRef.current = seekCommand.seq;
-
-    const targetIdx = episodes.findIndex((e) => e.id === seekCommand.episodeId);
-    if (targetIdx >= 0 && targetIdx !== epIndex) {
-      restoredEpRef.current = seekCommand.episodeId;
-      setEpIndex(targetIdx);
+    if (initialEpisodeId === prevInitEpRef.current) return;
+    prevInitEpRef.current = initialEpisodeId;
+    const target = episodes.findIndex((episode) => episode.id === initialEpisodeId);
+    if (target >= 0 && target !== epIndex && seekCommand?.episodeId !== initialEpisodeId) {
+      selectEpisode(target);
+      restoredEpRef.current = null;
     }
+  }, [epIndex, episodes, initialEpisodeId, seekCommand, selectEpisode]);
 
-    const applySeek = () => {
-      const clamped = Math.max(0, seekCommand.timeSec);
-      currentTimeRef.current = clamped;
-      setCurrentTime(clamped);
-      if (audioRef.current && !audioFailed) {
-        try {
-          audioRef.current.currentTime = clamped;
-        } catch {
-          // applied on metadata
-        }
-      }
-      onNotifySeekRef.current?.(clamped);
-      if (seekCommand.autoPlay) {
-        void startPlaybackInternal();
-      }
-    };
-
-    window.setTimeout(applySeek, targetIdx !== epIndex ? 80 : 0);
+  useEffect(() => {
+    if (!seekCommand || seekCommand.playerId !== playerId ||
+        seekCommand.seq <= consumedSeekSeqRef.current) return;
+    consumedSeekSeqRef.current = seekCommand.seq;
+    const target = episodes.findIndex((episode) => episode.id === seekCommand.episodeId);
+    if (target >= 0) {
+      selectEpisode(target, seekCommand.autoPlay, seekCommand.timeSec);
+    }
     onSeekCommandConsumed?.(seekCommand.seq);
-  }, [
-    audioFailed,
-    epIndex,
-    episodes,
-    onSeekCommandConsumed,
-    playerId,
-    seekCommand,
-    startPlaybackInternal,
-  ]);
+  }, [episodes, onSeekCommandConsumed, playerId, seekCommand, selectEpisode]);
+
+  // Wait for the target episode and its audio source to commit before seeking or playing.
+  useEffect(() => {
+    if (!pendingPlayback || pendingPlayback.episodeId !== activeEpisode.id) return;
+    setPendingPlayback(undefined);
+    if (pendingPlayback.timeSec !== undefined) seekToSeconds(pendingPlayback.timeSec);
+    if (pendingPlayback.autoPlay) void startPlaybackInternal();
+  }, [activeEpisode.id, pendingPlayback, seekToSeconds, startPlaybackInternal]);
 
   // Zero-idle-CPU rAF loop — runs ONLY while isPlaying === true!
   useEffect(() => {
@@ -675,9 +660,6 @@ export function useUnifiedVideoEngine({
         currentTimeRef.current = time;
         setCurrentTime(time);
 
-        if (Number.isFinite(audio.duration) && audio.duration > 0) {
-          setDuration(audio.duration);
-        }
 
         // Beat-accurate sound cues (used by MotionVideoPlayer)
         const prev = prevAudioStepRef.current;
@@ -938,7 +920,7 @@ export function useUnifiedVideoEngine({
           opts.onExitCssFullscreen();
           return;
         }
-        if (checkpointActive) return;
+        if (checkpointActiveRef?.current) return;
 
         const target = e.target instanceof Element ? e.target : null;
         if (
@@ -989,7 +971,7 @@ export function useUnifiedVideoEngine({
       return () => window.removeEventListener("keydown", onKeyDown);
     },
     [
-      checkpointActive,
+      checkpointActiveRef,
       effectiveDuration,
       seekRelative,
       seekToSeconds,
@@ -1034,7 +1016,9 @@ export function useUnifiedVideoEngine({
   const handleAudioLoadedMetadata = useCallback(
     (e: React.SyntheticEvent<HTMLAudioElement>) => {
       const d = e.currentTarget.duration;
-      if (Number.isFinite(d) && d > 0) setDuration(d);
+      if (Number.isFinite(d) && d > 0) {
+        setMetadata({ episodeId: activeEpisodeRef.current.id, duration: d });
+      }
       if (currentTimeRef.current > 0.5 && Math.abs(e.currentTarget.currentTime - currentTimeRef.current) > 0.5) {
         try {
           e.currentTarget.currentTime = Math.min(currentTimeRef.current, d || currentTimeRef.current);
@@ -1087,7 +1071,7 @@ export function useUnifiedVideoEngine({
     playCueSound,
     togglePlay,
     startPlayback: startPlaybackInternal,
-    pausePlayback: () => pausePlaybackInternal(false),
+    pausePlayback: () => pausePlaybackInternal(true),
     seekToSeconds,
     seekRelative,
     selectEpisode,

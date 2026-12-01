@@ -19,7 +19,8 @@ export interface VoiceState {
     professor?: "monge" | "epura" | "dialogue",
     rate?: number,
     customApiKey?: string,
-    modelTier?: TtsModelTier
+    modelTier?: TtsModelTier,
+    claimAudio?: boolean
   ) => Promise<void>;
   stop: () => void;
 }
@@ -115,7 +116,8 @@ export function useProfessorVoice(): VoiceState {
       id: string,
       text: string,
       _professor: "monge" | "epura" | "dialogue",
-      rate: number
+      rate: number,
+      claimAudio: boolean
     ) => {
       if (seq !== requestSeqRef.current) return;
       if (typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -139,7 +141,7 @@ export function useProfessorVoice(): VoiceState {
 
         const cleanText = formatTextForSpeech(text);
         activeIdRef.current = id;
-        audioCoordinator.claim({
+        if (claimAudio) audioCoordinator.claim({
           kind: "card_tts",
           id,
           label: "Narração",
@@ -198,7 +200,8 @@ export function useProfessorVoice(): VoiceState {
       professor: "monge" | "epura" | "dialogue" = "monge",
       rate = 1.0,
       customApiKey?: string,
-      modelTier: TtsModelTier = "gemini-3.8-flash-tts"
+      modelTier: TtsModelTier = "gemini-3.8-flash-tts",
+      claimAudio = true
     ) => {
       if (speakingId === id || loadingId === id) {
         stop();
@@ -222,7 +225,7 @@ export function useProfessorVoice(): VoiceState {
         audioRef.current = audio;
         activeIdRef.current = id;
 
-        audioCoordinator.claim({
+        if (claimAudio) audioCoordinator.claim({
           kind: "card_tts",
           id,
           label: "Narração",
@@ -240,7 +243,7 @@ export function useProfessorVoice(): VoiceState {
         audio.onerror = () => {
           if (seq !== requestSeqRef.current) return;
           setLoadingId(null);
-          speakWithBrowser(seq, id, text, professor, rate);
+          speakWithBrowser(seq, id, text, professor, rate, claimAudio);
         };
 
         setLoadingId(null);
@@ -259,7 +262,7 @@ export function useProfessorVoice(): VoiceState {
         } catch {
           if (seq !== requestSeqRef.current) return;
           setLoadingId(null);
-          speakWithBrowser(seq, id, text, professor, rate);
+          speakWithBrowser(seq, id, text, professor, rate, claimAudio);
           return;
         }
       }
@@ -337,7 +340,7 @@ export function useProfessorVoice(): VoiceState {
 
       if (seq !== requestSeqRef.current) return;
       setLoadingId(null);
-      speakWithBrowser(seq, id, text, professor, rate);
+      speakWithBrowser(seq, id, text, professor, rate, claimAudio);
     },
     [loadingId, speakingId, speakWithBrowser, stop]
   );

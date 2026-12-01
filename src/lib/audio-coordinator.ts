@@ -295,18 +295,20 @@ class AudioCoordinator {
     const el = this.getPrimedAudioElement();
     if (el && el.paused && !el.src) {
       // Minimal valid 44-byte silent WAV data URI for Safari gesture unlock
-      el.src =
-        "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+      const silence = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+      el.src = silence;
       el.muted = true;
       void el
         .play()
         .then(() => {
+          if (el.src !== silence) return;
           el.pause();
           el.muted = false;
           el.removeAttribute("src");
           el.load();
         })
         .catch(() => {
+          if (el.src !== silence) return;
           el.muted = false;
           el.removeAttribute("src");
         });

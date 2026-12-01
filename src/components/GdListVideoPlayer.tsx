@@ -112,7 +112,7 @@ const GdBlockCanvas = React.memo(function GdBlockCanvas({
       {/* Draw all points up to active sceneIndex */}
       {block.points.slice(0, sceneIndex + 1).map((pt, idx) => {
         const isCurrent = idx === sceneIndex;
-        // Show full resolved projection on poster frame (t â‰ˆ 0), then animate from LT once playback starts
+        // Show full resolved projection on poster frame (t ≈ 0), then animate from LT once playback starts
         const pProg = isCurrent ? (t < 0.01 ? 1 : smooth(0.05, 0.65, t)) : 1;
         const sx = toX(pt.x);
         const pvY = toPvY(pt.z);
@@ -142,7 +142,7 @@ const GdBlockCanvas = React.memo(function GdBlockCanvas({
               <g>
                 <circle cx={sx} cy={curPvY} r={isCurrent ? 7.5 : 5.5} fill="#A855F7" stroke="#FFF" strokeWidth="1.5" />
                 <text x={sx + 10} y={Math.abs(pt.z) < 0.05 ? curPvY - 12 : curPvY + 4} fontSize="12" fontWeight="800" fill="#E9D5FF" fontFamily="var(--font-mono), monospace">
-                  {pt.label}â‰¡{pt.label}&apos;
+                  {pt.label}≡{pt.label}&apos;
                 </text>
               </g>
             ) : (
@@ -200,10 +200,10 @@ const GdBlockCanvas = React.memo(function GdBlockCanvas({
           <g>
             <rect x="572" y="344" width="336" height="82" rx="12" fill="rgba(245,158,11,0.12)" stroke="rgba(245,158,11,0.45)" />
             <text x="586" y="368" fontSize="12" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">
-              â€¢ {curPt.pvRule}
+              • {curPt.pvRule}
             </text>
             <text x="586" y="392" fontSize="12" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">
-              â€¢ {curPt.phRule}
+              • {curPt.phRule}
             </text>
             <text x="586" y="414" fontSize="11" fill="#FDE68A" fontFamily="var(--font-mono), monospace">
               Escala A4: x = {formatSigned(curPt.x)} cm de O
@@ -263,7 +263,7 @@ export function GdListVideoPlayer({
     onPlaybackContextChange,
     seekCommand,
     onSeekCommandConsumed,
-    checkpointActive: checkpointActiveRef.current,
+    checkpointActiveRef,
     onNotifySeek: (sec) => notifySeekRef.current(sec),
   });
 
@@ -310,10 +310,10 @@ export function GdListVideoPlayer({
     });
   }, [engine, fs, fsm]);
 
-  const handleAskProfessor = useCallback(() => {
-    if (engine.isPlaying) engine.pausePlayback();
+  const handleAskProfessor = useCallback(async () => {
+    if (fs.isFullscreen) await fs.exitFullscreen();
     onAskProfessorAboutMoment?.();
-  }, [engine, onAskProfessorAboutMoment]);
+  }, [fs, onAskProfessorAboutMoment]);
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-4 items-start">
@@ -359,7 +359,7 @@ export function GdListVideoPlayer({
                 <rect x="28" y="18" width="904" height="44" rx="14" fill="rgba(15,23,42,0.82)" stroke="rgba(56,189,248,0.28)" />
                 <circle cx="52" cy="40" r="5.5" fill={block.themeAccent} />
                 <text x="68" y="45" fontSize="13.5" fontWeight="800" fill={block.themeAccent} fontFamily="var(--font-mono), monospace">
-                  GD Â· {block.number}
+                  GD · {block.number}
                 </text>
                 <text x="200" y="45" fontSize="13.8" fontWeight="700" fill="#F1F5F9">
                   {engine.activeScene.label}
@@ -458,7 +458,7 @@ export function GdListVideoPlayer({
         <div className="rounded-2xl border border-paper-300 dark:border-blueprint-700 bg-paper-50 dark:bg-blueprint-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-draft">
           <div>
             <div className="text-xs font-mono font-extrabold text-ph dark:text-sky-400">
-              LISTA DE Ã‰PURA Â· PROF. ANDRÃ‰ CASTRO Â· {block.number}
+              LISTA DE ÉPURA · PROF. ANDRÉ CASTRO · {block.number}
             </div>
             <h3 className="font-display text-lg font-bold text-ink-900 dark:text-white">{block.title}</h3>
             <p className="text-xs text-ink-500 dark:text-slate-400">{block.subtitle}</p>
@@ -476,7 +476,7 @@ export function GdListVideoPlayer({
             }}
             className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-ph hover:bg-ph-dark text-white text-xs font-extrabold transition"
           >
-            <Compass className="w-4 h-4" /> Abrir {block.number} no Lab 3D â‡„ 2D
+            <Compass className="w-4 h-4" /> Abrir {block.number} no Lab 3D ⇄ 2D
           </button>
         </div>
       </div>
@@ -484,7 +484,7 @@ export function GdListVideoPlayer({
       {/* Playlist of 3 Blocks */}
       <aside className="rounded-3xl border border-paper-300 dark:border-blueprint-700 bg-paper-50 dark:bg-blueprint-900 p-3.5 shadow-draft space-y-2.5">
         <div className="text-xs font-extrabold uppercase tracking-wider text-ink-500 dark:text-slate-400 px-1">
-          3 Videoaulas Â· Blocos da Lista
+          3 Videoaulas · Blocos da Lista
         </div>
         <div className="space-y-2">
           {GD_EPURA_BLOCKS.map((b, idx) => {

@@ -57,14 +57,10 @@ export function useCheckpointController({
     setCheckpointsEnabledState(initialEnabled);
   }, [initialEnabled]);
 
-  // Seed already-rewarded checkpoint IDs from persisted UserProgress so XP can NEVER duplicate!
   useEffect(() => {
-    if (!completedCheckpoints) return;
-    for (const [id, entry] of Object.entries(completedCheckpoints)) {
-      if (entry?.xpAwarded) {
-        rewardedIdsRef.current.add(id);
-      }
-    }
+    rewardedIdsRef.current = new Set(Object.entries(completedCheckpoints ?? {})
+      .filter(([, entry]) => entry?.correct && entry.xpAwarded)
+      .map(([id]) => id));
   }, [completedCheckpoints]);
 
   const setCheckpointsEnabled = useCallback(
@@ -132,7 +128,7 @@ export function useCheckpointController({
 
   const handleAnswer = useCallback(
     (cp: LessonCheckpoint, isCorrect: boolean, xpEarned: number) => {
-      const alreadyPersisted = Boolean(completedCheckpoints?.[cp.id]?.xpAwarded);
+      const alreadyPersisted = Boolean(completedCheckpoints?.[cp.id]?.correct && completedCheckpoints[cp.id]?.xpAwarded);
       const firstReward = !alreadyPersisted && !rewardedIdsRef.current.has(cp.id);
       if (isCorrect && firstReward) {
         rewardedIdsRef.current.add(cp.id);

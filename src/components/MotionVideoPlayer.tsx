@@ -85,7 +85,7 @@ export function MotionVideoPlayer({
     onPlaybackContextChange,
     seekCommand,
     onSeekCommandConsumed,
-    checkpointActive: checkpointActiveRef.current,
+    checkpointActiveRef,
     onNotifySeek: (sec) => notifySeekRef.current(sec),
   });
 
@@ -143,10 +143,10 @@ export function MotionVideoPlayer({
     [baseEp.id]
   );
 
-  const handleAskProfessor = useCallback(() => {
-    if (engine.isPlaying) engine.pausePlayback();
+  const handleAskProfessor = useCallback(async () => {
+    if (fs.isFullscreen) await fs.exitFullscreen();
     onAskProfessorAboutMoment?.();
-  }, [engine, onAskProfessorAboutMoment]);
+  }, [fs, onAskProfessorAboutMoment]);
 
   return (
     <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_316px] gap-4 items-start">

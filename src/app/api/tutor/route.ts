@@ -10,6 +10,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import type { TutorAction, TutorContextPacket } from "@/lib/tutor-types";
 import {
   buildGroundedPromptContext,
+  sanitizeTutorContext,
   validateTutorActions,
 } from "@/lib/server/tutor-context-resolver";
 
@@ -684,13 +685,22 @@ REGRAS PEDAGÓGICAS OBRIGATÓRIAS:
 ${groundedContext}`;
 }
 
+function visibleTextBeforeMeta(text: string): string {
+  const start = text.indexOf(META_START);
+  if (start >= 0) return text.slice(0, start);
+  for (let length = META_START.length - 1; length > 0; length--) {
+    if (text.endsWith(META_START.slice(0, length))) return text.slice(0, -length);
+  }
+  return text;
+}
+
 function parseTrailingMeta(
   fullText: string,
   subject: "gd" | "calc1" | "fis1"
 ): { cleanText: string; actions: TutorAction[]; director?: TutorDirectorCommand } {
   const startIdx = fullText.indexOf(META_START);
   if (startIdx === -1) {
-    return { cleanText: fullText.trim(), actions: [] };
+    return { cleanText: visibleTextBeforeMeta(fullText).trim(), actions: [] };
   }
   const cleanText = fullText.slice(0, startIdx).trim();
   const afterStart = fullText.slice(startIdx + META_START.length);
@@ -723,8 +733,11 @@ export async function POST(req: NextRequest) {
   let contextPoints: ContextPoint[] | undefined;
   let tutorContext: TutorContextPacket | undefined;
 
+  const user = await getAuthenticatedUser(req).catch(() => undefined);
+  if (user === undefined) {
+    return NextResponse.json({ error: "Sessão indisponível." }, { status: 503, headers: NO_STORE });
+  }
   try {
-    const user = await getAuthenticatedUser(req);
     if (!user) {
       return NextResponse.json(
         { error: "Autenticação necessária." },
@@ -745,12 +758,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = (await req.json()) as {
+    const rawBody: unknown = await req.json().catch(() => null);
+    if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+      return NextResponse.json({ error: "JSON inválido." }, { status: 400, headers: NO_STORE });
+    }
+    const body = rawBody as {
       question?: unknown;
       subject?: unknown;
       contextPoints?: unknown;
       history?: unknown;
-      context?: TutorContextPacket;
+      context?: unknown;
       stream?: unknown;
       customApiKey?: unknown;
     };
@@ -794,8 +811,7 @@ export async function POST(req: NextRequest) {
         }));
     }
 
-    tutorContext =
-      body.context && typeof body.context === "object" ? body.context : undefined;
+    tutorContext = sanitizeTutorContext(body.context, subject);
 
     const historyItems: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
     if (Array.isArray(body.history)) {
@@ -804,7 +820,7 @@ export async function POST(req: NextRequest) {
         const entry = h as { role?: unknown; text?: unknown };
         if (typeof entry.text !== "string" || !entry.text.trim()) continue;
         historyItems.push({
-          role: entry.role === "user" ? "user" : "model",
+          role: entry.role === "tutor" || entry.role === "model" ? "model" : "user",
           parts: [{ text: entry.text.trim().slice(0, 600) }],
         });
       }
@@ -915,12 +931,12 @@ export async function POST(req: NextRequest) {
             let fullRaw = "";
             let emittedLen = 0;
             let metaStarted = false;
+            let streamErrored = false;
 
             try {
               while (true) {
                 const { done, value } = await reader.read();
-                if (done) break;
-                sseBuf += decoder.decode(value, { stream: true });
+                sseBuf += done ? decoder.decode() + "\n" : decoder.decode(value, { stream: true });
                 const lines = sseBuf.split(/\r?\n/);
                 sseBuf = lines.pop() ?? "";
 
@@ -970,20 +986,23 @@ export async function POST(req: NextRequest) {
                     // ignore partial SSE JSON line
                   }
                 }
+                if (done) break;
               }
             } catch {
+              streamErrored = true;
               if (req.signal.aborted) {
                 controller.close();
                 return;
               }
             }
 
-            if (fullRaw.trim().length > 0) {
-              const parsed = parseTrailingMeta(fullRaw, subject);
-              if (!metaStarted && parsed.cleanText.length > emittedLen) {
+            const parsed = parseTrailingMeta(fullRaw, subject);
+            const visibleText = visibleTextBeforeMeta(fullRaw);
+            if (parsed.cleanText && (!streamErrored || emittedLen > 0)) {
+              if (visibleText.length > emittedLen) {
                 controller.enqueue(
                   sseEncode("delta", {
-                    text: parsed.cleanText.slice(emittedLen),
+                    text: visibleText.slice(emittedLen),
                   })
                 );
               }
@@ -1095,7 +1114,7 @@ export async function POST(req: NextRequest) {
     );
   } catch {
     return NextResponse.json(
-      buildContextualFallback(subject, question || "resumo", contextPoints, tutorContext),
+      buildContextualFallback(subject, question || "resumo", contextPoints),
       { headers: NO_STORE }
     );
   }

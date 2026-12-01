@@ -17,11 +17,13 @@ import { CALC_LESSONS } from "@/lib/calc-curriculum";
 import { VIDEO_CHECKPOINTS } from "@/lib/video-checkpoints";
 import {
   CALC_PRESETS,
+  DEFAULT_CALC_LAB_STATE,
   type CalcFnKind,
   type CalcLabState,
 } from "@/lib/calc-math";
 import {
   PLANAR_PRESETS,
+  DEFAULT_PHYSICS_LAB_STATE,
   type PhysicsLabState,
 } from "@/lib/physics-math";
 import transcriptsJson from "./video-transcripts.json";
@@ -222,6 +224,137 @@ function resolveVideoDetails(
  * Builds a compact, verified (~450–900 tokens) pedagogical grounding block for the AI Professor.
  * Never dumps the entire platform corpus — only the active surface + active discipline difficulties.
  */
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function contextText(value: unknown, limit: number): string {
+  return typeof value === "string"
+    ? value.slice(0, limit).replace(/[\p{Cc}\p{Cf}]/gu, " ").trim()
+    : "";
+}
+
+export function sanitizeTutorContext(raw: unknown, subject: SubjectKey): TutorContextPacket | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
+  const source = record(raw);
+  const out: TutorContextPacket = { subject, section: contextText(source.section, 48) };
+  const video = record(source.video);
+  const playerId = contextText(video.playerId, 20) as VideoPlayerId;
+  const episodeId = contextText(video.episodeId, 100);
+  if (Object.hasOwn(TIMINGS_FILES, playerId) && episodeId) {
+    const timing = findEpisodeDuration(playerId, episodeId);
+    if (timing) {
+      const details = resolveVideoDetails(playerId, episodeId, "");
+      const currentTimeSec = clampNum(video.currentTimeSec, 0, timing.duration, 0);
+      const sceneIndex = Math.max(0, timing.scenes.findIndex(
+        (scene, index) => currentTimeSec < scene.endSec || index === timing.scenes.length - 1
+      ));
+      const scene = timing.scenes[sceneIndex];
+      const pausedCheckpointId = contextText(video.pausedCheckpointId, 100);
+      out.video = {
+        playerId,
+        episodeId,
+        episodeTitle: details?.title ?? episodeId,
+        currentTimeSec,
+        durationSec: timing.duration,
+        isPlaying: video.isPlaying === true,
+        sceneIndex,
+        activeSceneId: scene?.id ?? "",
+        activeSceneLabel: scene?.label ?? scene?.id ?? "",
+        episodeScenes: timing.scenes.map(({ id, label, startSec, endSec }) => ({
+          id, label: label ?? id, startSec, endSec,
+        })),
+        pausedCheckpointId: VIDEO_CHECKPOINTS.some((cp) => cp.id === pausedCheckpointId && cp.episodeId === episodeId)
+          ? pausedCheckpointId : undefined,
+      };
+    }
+  }
+
+  const exercise = record(source.exercise);
+  const prompt = contextText(exercise.prompt, 320);
+  const exerciseSource = exercise.source;
+  if (prompt && (exerciseSource === "gd_practice" || exerciseSource === "gd_uerj_sheet" ||
+      exerciseSource === "gd_epura_list" || exerciseSource === "calc_practice" ||
+      exerciseSource === "fis_practice" || exerciseSource === "fis_exam_list")) {
+    const status = exercise.status;
+    out.exercise = {
+      source: exerciseSource,
+      itemId: contextText(exercise.itemId, 100),
+      topicKey: contextText(exercise.topicKey, 80),
+      prompt,
+      status: status === "correct" || status === "incorrect" || status === "viewing_solution" ? status : "unanswered",
+      studentAttempt: contextText(exercise.studentAttempt, 180),
+      diagnosticFeedback: contextText(exercise.diagnosticFeedback, 220),
+      expectedSolution: contextText(exercise.expectedSolution, 240),
+    };
+  }
+  const chapterId = contextText(record(source.reading).chapterId, 100);
+  if (chapterId) out.reading = { chapterId };
+
+  const labs = record(source.lab);
+  const gd = record(labs.gd);
+  const calc = record(labs.calc1);
+  const physics = record(labs.fis1);
+  if (subject === "gd" && Array.isArray(gd.points)) {
+    out.lab = { gd: {
+      activePresetId: null,
+      points: gd.points.slice(0, 6).flatMap((value) => {
+        const point = record(value);
+        const label = contextText(point.label, 3);
+        return label ? [{
+          label,
+          x: clampNum(point.x, -5, 5, 0),
+          y: clampNum(point.y, -5, 5, 0),
+          z: clampNum(point.z, -5, 5, 0),
+        }] : [];
+      }),
+      hasLine: gd.hasLine === true,
+      foldAngle: clampNum(gd.foldAngle, 0, 90, 0),
+      showBisectors: gd.showBisectors === true,
+      showXYZ: gd.showXYZ === true,
+    } };
+  } else if (subject === "calc1" && labs.calc1 && typeof labs.calc1 === "object") {
+    out.lab = { calc1: {
+      ...DEFAULT_CALC_LAB_STATE,
+      subMode: calc.subMode === "arrows" || calc.subMode === "intervals" ? calc.subMode : "graph",
+      kind: VALID_CALC_KINDS.has(calc.kind as CalcFnKind) ? calc.kind as CalcFnKind : DEFAULT_CALC_LAB_STATE.kind,
+      x0: clampNum(calc.x0, -100, 100, 0),
+      h: clampNum(calc.h, 0, 100, 0),
+    } };
+  } else if (subject === "fis1" && labs.fis1 && typeof labs.fis1 === "object") {
+    const mode = physics.subMode;
+    const preset = contextText(physics.planarPresetId, 80);
+    out.lab = { fis1: {
+      ...DEFAULT_PHYSICS_LAB_STATE,
+      subMode: mode === "bolt" || mode === "planar2d" || mode === "derivative" ? mode : DEFAULT_PHYSICS_LAB_STATE.subMode,
+      boltTime: clampNum(physics.boltTime, 0, 100, 0),
+      planarPresetId: VALID_PLANAR_PRESETS.has(preset) ? preset : DEFAULT_PHYSICS_LAB_STATE.planarPresetId,
+    } };
+  }
+
+  const profile = record(source.studentProfile);
+  if (source.studentProfile && typeof source.studentProfile === "object") {
+    out.studentProfile = {
+      xp: clampNum(profile.xp, 0, 1e9, 0),
+      streak: clampNum(profile.streak, 0, 1e6, 0),
+      weakTopics: (Array.isArray(profile.weakTopics) ? profile.weakTopics.slice(0, 4) : []).flatMap((value) => {
+        const item = record(value);
+        const topicKey = contextText(item.topicKey, 80);
+        const attempts = clampNum(item.attempts, 0, 1e6, 0);
+        return topicKey ? [{ topicKey, attempts, correct: clampNum(item.correct, 0, attempts, 0) }] : [];
+      }),
+      recentMistakes: (Array.isArray(profile.recentMistakes) ? profile.recentMistakes.slice(0, 3) : []).flatMap((value) => {
+        const item = record(value);
+        const summary = contextText(item.summary, 90);
+        return summary ? [{ summary, topicKey: contextText(item.topicKey, 80), itemId: contextText(item.itemId, 80) }] : [];
+      }),
+    };
+  }
+  return out;
+}
+
 export function buildGroundedPromptContext(ctx?: TutorContextPacket): string {
   if (!ctx) return "";
   const lines: string[] = [];
@@ -259,7 +392,7 @@ export function buildGroundedPromptContext(ctx?: TutorContextPacket): string {
       );
     }
 
-    const sceneMap = (timing?.scenes?.length ? timing.scenes : v.episodeScenes).slice(0, 10);
+    const sceneMap = (timing?.scenes ?? []).slice(0, 10);
     if (sceneMap.length > 0) {
       lines.push(
         `- Capítulos verificados deste episódio (USE APENAS ESTES TIMESTAMPS se citar trechos): ${sceneMap
@@ -495,7 +628,7 @@ export function validateTutorActions(
     if (a.type === "jump_video_time") {
       const playerId = a.playerId as VideoPlayerId;
       const episodeId = typeof a.episodeId === "string" ? a.episodeId.trim() : "";
-      if (!playerId || !(playerId in TIMINGS_FILES) || !episodeId) continue;
+      if (!playerId || !Object.hasOwn(TIMINGS_FILES, playerId) || !episodeId) continue;
       const timing = findEpisodeDuration(playerId, episodeId);
       if (!timing) continue;
       const timeSec = clampNum(a.timeSec, 0, Math.max(0, timing.duration - 1), 0);

@@ -478,23 +478,34 @@ export async function deleteWhitelistUser(id: string): Promise<boolean> {
   return true;
 }
 
-export async function getUserProgressJson(userId: string): Promise<string | null> {
+export async function getUserProgressJson(userId: string) {
   const driver = await ensureSchema();
-  const rows = await driver.query<{ data_json: string }>(
-    `SELECT data_json FROM user_progress WHERE user_id = $1 LIMIT 1`,
+  const rows = await driver.query<{ data_json: string; updated_at: string }>(
+    `SELECT data_json, updated_at FROM user_progress WHERE user_id = $1 LIMIT 1`,
     [userId]
   );
-  return rows[0]?.data_json ?? null;
+  return rows[0] ?? null;
 }
 
-export async function upsertUserProgressJson(userId: string, dataJson: string): Promise<string> {
+export async function upsertUserProgressJson(
+  userId: string,
+  dataJson: string,
+  expectedRevision?: string | null
+): Promise<string | null> {
   const driver = await ensureSchema();
-  const now = new Date().toISOString();
-  await driver.execute(
+  const expectedTime = expectedRevision ? Date.parse(expectedRevision) : NaN;
+  const now = new Date(Math.max(Date.now(), Number.isFinite(expectedTime) ? expectedTime + 1 : 0)).toISOString();
+  // A legacy caller omitting the revision retains the original upsert behavior.
+  const condition = expectedRevision === undefined ? "" : "WHERE user_progress.updated_at = $4";
+  const params = expectedRevision === undefined
+    ? [userId, dataJson, now]
+    : [userId, dataJson, now, expectedRevision];
+  const rows = await driver.query<{ updated_at: string }>(
     `INSERT INTO user_progress (user_id, data_json, updated_at)
      VALUES ($1, $2, $3)
-     ON CONFLICT (user_id) DO UPDATE SET data_json = EXCLUDED.data_json, updated_at = EXCLUDED.updated_at`,
-    [userId, dataJson, now]
+     ON CONFLICT (user_id) DO UPDATE SET data_json = EXCLUDED.data_json, updated_at = EXCLUDED.updated_at
+     ${condition} RETURNING updated_at`,
+    params
   );
-  return now;
+  return rows[0]?.updated_at ?? null;
 }
