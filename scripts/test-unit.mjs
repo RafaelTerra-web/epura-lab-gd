@@ -21,6 +21,12 @@ import {
   sanitizeTutorContext,
   validateTutorActions,
 } from "../src/lib/server/tutor-context-resolver.ts";
+import {
+  classifyTriedro,
+  getLineProjectionLabels,
+  getProjectionLabels,
+} from "../src/lib/gd-math.ts";
+import { getSceneLink, readSharedScene } from "../src/lib/scene-link.ts";
 
 test("speech-formatter: LaTeX nested braces, GD notations, calculus & physics", () => {
   const frac = formatTextForSpeech(String.raw`$\frac{x^{2}+1}{x-1}$`);
@@ -223,4 +229,51 @@ test("tutor-context-resolver: sanitizes hostile context and validates timestamps
   );
   assert.equal(validActions.length, 1);
   assert.equal(validActions[0].type, "jump_video_time");
+});
+
+test("gd-math & scene-link: Triedro (π'') labels, classification, speech, and shared scene round-trip", () => {
+  const uerjPt = getProjectionLabels("A", "uerj");
+  assert.equal(uerjPt.lateral, "A''");
+  assert.equal(uerjPt.plShort, "π''");
+  const isoPt = getProjectionLabels("A", "iso");
+  assert.equal(isoPt.lateral, "A₃");
+  assert.equal(isoPt.plShort, "π₃");
+
+  assert.equal(getLineProjectionLabels("r", "uerj").lateral, "r''");
+  assert.equal(getLineProjectionLabels("r", "iso").lateral, "r₃");
+
+  const t1 = classifyTriedro(3, 4, 2, "A", "uerj");
+  assert.equal(t1.badge, "1º Triedro");
+  assert.match(t1.lateralDescription, /A''/);
+
+  const tNeg = classifyTriedro(-2, 3, 1, "B", "uerj");
+  assert.match(tNeg.sideOfLateral, /esquerda/);
+
+  const tOnPl = classifyTriedro(0, 2, 3, "C", "uerj");
+  assert.match(tOnPl.badge, /Sobre π''/);
+
+  const spoken = formatTextForSpeech("No plano π'', a projeção A'' e r'' ficam à esquerda.");
+  assert.match(spoken, /pi duas linhas/);
+  assert.match(spoken, /A duas linhas/);
+  assert.match(spoken, /r duas linhas/);
+
+  const baseScene = {
+    points: [{ id: "a", label: "A", x: 3, y: 4, z: 2, color: "#1E56A0" }],
+    segments: [],
+    foldAngle: 45,
+    notation: "uerj",
+    showXYZ: true,
+    showBisectors: false,
+  };
+  const legacyUrl = new URL(getSceneLink("https://exataslab.uerj.br/", baseScene));
+  const decodedLegacy = readSharedScene(legacyUrl.hash);
+  assert.ok(decodedLegacy);
+  assert.equal(decodedLegacy.showLateralPlane, undefined);
+
+  const triedroUrl = new URL(
+    getSceneLink("https://exataslab.uerj.br/", { ...baseScene, showLateralPlane: true })
+  );
+  const decodedTriedro = readSharedScene(triedroUrl.hash);
+  assert.ok(decodedTriedro);
+  assert.equal(decodedTriedro.showLateralPlane, true);
 });

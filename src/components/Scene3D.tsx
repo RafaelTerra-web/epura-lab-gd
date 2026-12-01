@@ -10,7 +10,7 @@ import {
   NotationMode,
 } from "@/lib/gd-math";
 import { LabSpotlight } from "@/lib/director";
-import { Crosshair, Eye, Hand, Rotate3d, RotateCcw } from "lucide-react";
+import { ChevronDown, Crosshair, Eye, Hand, Layers, Rotate3d, RotateCcw } from "lucide-react";
 
 interface Scene3DProps {
   points: GDPoint[];
@@ -20,6 +20,8 @@ interface Scene3DProps {
   notation: NotationMode;
   showXYZ: boolean;
   showBisectors: boolean;
+  showLateralPlane?: boolean;
+  onToggleLateralPlane?: () => void;
   showDiedroLabels?: boolean;
   dark?: boolean;
   spotlight?: LabSpotlight | null;
@@ -152,6 +154,8 @@ export function Scene3D({
   notation,
   showXYZ,
   showBisectors,
+  showLateralPlane = false,
+  onToggleLateralPlane,
   showDiedroLabels = true,
   dark = false,
   spotlight = null,
@@ -159,10 +163,31 @@ export function Scene3D({
   className = "",
 }: Scene3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const cameraMenuRef = useRef<HTMLDivElement | null>(null);
   const [activePreset, setActivePreset] = useState<CameraPreset>("iso");
   const [interactionMode, setInteractionMode] = useState<"orbit" | "pan">("orbit");
+  const [cameraMenuOpen, setCameraMenuOpen] = useState(false);
   const [isPanned, setIsPanned] = useState(false);
   const [webglError, setWebglError] = useState(false);
+  const plShortLabel = getProjectionLabels("A", notation).plShort;
+
+  useEffect(() => {
+    if (!cameraMenuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (cameraMenuRef.current && !cameraMenuRef.current.contains(e.target as Node)) {
+        setCameraMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCameraMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [cameraMenuOpen]);
 
   const interactionModeRef = useRef<"orbit" | "pan">("orbit");
   useEffect(() => {
@@ -191,6 +216,7 @@ export function Scene3D({
     camera: THREE.PerspectiveCamera;
     dynamicGroup: THREE.Group;
     horizontalGroup: THREE.Group;
+    lateralGroup: THREE.Group;
     staticGroup: THREE.Group;
     foldRef: { angle: number };
   } | null>(null);
@@ -294,9 +320,11 @@ export function Scene3D({
     const staticGroup = new THREE.Group();
     const dynamicGroup = new THREE.Group();
     const horizontalGroup = new THREE.Group();
+    const lateralGroup = new THREE.Group();
     scene.add(staticGroup);
     scene.add(dynamicGroup);
     scene.add(horizontalGroup);
+    scene.add(lateralGroup);
 
     const foldRef = { angle: foldAngle };
     sceneRefs.current = {
@@ -305,6 +333,7 @@ export function Scene3D({
       camera,
       dynamicGroup,
       horizontalGroup,
+      lateralGroup,
       staticGroup,
       foldRef,
     };
@@ -473,9 +502,12 @@ export function Scene3D({
       camera.lookAt(s.panX, s.panY, s.panZ);
 
       // Smoothly fold horizontalGroup around X axis (Mongean clockwise fold)
+      // and lateralGroup around Y axis (π'' opens left into -X_w)
       const targetRad = (foldRef.angle * Math.PI) / 180;
       horizontalGroup.rotation.x +=
         (targetRad - horizontalGroup.rotation.x) * 0.18;
+      lateralGroup.rotation.y +=
+        (-targetRad - lateralGroup.rotation.y) * 0.18;
 
       renderer.render(scene, camera);
     };
@@ -530,6 +562,7 @@ export function Scene3D({
       disposeGroup(staticGroup);
       disposeGroup(dynamicGroup);
       disposeGroup(horizontalGroup);
+      disposeGroup(lateralGroup);
       renderer.dispose();
       sceneRefs.current = null;
     };
@@ -547,7 +580,7 @@ export function Scene3D({
   useEffect(() => {
     const refs = sceneRefs.current;
     if (!refs) return;
-    const { staticGroup, dynamicGroup, horizontalGroup } = refs;
+    const { staticGroup, dynamicGroup, horizontalGroup, lateralGroup } = refs;
 
     const clearGroup = (group: THREE.Group) => {
       while (group.children.length > 0) {
@@ -579,6 +612,7 @@ export function Scene3D({
     clearGroup(staticGroup);
     clearGroup(dynamicGroup);
     clearGroup(horizontalGroup);
+    clearGroup(lateralGroup);
 
     const SIZE = 12; // -6 to +6
     const HALF = SIZE / 2;
@@ -586,6 +620,7 @@ export function Scene3D({
     const inkColor = dark ? "#F8FAFC" : "#111827";
     const pvTagCol = dark ? "#FCA5A5" : "#B91C1C";
     const phTagCol = dark ? "#93C5FD" : "#1D4ED8";
+    const plTagCol = dark ? "#C4B5FD" : "#6D28D9";
     const ltTagCol = dark ? "#5EEAD4" : "#0F766E";
     const foldRatio = foldAngle / 90;
     const spaceFade = Math.max(0.06, 1 - foldRatio * 1.15);
@@ -727,6 +762,101 @@ export function Scene3D({
     ltSprite.scale.set(1.5, 0.7, 1);
     ltSprite.position.set(HALF + 0.9, 0.14, 0.14);
     staticGroup.add(ltSprite);
+
+    // ---- 3B. OPTIONAL PLANO LATERAL / DE PERFIL (π'' / PL) FOR TRIEDRO ----
+    if (showLateralPlane) {
+      const plMat = new THREE.MeshBasicMaterial({
+        color: dark ? 0x8b5cf6 : 0x7c3aed,
+        transparent: true,
+        opacity: dark ? 0.13 : 0.105,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
+      });
+      const plPlane = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), plMat);
+      plPlane.rotation.y = Math.PI / 2;
+      plPlane.position.x = 0.01;
+      lateralGroup.add(plPlane);
+
+      for (let i = -HALF; i <= HALF; i++) {
+        const isEdge = Math.abs(i) === HALF;
+        const op = isEdge ? 0.62 : i === 0 ? 0.34 : 0.2;
+        lateralGroup.add(
+          makeSolidLine(
+            new THREE.Vector3(0, -HALF, i),
+            new THREE.Vector3(0, HALF, i),
+            0x7c3aed,
+            op
+          )
+        );
+        if (i !== 0) {
+          lateralGroup.add(
+            makeSolidLine(
+              new THREE.Vector3(0, i, -HALF),
+              new THREE.Vector3(0, i, HALF),
+              0x7c3aed,
+              op
+            )
+          );
+        }
+      }
+
+      // Vertical hinge axis π' ∩ π'' (along Y_w)
+      staticGroup.add(
+        makeCylinderSegment(
+          new THREE.Vector3(0, -HALF - 0.3, 0),
+          new THREE.Vector3(0, HALF + 0.3, 0),
+          0.055,
+          0x7c3aed,
+          0.95
+        )
+      );
+
+      // Cut edge π ∩ π'' shown on both horizontalGroup and lateralGroup so rebatimento opening is crystal clear
+      horizontalGroup.add(
+        makeSolidLine(
+          new THREE.Vector3(0, 0.01, -HALF),
+          new THREE.Vector3(0, 0.01, HALF),
+          0x7c3aed,
+          0.78
+        )
+      );
+      lateralGroup.add(
+        makeSolidLine(
+          new THREE.Vector3(0.01, 0, -HALF),
+          new THREE.Vector3(0.01, 0, HALF),
+          0x7c3aed,
+          0.78
+        )
+      );
+
+      const plSprite = makeTextSprite(
+        `${sampleLabels.plShort} (PL)`,
+        plTagCol,
+        labelBg,
+        plTagCol,
+        40
+      );
+      plSprite.scale.set(1.85, 0.72, 1);
+      plSprite.position.set(0.1, HALF - 0.65, HALF - 1.15);
+      lateralGroup.add(plSprite);
+
+      if (spaceFade > 0.35) {
+        const triadTag = makeTextSprite(
+          "1º Triedro",
+          "#FFFFFF",
+          "#6D28D9",
+          "#C4B5FD",
+          38
+        );
+        triadTag.scale.set(2.05, 0.78, 1);
+        triadTag.material.opacity = Math.min(1, spaceFade * 1.15);
+        triadTag.position.set(2.8, 4.9, 2.8);
+        staticGroup.add(triadTag);
+      }
+    }
 
     // ---- 4. OPTIONAL BISECTORS (β₁₃ and β₂₄) ----
     if (showBisectors) {
@@ -975,6 +1105,65 @@ export function Scene3D({
         });
         dynamicGroup.add(new THREE.Line(arcGeom, arcMat));
       }
+
+      // Lateral Projection A'' on π'' (inside lateralGroup so it unfolds left with π''!)
+      if (showLateralPlane) {
+        const plLocalPos = new THREE.Vector3(0, pt.z, pt.y);
+        const zAxisPos = new THREE.Vector3(0, pt.z, 0);
+        const yAxisPos = new THREE.Vector3(0, 0, pt.y);
+
+        if (spaceFade > 0.12) {
+          dynamicGroup.add(
+            makeDashedLine(spacePos, plLocalPos, 0x7c3aed, 0.65 * spaceFade)
+          );
+        }
+
+        const plDot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.16, 16, 16),
+          new THREE.MeshStandardMaterial({ color: 0x7c3aed })
+        );
+        plDot.position.copy(plLocalPos);
+        lateralGroup.add(plDot);
+
+        lateralGroup.add(makeDashedLine(zAxisPos, plLocalPos, 0x7c3aed, 0.72));
+        lateralGroup.add(makeDashedLine(yAxisPos, plLocalPos, 0x7c3aed, 0.72));
+        dynamicGroup.add(makeDashedLine(pvPos, zAxisPos, 0x7c3aed, 0.45));
+        horizontalGroup.add(makeDashedLine(phLocalPos, yAxisPos, 0x7c3aed, 0.45));
+
+        const plTag = makeTextSprite(
+          labels.lateral,
+          plTagCol,
+          labelBg,
+          plTagCol,
+          46
+        );
+        plTag.scale.set(1.42, 0.62, 1);
+        plTag.position.set(
+          0.12,
+          pt.z + (pt.z >= 0 ? 0.42 : -0.42),
+          pt.y + (pt.y >= 0 ? 0.36 : -0.36)
+        );
+        lateralGroup.add(plTag);
+
+        if (Math.abs(pt.y) > 0.2 && foldAngle > 2) {
+          const arcPtsPl: THREE.Vector3[] = [];
+          const steps = 24;
+          const maxRad = (foldAngle * Math.PI) / 180;
+          for (let s = 0; s <= steps; s++) {
+            const a = (s / steps) * maxRad;
+            arcPtsPl.push(
+              new THREE.Vector3(-pt.y * Math.sin(a), pt.z, pt.y * Math.cos(a))
+            );
+          }
+          const arcGeomPl = new THREE.BufferGeometry().setFromPoints(arcPtsPl);
+          const arcMatPl = new THREE.LineBasicMaterial({
+            color: 0x7c3aed,
+            transparent: true,
+            opacity: 0.52,
+          });
+          dynamicGroup.add(new THREE.Line(arcGeomPl, arcMatPl));
+        }
+      }
     });
 
     // ---- 8. SEGMENTS AND EXTENDED LINES (r), r, r' ----
@@ -1010,6 +1199,13 @@ export function Scene3D({
       // Horizontal projection segment r (inside horizontalGroup so it folds!)
       horizontalGroup.add(makeCylinderSegment(aPh, bPh, 0.045, 0x1e56a0, 0.92));
 
+      // Lateral projection segment r'' (inside lateralGroup so it unfolds!)
+      const aPl = new THREE.Vector3(0, a.z, a.y);
+      const bPl = new THREE.Vector3(0, b.z, b.y);
+      if (showLateralPlane) {
+        lateralGroup.add(makeCylinderSegment(aPl, bPl, 0.045, 0x7c3aed, 0.92));
+      }
+
       // Extended infinite line (r), r', r
       if (seg.extendLine) {
         const extend = (p1: THREE.Vector3, p2: THREE.Vector3) => {
@@ -1042,6 +1238,14 @@ export function Scene3D({
           horizontalGroup.add(
             makeDashedLine(extPh[0], extPh[1], 0x1e56a0, 0.55)
           );
+        }
+        if (showLateralPlane) {
+          const extPl = extend(aPl, bPl);
+          if (extPl) {
+            lateralGroup.add(
+              makeDashedLine(extPl[0], extPl[1], 0x7c3aed, 0.55)
+            );
+          }
         }
 
         if (seg.label) {
@@ -1082,6 +1286,20 @@ export function Scene3D({
           rPh.scale.set(0.9, 0.42, 1);
           rPh.position.copy(midPh).add(new THREE.Vector3(-0.4, 0.1, 0.35));
           horizontalGroup.add(rPh);
+
+          if (showLateralPlane) {
+            const midPl = aPl.clone().lerp(bPl, 0.72);
+            const rPl = makeTextSprite(
+              lLabels.lateral,
+              "#7C3AED",
+              labelBg,
+              undefined,
+              34
+            );
+            rPl.scale.set(0.95, 0.42, 1);
+            rPl.position.copy(midPl).add(new THREE.Vector3(0.12, 0.35, 0.35));
+            lateralGroup.add(rPl);
+          }
         }
       }
     });
@@ -1201,7 +1419,7 @@ export function Scene3D({
         }
       }
     }
-  }, [points, segments, selectedPointId, foldAngle, notation, showXYZ, showBisectors, showDiedroLabels, dark, spotlight]);
+  }, [points, segments, selectedPointId, foldAngle, notation, showXYZ, showBisectors, showLateralPlane, showDiedroLabels, dark, spotlight]);
 
   if (webglError) {
     return (
@@ -1233,37 +1451,185 @@ export function Scene3D({
         }`}
       />
 
-      {/* Top overlay bar: Status badge + Camera Viewpoint Pills (no overlap on narrow mobile) */}
+      {/* Top overlay bar: Status badge + 1-tap π'' chip + Decluttered Mobile / Full Desktop Camera Controls */}
       <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5">
-        <span
-          className={`inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-semibold tracking-wide uppercase backdrop-blur-md border shrink-0 ${
-            dark
-              ? "bg-blueprint-900/85 border-blueprint-700 text-slate-200"
-              : "bg-paper-50/90 border-paper-300 text-ink-700"
-          }`}
-        >
+        <div className="pointer-events-auto flex items-center gap-1.5 min-w-0">
           <span
-            className={`w-2 h-2 rounded-full shrink-0 ${
-              foldAngle >= 88 ? "bg-lt" : "bg-ph"
+            className={`inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-semibold tracking-wide uppercase backdrop-blur-md border shrink-0 ${
+              dark
+                ? "bg-blueprint-900/85 border-blueprint-700 text-slate-200"
+                : "bg-paper-50/90 border-paper-300 text-ink-700"
             }`}
-          />
-          <span className="sm:hidden">
-            {foldAngle >= 88
-              ? "Épura 90°"
-              : foldAngle > 2
-                ? `${Math.round(foldAngle)}°`
-                : "3D"}
+          >
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                foldAngle >= 88
+                  ? "bg-lt"
+                  : showLateralPlane
+                    ? "bg-violet-500"
+                    : "bg-ph"
+              }`}
+            />
+            <span className="sm:hidden">
+              {foldAngle >= 88
+                ? "Épura 90°"
+                : foldAngle > 2
+                  ? `${Math.round(foldAngle)}°`
+                  : showLateralPlane
+                    ? "Triedro"
+                    : "3D"}
+            </span>
+            <span className="hidden sm:inline">
+              {foldAngle >= 88
+                ? "Épura Rebatida (90°)"
+                : foldAngle > 2
+                  ? `Rebatendo π (${Math.round(foldAngle)}°)`
+                  : showLateralPlane
+                    ? "Triedro · π, π', π''"
+                    : "Espaço 3D · Monge"}
+            </span>
           </span>
-          <span className="hidden sm:inline">
-            {foldAngle >= 88
-              ? "Épura Rebatida (90°)"
-              : foldAngle > 2
-                ? `Rebatendo π (${Math.round(foldAngle)}°)`
-                : "Espaço 3D · Monge"}
-          </span>
-        </span>
 
-        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1">
+          {onToggleLateralPlane && (
+            <button
+              type="button"
+              data-toggle-pi2-canvas
+              onClick={onToggleLateralPlane}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10.5px] font-mono font-extrabold border backdrop-blur-md transition shrink-0 ${
+                showLateralPlane
+                  ? "bg-violet-600/90 text-white border-violet-400 shadow-sm"
+                  : dark
+                    ? "bg-blueprint-900/80 border-blueprint-700 text-slate-300 hover:border-violet-400/60"
+                    : "bg-paper-50/90 border-paper-300 text-ink-700 hover:border-violet-400"
+              }`}
+              title={
+                showLateralPlane
+                  ? `Desativar plano lateral ${plShortLabel}`
+                  : `Ativar plano lateral ${plShortLabel} (Triedro)`
+              }
+            >
+              <Layers className="w-3 h-3" />
+              <span>{plShortLabel}</span>
+            </button>
+          )}
+        </div>
+
+        {/* MOBILE (< sm): Minimal 2-control HUD (Orbit/Pan toggle + Collapsible Camera Pill) */}
+        <div
+          ref={cameraMenuRef}
+          className="pointer-events-auto relative flex sm:hidden items-center gap-1"
+        >
+          <button
+            type="button"
+            onClick={() =>
+              setInteractionMode((m) => (m === "orbit" ? "pan" : "orbit"))
+            }
+            className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border backdrop-blur-md transition ${
+              interactionMode === "pan"
+                ? "bg-lt text-white border-lt"
+                : dark
+                  ? "bg-blueprint-900/85 border-blueprint-700 text-slate-200"
+                  : "bg-paper-50/90 border-paper-300 text-ink-700"
+            }`}
+            title={
+              interactionMode === "orbit"
+                ? "Modo Girar (toque para Mover/Pan)"
+                : "Modo Mover/Pan (toque para Girar)"
+            }
+            aria-label={interactionMode === "orbit" ? "Modo Girar" : "Modo Mover"}
+          >
+            {interactionMode === "pan" ? (
+              <Hand className="w-3.5 h-3.5" />
+            ) : (
+              <Rotate3d className="w-3.5 h-3.5" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCameraMenuOpen((v) => !v)}
+            className={`inline-flex items-center gap-1 px-2.5 h-8 rounded-lg border backdrop-blur-md text-[11px] font-bold transition ${
+              cameraMenuOpen || isPanned
+                ? "bg-ink-900 text-paper-50 border-ink-900 dark:bg-sky-500 dark:text-blueprint-950 dark:border-sky-400"
+                : dark
+                  ? "bg-blueprint-900/85 border-blueprint-700 text-slate-200"
+                  : "bg-paper-50/90 border-paper-300 text-ink-700"
+            }`}
+            aria-expanded={cameraMenuOpen}
+            aria-label="Opções de câmera 3D"
+          >
+            <span>
+              {activePreset === "iso"
+                ? "3D"
+                : activePreset === "profile"
+                  ? "Perfil"
+                  : activePreset === "front"
+                    ? "Frontal"
+                    : "Topo"}
+            </span>
+            <ChevronDown className="w-3 h-3" />
+          </button>
+
+          {cameraMenuOpen && (
+            <div
+              className={`absolute right-0 top-full mt-1.5 w-40 rounded-xl border p-1.5 shadow-2xl backdrop-blur-xl z-20 space-y-1 ${
+                dark
+                  ? "bg-blueprint-950/95 border-sky-400/25 text-slate-200"
+                  : "bg-paper-50/95 border-paper-300 text-ink-800"
+              }`}
+            >
+              {(
+                [
+                  { id: "iso", label: "Isométrica 3D" },
+                  { id: "profile", label: "Vista Perfil" },
+                  { id: "front", label: "Vista Frontal" },
+                  { id: "top", label: "Vista Topo" },
+                ] as const
+              ).map((cam) => (
+                <button
+                  key={cam.id}
+                  type="button"
+                  onClick={() => {
+                    applyCameraPreset(cam.id);
+                    setCameraMenuOpen(false);
+                  }}
+                  className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition ${
+                    activePreset === cam.id
+                      ? "bg-ph text-white dark:bg-sky-500 dark:text-blueprint-950"
+                      : "hover:bg-paper-200/70 dark:hover:bg-blueprint-800"
+                  }`}
+                >
+                  {cam.label}
+                </button>
+              ))}
+              <div className="border-t border-paper-200 dark:border-blueprint-800 pt-1 flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    recenterPan();
+                    setCameraMenuOpen(false);
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[10.5px] font-bold hover:bg-paper-200/70 dark:hover:bg-blueprint-800"
+                >
+                  <Crosshair className="w-3 h-3" /> Centro
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    applyCameraPreset("iso", true);
+                    setCameraMenuOpen(false);
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[10.5px] font-bold hover:bg-paper-200/70 dark:hover:bg-blueprint-800"
+                >
+                  <RotateCcw className="w-3 h-3" /> Reset
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* DESKTOP / TABLET (sm+): Full Inline Camera Controls */}
+        <div className="pointer-events-auto hidden sm:flex flex-wrap items-center justify-end gap-1">
           {/* Orbit vs Bounded Pan Toggle */}
           <div
             className={`inline-flex items-center rounded-lg border p-0.5 backdrop-blur-md ${
@@ -1275,7 +1641,7 @@ export function Scene3D({
             <button
               type="button"
               onClick={() => setInteractionMode("orbit")}
-              className={`inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold transition ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold transition ${
                 interactionMode === "orbit"
                   ? "bg-ph text-white"
                   : "text-ink-600 dark:text-slate-300"
@@ -1283,12 +1649,12 @@ export function Scene3D({
               title="Modo Girar (Rotacionar 3D)"
             >
               <Rotate3d className="w-3 h-3" />
-              <span className="hidden sm:inline">Girar</span>
+              <span>Girar</span>
             </button>
             <button
               type="button"
               onClick={() => setInteractionMode("pan")}
-              className={`inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold transition ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold transition ${
                 interactionMode === "pan"
                   ? "bg-lt text-white"
                   : "text-ink-600 dark:text-slate-300"
@@ -1296,7 +1662,7 @@ export function Scene3D({
               title="Modo Mover (Pan limitado)"
             >
               <Hand className="w-3 h-3" />
-              <span className="hidden sm:inline">Mover</span>
+              <span>Mover</span>
             </button>
           </div>
 
@@ -1312,7 +1678,7 @@ export function Scene3D({
               key={cam.id}
               type="button"
               onClick={() => applyCameraPreset(cam.id)}
-              className={`px-2 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-semibold transition border backdrop-blur-md ${
+              className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition border backdrop-blur-md ${
                 activePreset === cam.id
                   ? "bg-ink-900 text-paper-50 border-ink-900 dark:bg-sky-500 dark:text-blueprint-950 dark:border-sky-400"
                   : dark
@@ -1328,7 +1694,7 @@ export function Scene3D({
           <button
             type="button"
             onClick={recenterPan}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border backdrop-blur-md text-[10.5px] sm:text-[11px] font-bold transition ${
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border backdrop-blur-md text-[11px] font-bold transition ${
               isPanned
                 ? "bg-amber-500 text-ink-900 border-amber-400 shadow-sm"
                 : dark
@@ -1358,7 +1724,7 @@ export function Scene3D({
         </div>
       </div>
 
-      {/* Subtle bottom interaction hint + Active Professor Spotlight Ribbon */}
+      {/* Subtle bottom interaction hint (desktop only) + Active Professor Spotlight Ribbon */}
       <div className="pointer-events-none absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 text-[11px]">
         {spotlight && spotlight.target !== "none" ? (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500 text-ink-900 font-bold shadow-md animate-fade-up max-w-full truncate">
@@ -1367,7 +1733,7 @@ export function Scene3D({
           </span>
         ) : (
           <span
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md backdrop-blur-sm ${
+            className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md backdrop-blur-sm ${
               dark
                 ? "bg-blueprint-900/75 text-slate-300"
                 : "bg-paper-50/85 text-ink-700"

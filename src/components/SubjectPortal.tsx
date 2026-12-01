@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import type { AuthUser } from "@/lib/auth";
 import { UserProgress } from "@/lib/storage";
 import { CATALOG_META } from "@/lib/catalog-meta";
@@ -14,6 +14,8 @@ import {
   Award,
   BookOpen,
   Calendar,
+  ChevronDown,
+  ChevronUp,
   ClipboardList,
   Compass,
   Film,
@@ -83,6 +85,7 @@ export function SubjectPortal({
   onSelectFis1,
   onResumeLastVisit,
 }: SubjectPortalProps) {
+  const [bridgeExpandedMobile, setBridgeExpandedMobile] = useState(false);
   const totalCalcTopics = CATALOG_META.calc1.syllabusTopicIds.length;
   const doneCalcTopics = CATALOG_META.calc1.syllabusTopicIds.filter(
     (id) => progress.calcChecklist[id]
@@ -106,7 +109,7 @@ export function SubjectPortal({
     <div className="min-h-screen drafting-bg flex flex-col">
       {/* Top Hub Header */}
       <header className="sticky top-0 z-30 border-b border-paper-300/90 dark:border-blueprint-800 bg-paper-50/90 dark:bg-blueprint-950/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2.5 sm:gap-3">
           <div className="flex items-center gap-2.5">
             <ExatasLabMark />
             <div>
@@ -168,7 +171,7 @@ export function SubjectPortal({
       </header>
 
       {/* Main Portal Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-7">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-10 space-y-4 sm:space-y-7">
         {authNotice && (
           <div className="rounded-2xl border border-ph/30 bg-paper-50 dark:bg-blueprint-900 px-4 py-3 flex items-center justify-between gap-3 text-xs font-semibold text-ink-800 dark:text-slate-200">
             <span>{authNotice}</span>
@@ -182,11 +185,11 @@ export function SubjectPortal({
           </div>
         )}
 
-        <section className="space-y-3 max-w-4xl">
-          <h1 className="font-display text-3xl sm:text-5xl font-bold text-ink-900 dark:text-white tracking-tight leading-tight">
+        <section className="space-y-1 sm:space-y-3 max-w-4xl">
+          <h1 className="font-display text-2xl sm:text-5xl font-bold text-ink-900 dark:text-white tracking-tight leading-tight">
             {`Olá, ${authUser.username || authUser.name}`}
           </h1>
-          <p className="text-sm sm:text-base text-ink-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-xs sm:text-base text-ink-600 dark:text-slate-300 leading-relaxed">
             Escolha uma disciplina para começar.
           </p>
         </section>
@@ -244,7 +247,7 @@ export function SubjectPortal({
         )}
 
         {/* Three Hero Discipline Cards */}
-        <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
           {/* CARD 1: GEOMETRIA DESCRITIVA */}
           <div
             data-subject-card="gd"
@@ -252,7 +255,7 @@ export function SubjectPortal({
           >
             <div>
               {/* 16:9 Editorial Art Cover */}
-              <div className="relative h-32 sm:h-36 w-full overflow-hidden bg-blueprint-950">
+              <div className="relative h-24 sm:h-36 w-full overflow-hidden bg-blueprint-950">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/illustrations/gd/epura-a4-sheet.webp"
@@ -263,25 +266,25 @@ export function SubjectPortal({
                 <div className="absolute top-3 right-3 font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-950/80 border border-white/15 text-sky-200 backdrop-blur-sm">
                   {progress.watchedEpisodes.length + doneGdListVideos}/{CATALOG_META.gd.motionEpisodeCount + CATALOG_META.gd.epuraBlockCount} vídeos · {doneGdListPoints}/{CATALOG_META.gd.epuraPointIds.length} pts A4
                 </div>
-                <div className="absolute bottom-3 left-5 w-11 h-11 rounded-2xl bg-sky-500/20 border border-sky-300/35 text-sky-300 backdrop-blur-sm flex items-center justify-center">
-                  <Compass className="w-5 h-5" />
+                <div className="absolute bottom-2.5 left-4 sm:bottom-3 sm:left-5 w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-sky-500/20 border border-sky-300/35 text-sky-300 backdrop-blur-sm flex items-center justify-center">
+                  <Compass className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
               </div>
 
-              <div className="p-6 pt-4 space-y-4">
+              <div className="p-4 sm:p-6 pt-3 sm:pt-4 space-y-3 sm:space-y-4">
                 <div>
-                  <div className="font-mono text-xs font-extrabold uppercase tracking-wider text-ph dark:text-sky-400">
+                  <div className="font-mono text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-ph dark:text-sky-400">
                     Disciplina 01 · Prof. André Castro (UERJ)
                   </div>
-                  <h2 className="font-display text-2xl font-bold text-ink-900 dark:text-white mt-1">
+                  <h2 className="font-display text-xl sm:text-2xl font-bold text-ink-900 dark:text-white mt-0.5 sm:mt-1">
                     Geometria Descritiva
                   </h2>
-                  <p className="text-sm text-ink-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-ink-600 dark:text-slate-300 mt-1 sm:mt-1.5 leading-relaxed line-clamp-2 sm:line-clamp-none">
                     Laboratório 3D ↔ Épura 2D, 7 aulas motion + <strong>Lista de Épura (12 pontos · Blocos 1–3)</strong> com folha A4 guiada e simulador de diedros.
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-1.5">
                   {[
                     { label: "Lab 3D ↔ 2D", sec: "lab" as const, icon: Compass },
                     { label: "Lista de Épura (12 pts)", sec: "epura_list" as const, icon: Ruler },
@@ -298,7 +301,7 @@ export function SubjectPortal({
                           sfx.click();
                           onSelectGD(pill.sec);
                         }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-paper-100 dark:bg-blueprint-950 border border-paper-300/80 dark:border-blueprint-800 hover:border-ph text-xs font-bold text-ink-700 dark:text-slate-200 transition-[border-color]"
+                        className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-paper-100 dark:bg-blueprint-950 border border-paper-300/80 dark:border-blueprint-800 hover:border-ph text-xs font-bold text-ink-700 dark:text-slate-200 transition-[border-color]"
                       >
                         <Icon className="w-3.5 h-3.5 text-ph dark:text-sky-400" />
                         {pill.label}
@@ -309,7 +312,7 @@ export function SubjectPortal({
               </div>
             </div>
 
-            <div className="px-6 pb-6 pt-2">
+            <div className="px-4 sm:px-6 pb-4 sm:pb-6 pt-1 sm:pt-2">
               <button
                 type="button"
                 data-enter-gd
@@ -317,7 +320,7 @@ export function SubjectPortal({
                   sfx.click();
                   onSelectGD("lab");
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-ink-900 hover:bg-ink-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-paper-50 dark:text-blueprint-950 text-sm font-extrabold transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-3.5 rounded-2xl bg-ink-900 hover:bg-ink-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-paper-50 dark:text-blueprint-950 text-xs sm:text-sm font-extrabold transition-colors"
               >
                 Entrar em Geometria Descritiva <ArrowRight className="w-4 h-4" />
               </button>
@@ -331,7 +334,7 @@ export function SubjectPortal({
           >
             <div>
               {/* 16:9 Editorial Art Cover */}
-              <div className="relative h-32 sm:h-36 w-full overflow-hidden bg-blueprint-950">
+              <div className="relative h-24 sm:h-36 w-full overflow-hidden bg-blueprint-950">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/illustrations/calc/calc-studio-hero.webp"
@@ -342,25 +345,25 @@ export function SubjectPortal({
                 <div className="absolute top-3 right-3 font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-950/80 border border-white/15 text-teal-200 backdrop-blur-sm">
                   {progress.calcWatchedEpisodes.length}/{CATALOG_META.calc1.videoEpisodeCount + CATALOG_META.calc1.listEpisodeCount} vídeos · {doneCalcTopics}/{totalCalcTopics} ementa
                 </div>
-                <div className="absolute bottom-3 left-5 w-11 h-11 rounded-2xl bg-teal-500/20 border border-teal-300/35 text-teal-300 backdrop-blur-sm flex items-center justify-center">
-                  <TrendingUp className="w-5 h-5" />
+                <div className="absolute bottom-2.5 left-4 sm:bottom-3 sm:left-5 w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-teal-500/20 border border-teal-300/35 text-teal-300 backdrop-blur-sm flex items-center justify-center">
+                  <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
               </div>
 
-              <div className="p-6 pt-4 space-y-4">
+              <div className="p-4 sm:p-6 pt-3 sm:pt-4 space-y-3 sm:space-y-4">
                 <div>
-                  <div className="font-mono text-xs font-extrabold uppercase tracking-wider text-lt dark:text-teal-400">
+                  <div className="font-mono text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-lt dark:text-teal-400">
                     Disciplina 02 · Prof. Mateus Spezia (UERJ)
                   </div>
-                  <h2 className="font-display text-2xl font-bold text-ink-900 dark:text-white mt-1">
+                  <h2 className="font-display text-xl sm:text-2xl font-bold text-ink-900 dark:text-white mt-0.5 sm:mt-1">
                     Cálculo 1 &amp; Pré-Cálculo
                   </h2>
-                  <p className="text-sm text-ink-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-ink-600 dark:text-slate-300 mt-1 sm:mt-1.5 leading-relaxed line-clamp-2 sm:line-clamp-none">
                     <strong>Pacote Lista 1 (Q01–Q18 em 4 blocos)</strong> com enunciados do PDF e dicas de prova + 5 vídeos de teoria, Lab de Funções e Ementa!
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-1.5">
                   {[
                     { label: "Lista 1 Resolvida (18 Q)", sec: "list" as const, tab: undefined, icon: ClipboardList },
                     { label: "Lab de Funções", sec: "lab" as const, tab: undefined, icon: TrendingUp },
@@ -377,7 +380,7 @@ export function SubjectPortal({
                           sfx.click();
                           onSelectCalc1(pill.sec, pill.tab);
                         }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-paper-100 dark:bg-blueprint-950 border border-paper-300/80 dark:border-blueprint-800 hover:border-lt text-xs font-bold text-ink-700 dark:text-slate-200 transition-[border-color]"
+                        className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-paper-100 dark:bg-blueprint-950 border border-paper-300/80 dark:border-blueprint-800 hover:border-lt text-xs font-bold text-ink-700 dark:text-slate-200 transition-[border-color]"
                       >
                         <Icon className="w-3.5 h-3.5 text-lt dark:text-teal-400" />
                         {pill.label}
@@ -388,7 +391,7 @@ export function SubjectPortal({
               </div>
             </div>
 
-            <div className="px-6 pb-6 pt-2">
+            <div className="px-4 sm:px-6 pb-4 sm:pb-6 pt-1 sm:pt-2">
               <button
                 type="button"
                 data-enter-calc1
@@ -396,7 +399,7 @@ export function SubjectPortal({
                   sfx.click();
                   onSelectCalc1("list");
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-lt hover:bg-teal-700 dark:bg-teal-400 dark:hover:bg-teal-300 text-white dark:text-blueprint-950 text-sm font-extrabold transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-3.5 rounded-2xl bg-lt hover:bg-teal-700 dark:bg-teal-400 dark:hover:bg-teal-300 text-white dark:text-blueprint-950 text-xs sm:text-sm font-extrabold transition-colors"
               >
                 Entrar em Cálculo 1 <ArrowRight className="w-4 h-4" />
               </button>
@@ -410,7 +413,7 @@ export function SubjectPortal({
           >
             <div>
               {/* 16:9 Editorial Art Cover */}
-              <div className="relative h-32 sm:h-36 w-full overflow-hidden bg-blueprint-950">
+              <div className="relative h-24 sm:h-36 w-full overflow-hidden bg-blueprint-950">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/illustrations/physics/bolt-stadium.webp"
@@ -421,25 +424,25 @@ export function SubjectPortal({
                 <div className="absolute top-3 right-3 font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-950/85 border border-orange-400/35 text-orange-300 backdrop-blur-sm">
                   {fisWatched}/{CATALOG_META.fis1.videoEpisodeCount} vídeos · {fisExamDone}/{CATALOG_META.fis1.examQuestionIds.length} P1/P2
                 </div>
-                <div className="absolute bottom-3 left-5 w-11 h-11 rounded-2xl bg-orange-500/25 border border-orange-300/40 text-orange-300 backdrop-blur-sm flex items-center justify-center">
-                  <Atom className="w-5 h-5" />
+                <div className="absolute bottom-2.5 left-4 sm:bottom-3 sm:left-5 w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-orange-500/25 border border-orange-300/40 text-orange-300 backdrop-blur-sm flex items-center justify-center">
+                  <Atom className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
               </div>
 
-              <div className="p-6 pt-4 space-y-4">
+              <div className="p-4 sm:p-6 pt-3 sm:pt-4 space-y-3 sm:space-y-4">
                 <div>
-                  <div className="font-mono text-xs font-extrabold uppercase tracking-wider text-orange-600 dark:text-orange-400">
+                  <div className="font-mono text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-orange-600 dark:text-orange-400">
                     Disciplina 03 · Aulas 1–3 + Listas P1 &amp; P2
                   </div>
-                  <h2 className="font-display text-2xl font-bold text-ink-900 dark:text-white mt-1">
+                  <h2 className="font-display text-xl sm:text-2xl font-bold text-ink-900 dark:text-white mt-0.5 sm:mt-1">
                     Física Teórica 1
                   </h2>
-                  <p className="text-sm text-ink-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-ink-600 dark:text-slate-300 mt-1 sm:mt-1.5 leading-relaxed line-clamp-2 sm:line-clamp-none">
                     <strong>Usain Bolt 100m (9,58s)</strong>, Triângulo de Pascal, <strong>derivação bem mastigada</strong>, Movimento 2D (&ldquo;Top 10&rdquo;), Simulador e 33 questões das Listas P1/P2!
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-1.5">
                   {[
                     { label: "9 Aulas Motion", sec: "videos" as const, icon: Film },
                     { label: "Listas P1 & P2 (33 Q)", sec: "exam_lists" as const, icon: ClipboardList },
@@ -456,7 +459,7 @@ export function SubjectPortal({
                           sfx.click();
                           onSelectFis1(pill.sec);
                         }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-paper-100 dark:bg-blueprint-950 border border-paper-300/80 dark:border-blueprint-800 hover:border-orange-500 text-xs font-bold text-ink-700 dark:text-slate-200 transition-[border-color]"
+                        className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-paper-100 dark:bg-blueprint-950 border border-paper-300/80 dark:border-blueprint-800 hover:border-orange-500 text-xs font-bold text-ink-700 dark:text-slate-200 transition-[border-color]"
                       >
                         <Icon className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
                         {pill.label}
@@ -467,7 +470,7 @@ export function SubjectPortal({
               </div>
             </div>
 
-            <div className="px-6 pb-6 pt-2">
+            <div className="px-4 sm:px-6 pb-4 sm:pb-6 pt-1 sm:pt-2">
               <button
                 type="button"
                 data-enter-fis1
@@ -475,7 +478,7 @@ export function SubjectPortal({
                   sfx.click();
                   onSelectFis1("videos");
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-white text-sm font-extrabold transition-colors shadow-sm"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-3.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-white text-xs sm:text-sm font-extrabold transition-colors shadow-sm"
               >
                 Entrar em Física Teórica 1 <ArrowRight className="w-4 h-4" />
               </button>
@@ -576,29 +579,51 @@ export function SubjectPortal({
           );
         })()}
 
-        {/* Interdisciplinary Bridge Card: Calc 1 Q05 <-> Physics 1 EP. 03 */}
+        {/* Interdisciplinary Bridge Card: Calc 1 Q05 <-> Physics 1 EP. 03 (Collapsible on mobile) */}
         <section
           data-interdisciplinary-bridge
-          className="rounded-3xl border border-paper-300 dark:border-blueprint-700 bg-paper-50/95 dark:bg-blueprint-900 p-5 sm:p-6 shadow-draft flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          className="rounded-3xl border border-paper-300 dark:border-blueprint-700 bg-paper-50/95 dark:bg-blueprint-900 p-4 sm:p-6 shadow-draft flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4"
         >
-          <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-lt/20 to-orange-500/20 border border-paper-300 dark:border-blueprint-700 flex items-center justify-center shrink-0 text-ink-900 dark:text-white">
-              <Link2 className="w-5 h-5" />
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-lt/20 to-orange-500/20 border border-paper-300 dark:border-blueprint-700 flex items-center justify-center shrink-0 text-ink-900 dark:text-white">
+              <Link2 className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div className="space-y-1">
-              <div className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-ink-500 dark:text-slate-400">
-                Cálculo 1 ↔ Física Teórica 1
+            <div className="flex-1 min-w-0 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-mono text-[10.5px] sm:text-[11px] font-extrabold uppercase tracking-wider text-ink-500 dark:text-slate-400">
+                  Cálculo 1 ↔ Física Teórica 1
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBridgeExpandedMobile((v) => !v)}
+                  className="sm:hidden inline-flex items-center gap-1 text-[11px] font-bold text-ph dark:text-sky-400 shrink-0"
+                >
+                  {bridgeExpandedMobile ? "Ocultar" : "Ver ponte"}
+                  {bridgeExpandedMobile ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
               </div>
-              <h3 className="font-display text-lg font-bold text-ink-900 dark:text-white">
+              <h3 className="font-display text-sm sm:text-lg font-bold text-ink-900 dark:text-white leading-snug">
                 O quociente [f(x + h) − f(x)] / h da Lista 1 é a velocidade instantânea da Aula 2
               </h3>
-              <p className="text-xs text-ink-600 dark:text-slate-300 leading-relaxed max-w-3xl">
+              <p
+                className={`${
+                  bridgeExpandedMobile ? "block" : "hidden sm:block"
+                } text-xs text-ink-600 dark:text-slate-300 leading-relaxed max-w-3xl`}
+              >
                 Em Cálculo 1 (<strong>Q. 05</strong>) você expande e cancela o <code className="font-mono font-bold">h</code> do denominador; em Física Teórica 1 (<strong>EP. 03</strong>) você faz a mesma conta trocando <code className="font-mono font-bold">x</code> por <code className="font-mono font-bold">t</code> e levando <code className="font-mono font-bold">Δt → 0</code> em <code className="font-mono font-bold">x(t) = t³</code>.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div
+            className={`${
+              bridgeExpandedMobile ? "flex" : "hidden sm:flex"
+            } flex-wrap items-center gap-2 shrink-0`}
+          >
             <button
               type="button"
               onClick={() => {

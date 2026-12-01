@@ -727,10 +727,10 @@ export function ProfessorCopilot({
         style={{
           transform: `translate3d(${bubbleOffset.x}px, ${bubbleOffset.y}px, 0)`,
         }}
-        className={`fixed z-40 right-[max(1rem,env(safe-area-inset-right))] ${
+        className={`fixed z-40 right-[max(0.75rem,env(safe-area-inset-right))] ${
           hasBottomNav
-            ? "bottom-[calc(4.75rem+env(safe-area-inset-bottom))]"
-            : "bottom-[max(1rem,env(safe-area-inset-bottom))]"
+            ? "bottom-[calc(4.15rem+env(safe-area-inset-bottom))]"
+            : "bottom-[max(0.75rem,env(safe-area-inset-bottom))]"
         } lg:bottom-5 lg:right-5 transition-transform duration-150`}
       >
         <button
@@ -747,7 +747,7 @@ export function ProfessorCopilot({
             onOpenChange(true);
           }}
           aria-label="Abrir chat com o Professor IA"
-          className="group relative w-14 h-14 rounded-full bg-paper-50 dark:bg-blueprint-900 border-2 border-ph dark:border-sky-400 shadow-[0_12px_32px_rgba(2,6,23,0.45)] flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
+          className="group relative w-11 h-11 lg:w-14 lg:h-14 rounded-full bg-paper-50 dark:bg-blueprint-900 border-2 border-ph dark:border-sky-400 shadow-[0_10px_28px_rgba(2,6,23,0.45)] flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
         >
           {isProfessorSpeaking && (
             <span
@@ -761,7 +761,7 @@ export function ProfessorCopilot({
             professor="monge"
             size="md"
             speaking={isProfessorSpeaking}
-            className="w-12 h-12"
+            className="w-9 h-9 lg:w-12 lg:h-12"
           />
 
           {/* Speaking mini waveform pill */}

@@ -53,6 +53,8 @@ import {
   Award,
   BookOpen,
   Calendar,
+  Check,
+  ChevronDown,
   ClipboardList,
   Compass,
   Film,
@@ -237,6 +239,30 @@ export function EpuraLabApp() {
   const [segments, setSegments] = useState<GDSegment[]>(SCENE_PRESETS[0].segments);
   const [foldAngle, setFoldAngle] = useState<number>(0);
   const [showBisectors, setShowBisectors] = useState<boolean>(false);
+  const [showLateralPlane, setShowLateralPlane] = useState<boolean>(false);
+  const [mobileSubjectMenuOpen, setMobileSubjectMenuOpen] = useState<boolean>(false);
+  const mobileSubjectMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!mobileSubjectMenuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (
+        mobileSubjectMenuRef.current &&
+        !mobileSubjectMenuRef.current.contains(e.target as Node)
+      ) {
+        setMobileSubjectMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileSubjectMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [mobileSubjectMenuOpen]);
 
   const [liveChatOpen, setLiveChatOpen] = useState(false);
   const [spotlight, setSpotlight] = useState<LabSpotlight | null>(null);
@@ -325,6 +351,7 @@ export function EpuraLabApp() {
       setSegments(scene.segments);
       setFoldAngle(scene.foldAngle);
       setShowBisectors(scene.showBisectors);
+      setShowLateralPlane(Boolean(scene.showLateralPlane));
       setSpotlight(null);
       setProgress((prev) => ({
         ...prev,
@@ -804,6 +831,7 @@ export function EpuraLabApp() {
     setPoints(preset.points.map((p) => ({ ...p })));
     setSegments(preset.segments.map((s) => ({ ...s })));
     setShowBisectors(Boolean(preset.showBisectors));
+    setShowLateralPlane(Boolean(preset.showLateralPlane));
     setFoldAngle(0);
     setSpotlight(null);
   };
@@ -820,6 +848,7 @@ export function EpuraLabApp() {
           setPoints(preset.points.map((p) => ({ ...p })));
           setSegments(preset.segments.map((s) => ({ ...s })));
           setShowBisectors(Boolean(preset.showBisectors));
+          setShowLateralPlane(Boolean(preset.showLateralPlane));
         }
       } else if (cmd.points && cmd.points.length > 0) {
         setActivePresetId(null);
@@ -850,6 +879,9 @@ export function EpuraLabApp() {
       if (typeof cmd.showBisectors === "boolean") {
         setShowBisectors(cmd.showBisectors);
       }
+      if (typeof cmd.showLateralPlane === "boolean") {
+        setShowLateralPlane(cmd.showLateralPlane);
+      }
       if (typeof cmd.showXYZ === "boolean") {
         updatePrefs({ showXYZ: cmd.showXYZ });
       }
@@ -874,6 +906,7 @@ export function EpuraLabApp() {
     segments: GDSegment[];
     foldAngle: number;
     showBisectors?: boolean;
+    showLateralPlane?: boolean;
     showXYZ?: boolean;
     cameraPreset?: "iso" | "profile" | "front" | "top";
     spotlight?: LabSpotlight | null;
@@ -884,6 +917,9 @@ export function EpuraLabApp() {
     setSegments(payload.segments.map((s) => ({ ...s })));
     setFoldAngle(payload.foldAngle);
     setShowBisectors(Boolean(payload.showBisectors));
+    if (typeof payload.showLateralPlane === "boolean") {
+      setShowLateralPlane(payload.showLateralPlane);
+    }
     setSpotlight(payload.spotlight ? { ...payload.spotlight } : null);
     if (typeof payload.showXYZ === "boolean") {
       updatePrefs({ showXYZ: payload.showXYZ });
@@ -1246,6 +1282,7 @@ export function EpuraLabApp() {
                 hasLine: segments.length > 0,
                 foldAngle,
                 showBisectors,
+                showLateralPlane,
                 showXYZ: progress.preferences.showXYZ,
               }
             : undefined,
@@ -1282,6 +1319,7 @@ export function EpuraLabApp() {
     section,
     segments.length,
     showBisectors,
+    showLateralPlane,
   ]);
 
   const handleSaveSnapshot = (name: string, pts: GDPoint[]) => {
@@ -1482,9 +1520,9 @@ export function EpuraLabApp() {
         />
       ) : (
         <div className="min-h-screen drafting-bg flex flex-col">
-          {/* ---- TOP STUDIO HEADER (Adapted for Desktop & Compact Mobile) ---- */}
+          {/* ---- TOP STUDIO HEADER (Single-row on Mobile & Desktop) ---- */}
           <header className="sticky top-0 z-30 border-b border-paper-300/90 dark:border-blueprint-800 bg-paper-50/90 dark:bg-blueprint-950/90 backdrop-blur-md">
-            <div className="max-w-[1440px] mx-auto px-3 sm:px-4 2xl:px-6 h-14 lg:h-16 flex items-center justify-between gap-2 sm:gap-2.5">
+            <div className="max-w-[1440px] mx-auto px-3 sm:px-4 2xl:px-6 h-12 md:h-14 lg:h-16 flex items-center justify-between gap-2 sm:gap-2.5">
               {/* Brand Emblem + Hub / Subject Switcher */}
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <button
@@ -1499,7 +1537,7 @@ export function EpuraLabApp() {
                   <ExatasLabMark />
                   <div className="shrink-0">
                     <div className="flex items-center gap-1.5 whitespace-nowrap">
-                      <span className="font-display text-lg font-bold leading-none tracking-tight text-ink-900 dark:text-white">
+                      <span className="font-display text-base sm:text-lg font-bold leading-none tracking-tight text-ink-900 dark:text-white">
                         ExatasLab
                       </span>
                       <span className={`hidden 2xl:inline-flex px-1.5 py-0.5 rounded-md text-[10px] font-mono font-extrabold ${headerBadgeClass}`}>
@@ -1519,6 +1557,82 @@ export function EpuraLabApp() {
                     </div>
                   </div>
                 </button>
+
+                {/* Unified Mobile Subject Pill Dropdown (replaces second header bar) */}
+                <div ref={mobileSubjectMenuRef} className="relative md:hidden">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfx.click();
+                      setMobileSubjectMenuOpen((v) => !v);
+                    }}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-extrabold border transition ${
+                      activeSubject === "fis1"
+                        ? "bg-orange-500/15 border-orange-400/40 text-orange-600 dark:text-orange-300"
+                        : activeSubject === "calc1"
+                          ? "bg-lt/15 border-teal-400/40 text-lt dark:text-teal-300"
+                          : "bg-ph/15 border-sky-400/40 text-ph dark:text-sky-300"
+                    }`}
+                    aria-expanded={mobileSubjectMenuOpen}
+                    aria-label="Trocar disciplina"
+                  >
+                    <span>
+                      {activeSubject === "fis1"
+                        ? "Física 1"
+                        : activeSubject === "calc1"
+                          ? "Cálculo 1"
+                          : "GD"}
+                    </span>
+                    <ChevronDown className="w-3 h-3" />
+                  </button>
+
+                  {mobileSubjectMenuOpen && (
+                    <div
+                      data-mobile-subject-menu
+                      className="absolute left-0 top-full mt-1.5 w-52 rounded-2xl border border-paper-300 dark:border-sky-400/30 bg-paper-50/95 dark:bg-blueprint-950/95 backdrop-blur-xl p-1.5 shadow-2xl z-40 space-y-1"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sfx.click();
+                          setMobileSubjectMenuOpen(false);
+                          setActiveSubject("hub");
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-ink-700 dark:text-slate-200 hover:bg-paper-200/70 dark:hover:bg-blueprint-800"
+                      >
+                        <LayoutGrid className="w-3.5 h-3.5" /> Menu de Disciplinas
+                      </button>
+                      {(
+                        [
+                          { id: "gd" as const, label: "Geometria Descritiva" },
+                          { id: "calc1" as const, label: "Cálculo 1" },
+                          { id: "fis1" as const, label: "Física Teórica 1" },
+                        ] as const
+                      ).map((sub) => {
+                        const active = activeSubject === sub.id;
+                        return (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            onClick={() => {
+                              sfx.click();
+                              setMobileSubjectMenuOpen(false);
+                              setActiveSubject(sub.id);
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-bold transition ${
+                              active
+                                ? "bg-ph/15 dark:bg-sky-500/20 text-ph dark:text-sky-300"
+                                : "text-ink-700 dark:text-slate-200 hover:bg-paper-200/70 dark:hover:bg-blueprint-800"
+                            }`}
+                          >
+                            <span>{sub.label}</span>
+                            {active && <Check className="w-3.5 h-3.5" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
 
                 {/* Quick Subject Switcher (Desktop/Tablet) */}
                 <div className="hidden md:flex items-center gap-0.5 p-0.5 rounded-xl bg-paper-200/80 dark:bg-blueprint-900 border border-paper-300/80 dark:border-blueprint-800 ml-1 shrink-0 whitespace-nowrap">
@@ -1734,12 +1848,12 @@ export function EpuraLabApp() {
                   onLogout={handleLogout}
                 />
 
-                {/* Professor Copilot Toggle */}
+                {/* Professor Copilot Toggle (Desktop only — Mobile uses floating bubble) */}
                 <button
                   type="button"
                   data-live-chat-toggle
                   onClick={() => setLiveChatOpen((v) => !v)}
-                  className={`relative inline-flex items-center gap-2 p-1 2xl:pl-1 2xl:pr-3 rounded-full border text-xs font-bold whitespace-nowrap shrink-0 transition ${
+                  className={`hidden lg:inline-flex relative items-center gap-2 p-1 2xl:pl-1 2xl:pr-3 rounded-full border text-xs font-bold whitespace-nowrap shrink-0 transition ${
                     liveChatOpen
                       ? "border-ph bg-ph text-white shadow-sm"
                       : "border-ph/30 bg-ph-light/80 dark:bg-sky-950/60 hover:bg-ph-light dark:hover:bg-sky-900/70 text-ph dark:text-sky-300"
@@ -1754,70 +1868,14 @@ export function EpuraLabApp() {
                 </button>
               </div>
             </div>
-
-            {/* Mobile Quick Subject Switcher Strip */}
-            <div className="md:hidden border-t border-paper-200 dark:border-blueprint-800 px-3 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar">
-              <button
-                type="button"
-                onClick={() => {
-                  sfx.click();
-                  setActiveSubject("hub");
-                }}
-                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-paper-200/80 dark:bg-blueprint-900 text-[11px] font-bold text-ink-700 dark:text-slate-300"
-              >
-                <LayoutGrid className="w-3 h-3" /> Hub
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  sfx.click();
-                  setActiveSubject("gd");
-                }}
-                className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${
-                  activeSubject === "gd"
-                    ? "bg-ph text-white"
-                    : "bg-paper-100 dark:bg-blueprint-900 text-ink-600 dark:text-slate-300"
-                }`}
-              >
-                GD
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  sfx.click();
-                  setActiveSubject("calc1");
-                }}
-                className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${
-                  activeSubject === "calc1"
-                    ? "bg-lt text-white"
-                    : "bg-paper-100 dark:bg-blueprint-900 text-ink-600 dark:text-slate-300"
-                }`}
-              >
-                Cálculo 1
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  sfx.click();
-                  setActiveSubject("fis1");
-                }}
-                className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${
-                  activeSubject === "fis1"
-                    ? "bg-orange-500 text-white"
-                    : "bg-paper-100 dark:bg-blueprint-900 text-ink-600 dark:text-slate-300"
-                }`}
-              >
-                Física 1
-              </button>
-            </div>
           </header>
 
           {/* ---- MAIN CONTENT WORKSPACE ---- */}
-          <div className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 pt-4 pb-24 lg:pb-10">
-            <main className="min-w-0 space-y-4">
-              {/* Welcome / Quick-Start Banner (Dismissible & Persisted, GD Lab only) */}
+          <div className="flex-1 max-w-[1440px] w-full mx-auto px-2.5 sm:px-6 pt-2.5 sm:pt-4 pb-20 lg:pb-10">
+            <main className="min-w-0 space-y-3 sm:space-y-4">
+              {/* Welcome / Quick-Start Banner (Desktop/Tablet only so Mobile Lab starts above the fold) */}
               {activeSubject === "gd" && showIntroTip && section === "lab" && (
-                <div className="rounded-2xl border border-ph/25 bg-gradient-to-r from-paper-50 via-ph-light/50 to-paper-50 dark:from-blueprint-900 dark:via-sky-950/40 dark:to-blueprint-900 p-3.5 sm:p-4 shadow-draft flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="hidden sm:flex rounded-2xl border border-ph/25 bg-gradient-to-r from-paper-50 via-ph-light/50 to-paper-50 dark:from-blueprint-900 dark:via-sky-950/40 dark:to-blueprint-900 p-3.5 sm:p-4 shadow-draft flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start gap-3">
                     <div className="w-9 h-9 rounded-xl bg-ph/15 text-ph dark:text-sky-300 flex items-center justify-center shrink-0 mt-0.5">
                       <Layers className="w-4 h-4" />
@@ -1885,6 +1943,8 @@ export function EpuraLabApp() {
                   }
                   showBisectors={showBisectors}
                   setShowBisectors={setShowBisectors}
+                  showLateralPlane={showLateralPlane}
+                  setShowLateralPlane={setShowLateralPlane}
                   dark={dark}
                   voice={voice}
                   voiceRate={progress.preferences.voiceRate}

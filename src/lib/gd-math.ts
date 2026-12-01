@@ -84,28 +84,109 @@ export function getProjectionLabels(label: string, mode: NotationMode) {
       space: `(${label})`,
       horizontal: `${label}₁`,
       vertical: `${label}₂`,
+      lateral: `${label}₃`,
       phName: "π₁ (PH)",
       pvName: "π₂ (PV)",
+      plName: "π₃ (PL)",
       phShort: "π₁",
       pvShort: "π₂",
+      plShort: "π₃",
     };
   }
   return {
     space: `(${label})`,
     horizontal: `${label}`,
     vertical: `${label}'`,
+    lateral: `${label}''`,
     phName: "π (PH)",
     pvName: "π' (PV)",
+    plName: "π'' (PL)",
     phShort: "π",
     pvShort: "π'",
+    plShort: "π''",
   };
 }
 
 export function getLineProjectionLabels(label: string, mode: NotationMode) {
   if (mode === "iso") {
-    return { space: `(${label})`, horizontal: `${label}₁`, vertical: `${label}₂` };
+    return {
+      space: `(${label})`,
+      horizontal: `${label}₁`,
+      vertical: `${label}₂`,
+      lateral: `${label}₃`,
+    };
   }
-  return { space: `(${label})`, horizontal: `${label}`, vertical: `${label}'` };
+  return {
+    space: `(${label})`,
+    horizontal: `${label}`,
+    vertical: `${label}'`,
+    lateral: `${label}''`,
+  };
+}
+
+export interface TriedroClassification {
+  badge: string;
+  octantDescription: string;
+  sideOfLateral: string;
+  signTriplet: string;
+  lateralDescription: string;
+}
+
+/**
+ * Classifies a point (x, y, z) in the Mongean Trihedral (π, π', π'').
+ */
+export function classifyTriedro(
+  x: number,
+  y: number,
+  z: number,
+  label = "A",
+  mode: NotationMode = "uerj"
+): TriedroClassification {
+  const eps = 1e-6;
+  const p = getProjectionLabels(label, mode);
+  const absX = Math.round(Math.abs(x) * 10) / 10;
+  const signX = Math.abs(x) < eps ? "0" : x > 0 ? "+" : "−";
+  const signY = Math.abs(y) < eps ? "0" : y > 0 ? "+" : "−";
+  const signZ = Math.abs(z) < eps ? "0" : z > 0 ? "+" : "−";
+  const signTriplet = `(${signX}; ${signY}; ${signZ})`;
+
+  if (Math.abs(x) < eps && Math.abs(y) < eps && Math.abs(z) < eps) {
+    return {
+      badge: "Origem O(0;0;0)",
+      octantDescription: "Origem do Triedro: interseção dos três planos π, π' e π''.",
+      sideOfLateral: `Sobre ${p.plShort} (x = 0)`,
+      signTriplet,
+      lateralDescription: `Na projeção de perfil ${p.plShort}, ${p.lateral} coincide com a origem O, na interseção da Linha de Terra com o eixo vertical.`,
+    };
+  }
+
+  if (Math.abs(x) < eps) {
+    return {
+      badge: `Sobre ${p.plShort} (x = 0)`,
+      octantDescription: `Abscissa nula (x = 0): o ponto (${label}) pertence ao próprio plano lateral ${p.plName}.`,
+      sideOfLateral: `Sobre ${p.plShort}`,
+      signTriplet,
+      lateralDescription: `Como x = 0, (${label}) está colado em ${p.plShort}, então ${p.lateral} coincide espacialmente com (${label}) na cota ${formatSigned(z)} e afastamento ${formatSigned(y)}.`,
+    };
+  }
+
+  const sideOfLateral =
+    x > 0 ? `à direita de ${p.plShort} (+x)` : `à esquerda de ${p.plShort} (−x)`;
+
+  const octantDescription =
+    x > 0 && y > 0 && z > 0
+      ? "1º Triedro (região frontal-direita-superior: +x, +y, +z)"
+      : `Octante ${signTriplet}: ${sideOfLateral}, ${y >= 0 ? "à frente" : "atrás"} de ${p.pvShort} e ${z >= 0 ? "acima" : "abaixo"} de ${p.phShort}.`;
+
+  const badge = x > 0 && y > 0 && z > 0 ? "1º Triedro" : `Triedro ${signTriplet}`;
+
+  return {
+    badge,
+    octantDescription,
+    sideOfLateral,
+    signTriplet,
+    lateralDescription: `No plano de perfil ${p.plName}, ${p.lateral} marca a cota ${formatSigned(z)} e o afastamento ${formatSigned(y)}, ficando a uma distância |x| = ${absX} un. de (${label}). Ao rebater 90°, ${p.plShort} gira para a esquerda com ${p.lateral} na cota ${formatSigned(z)}.`,
+  };
 }
 
 export function classifyPoint(
@@ -442,6 +523,7 @@ export interface ScenePreset {
   points: GDPoint[];
   segments: GDSegment[];
   showBisectors?: boolean;
+  showLateralPlane?: boolean;
   narration: string;
 }
 
@@ -486,6 +568,17 @@ export const SCENE_PRESETS: ScenePreset[] = [
     segments: [],
     narration:
       "Comece por um único ponto no primeiro diedro: abscissa mais 2 ao longo da Linha de Terra, afastamento mais 4 à frente da parede vertical e cota mais 3 acima do chão horizontal. Arraste A ou A linha na épura e veja o ponto se mover ao vivo no espaço tridimensional.",
+  },
+  {
+    id: "triedro-monge",
+    badge: "Triedro · π, π', π''",
+    title: "Triedro de Monge (π'')",
+    subtitle: "(A)(+3; +4; +2) nas 3 projeções A, A' e A''",
+    points: [{ id: "a", label: "A", x: 3, y: 4, z: 2, color: "#1E56A0" }],
+    segments: [],
+    showLateralPlane: true,
+    narration:
+      "Bem-vindo ao Triedro de Monge! Além do plano horizontal pi e do plano vertical pi linha, ativamos o plano lateral de perfil pi duas linhas passando pela origem zero. O ponto A agora projeta A no piso, A linha na parede frontal e A duas linhas na parede lateral esquerda. Experimente rebater até 90 graus para ver pi duas linhas abrir para a esquerda junto com pi!",
   },
   {
     id: "four-diedros",

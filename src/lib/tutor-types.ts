@@ -56,6 +56,7 @@ export interface TutorContextPacket {
       foldAngle: number;
       showBisectors: boolean;
       showXYZ: boolean;
+      showLateralPlane?: boolean;
     };
     calc1?: CalcLabState;
     fis1?: PhysicsLabState;

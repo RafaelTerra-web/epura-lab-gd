@@ -17,6 +17,7 @@ interface Epura2DProps {
   selectedPointId?: string | null;
   notation: NotationMode;
   showXYZ?: boolean;
+  showLateralPlane?: boolean;
   dark?: boolean;
   interactive?: boolean;
   spotlight?: LabSpotlight | null;
@@ -65,6 +66,7 @@ export function Epura2D({
   selectedPointId,
   notation,
   showXYZ = true,
+  showLateralPlane = false,
   dark = false,
   interactive = true,
   spotlight = null,
@@ -143,6 +145,7 @@ export function Epura2D({
   const muted = dark ? "#94A3B8" : "#78716C";
   const pvCol = dark ? "#F87171" : "#C94032";
   const phCol = dark ? "#60A5FA" : "#1E56A0";
+  const plCol = dark ? "#A78BFA" : "#7C3AED";
   const ltCol = dark ? "#2DD4BF" : "#0F766E";
 
   const pointMap = new Map(points.map((p) => [p.id, p]));
@@ -429,6 +432,42 @@ export function Epura2D({
           </text>
         )}
 
+        {/* ---- OPTIONAL LATERAL PLANE (π'' / PL) HINGE AXIS ---- */}
+        {showLateralPlane && !placementMode && (
+          <g>
+            <line
+              x1={ORIGIN_X}
+              y1={PAD_Y - 10}
+              x2={ORIGIN_X}
+              y2={VIEW_H - PAD_Y + 10}
+              stroke={plCol}
+              strokeWidth={2.2}
+              strokeLinecap="round"
+            />
+            <rect
+              x={ORIGIN_X + 6}
+              y={PAD_Y + 6}
+              width={28}
+              height={18}
+              rx={5}
+              fill={dark ? "rgba(109, 40, 217, 0.35)" : "rgba(124, 58, 237, 0.12)"}
+              stroke={plCol}
+              strokeWidth={1}
+            />
+            <text
+              x={ORIGIN_X + 20}
+              y={PAD_Y + 19}
+              textAnchor="middle"
+              fontSize="10.5"
+              fontWeight="800"
+              fill={plCol}
+              fontFamily="var(--font-mono), monospace"
+            >
+              {sample.plShort}
+            </text>
+          </g>
+        )}
+
         {/* ---- SEGMENTS & EXTENDED LINES IN EPURA ---- */}
         {segments.map((seg) => {
           const a = pointMap.get(seg.fromId);
@@ -506,6 +545,48 @@ export function Epura2D({
                 strokeWidth={2.6}
                 strokeLinecap="round"
               />
+              {showLateralPlane && !placementMode && (() => {
+                const aPlX = toSvgX(-a.y);
+                const bPlX = toSvgX(-b.y);
+                const extPl = seg.extendLine ? extendSvg(aPlX, aPvY, bPlX, bPvY) : null;
+                return (
+                  <g>
+                    {extPl && (
+                      <line
+                        x1={extPl.x1}
+                        y1={extPl.y1}
+                        x2={extPl.x2}
+                        y2={extPl.y2}
+                        stroke={plCol}
+                        strokeWidth={1.3}
+                        strokeDasharray="6 4"
+                        opacity={0.58}
+                      />
+                    )}
+                    <line
+                      x1={aPlX}
+                      y1={aPvY}
+                      x2={bPlX}
+                      y2={bPvY}
+                      stroke={plCol}
+                      strokeWidth={2.4}
+                      strokeLinecap="round"
+                    />
+                    {lLabels && (
+                      <text
+                        x={(aPlX + bPlX) / 2 - 14}
+                        y={(aPvY + bPvY) / 2 - 8}
+                        fontSize="12"
+                        fontWeight="800"
+                        fill={plCol}
+                        fontFamily="var(--font-mono), monospace"
+                      >
+                        {lLabels.lateral}
+                      </text>
+                    )}
+                  </g>
+                );
+              })()}
               {lLabels && (
                 <>
                   <text
@@ -701,6 +782,76 @@ export function Epura2D({
                     </g>
                   </>
                 )}
+
+                {/* Lateral Projection A'' (Triedro π'') with 90° compass transfer arc */}
+                {showLateralPlane && (() => {
+                  const plX = toSvgX(-pt.y);
+                  const rx = Math.abs(pt.y) * STEP_X;
+                  const ry = Math.abs(pt.y) * STEP_Y;
+                  return (
+                    <g>
+                      <line
+                        x1={sx}
+                        y1={phY}
+                        x2={ORIGIN_X}
+                        y2={phY}
+                        stroke={plCol}
+                        strokeWidth={1.1}
+                        strokeDasharray="3 3"
+                        opacity={0.5}
+                      />
+                      {Math.abs(pt.y) > 0.05 && (
+                        <path
+                          d={`M ${ORIGIN_X} ${phY} A ${rx} ${ry} 0 0 1 ${plX} ${ORIGIN_Y}`}
+                          fill="none"
+                          stroke={plCol}
+                          strokeWidth={1.35}
+                          strokeDasharray="3 3"
+                          opacity={0.72}
+                        />
+                      )}
+                      <line
+                        x1={plX}
+                        y1={ORIGIN_Y}
+                        x2={plX}
+                        y2={pvY}
+                        stroke={plCol}
+                        strokeWidth={1.15}
+                        strokeDasharray="3 3"
+                        opacity={0.52}
+                      />
+                      <line
+                        x1={sx}
+                        y1={pvY}
+                        x2={plX}
+                        y2={pvY}
+                        stroke={plCol}
+                        strokeWidth={1.1}
+                        strokeDasharray="3 3"
+                        opacity={0.5}
+                      />
+                      <circle
+                        cx={plX}
+                        cy={pvY}
+                        r={5.5}
+                        fill={plCol}
+                        stroke={dark ? "#0B1220" : "#FAF8F3"}
+                        strokeWidth={1.8}
+                      />
+                      <text
+                        x={plX - 10}
+                        y={Math.abs(pt.z) < 0.05 ? pvY - 10 : pvY + 4}
+                        textAnchor="end"
+                        fontSize="12.5"
+                        fontWeight="800"
+                        fill={plCol}
+                        fontFamily="var(--font-mono), monospace"
+                      >
+                        {labels.lateral}
+                      </text>
+                    </g>
+                  );
+                })()}
               </g>
             );
           })}

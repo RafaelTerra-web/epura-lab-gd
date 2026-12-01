@@ -7,6 +7,7 @@ export interface SharedScene {
   notation: NotationMode;
   showXYZ: boolean;
   showBisectors: boolean;
+  showLateralPlane?: boolean;
 }
 
 const SCENE_PARAMETER = "scene";
@@ -64,7 +65,7 @@ export function readSharedScene(hash: string): SharedScene | null {
     const value: unknown = JSON.parse(raw);
     if (!isObject(value)) return null;
 
-    const { points, segments, foldAngle, notation, showXYZ, showBisectors } = value;
+    const { points, segments, foldAngle, notation, showXYZ, showBisectors, showLateralPlane } = value;
     if (
       !Array.isArray(points) ||
       points.length < 1 ||
@@ -75,7 +76,8 @@ export function readSharedScene(hash: string): SharedScene | null {
       !isInRange(foldAngle, 0, 90) ||
       (notation !== "uerj" && notation !== "iso") ||
       typeof showXYZ !== "boolean" ||
-      typeof showBisectors !== "boolean"
+      typeof showBisectors !== "boolean" ||
+      (showLateralPlane !== undefined && typeof showLateralPlane !== "boolean")
     ) {
       return null;
     }
@@ -89,7 +91,15 @@ export function readSharedScene(hash: string): SharedScene | null {
       return null;
     }
 
-    return { points, segments, foldAngle, notation, showXYZ, showBisectors };
+    return {
+      points,
+      segments,
+      foldAngle,
+      notation,
+      showXYZ,
+      showBisectors,
+      ...(typeof showLateralPlane === "boolean" ? { showLateralPlane } : {}),
+    };
   } catch {
     return null;
   }

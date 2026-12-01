@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import {
   analyzePointsGeometry,
   classifyPoint,
+  classifyTriedro,
   formatPointCoords,
   formatSigned,
   GDPoint,
@@ -35,6 +36,9 @@ import { sfx } from "@/lib/sfx";
 import { getSceneLink } from "@/lib/scene-link";
 import {
   BookmarkPlus,
+  Check,
+  ChevronDown,
+  ChevronUp,
   Compass,
   Layers,
   Link2,
@@ -43,6 +47,7 @@ import {
   Play,
   Plus,
   Share2,
+  Sparkles,
   Trash2,
   Volume2,
   VolumeX,
@@ -61,6 +66,8 @@ interface LabStudioProps {
   onToggleXYZ: () => void;
   showBisectors: boolean;
   setShowBisectors: React.Dispatch<React.SetStateAction<boolean>>;
+  showLateralPlane: boolean;
+  setShowLateralPlane: React.Dispatch<React.SetStateAction<boolean>>;
   dark: boolean;
   voice: VoiceState;
   voiceRate: number;
@@ -88,6 +95,8 @@ export function LabStudio({
   onToggleXYZ,
   showBisectors,
   setShowBisectors,
+  showLateralPlane,
+  setShowLateralPlane,
   dark,
   voice,
   voiceRate,
@@ -103,11 +112,33 @@ export function LabStudio({
 }: LabStudioProps) {
   const [selectedId, setSelectedId] = useState<string>(points[0]?.id ?? "");
   const [mobileView, setMobileView] = useState<"3d" | "2d" | "split">("3d");
+  const [mobileTab, setMobileTab] = useState<"coords" | "planos" | "cenas">("coords");
+  const [presetsMenuOpen, setPresetsMenuOpen] = useState(false);
+  const [showMobileDiagnosis, setShowMobileDiagnosis] = useState(false);
   const [animatingFold, setAnimatingFold] = useState(false);
   const [savedFeedback, setSavedFeedback] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [shareLink, setShareLink] = useState<string | null>(null);
   const foldDirRef = useRef<1 | -1>(1);
+  const presetsMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!presetsMenuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (presetsMenuRef.current && !presetsMenuRef.current.contains(e.target as Node)) {
+        setPresetsMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPresetsMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [presetsMenuOpen]);
 
   useEffect(() => {
     if (!points.some((p) => p.id === selectedId) && points.length > 0) {
@@ -169,6 +200,17 @@ export function LabStudio({
       notation
     );
   }, [selectedPoint, notation]);
+
+  const selectedTriedro = useMemo(() => {
+    if (!selectedPoint || !showLateralPlane) return null;
+    return classifyTriedro(
+      selectedPoint.x,
+      selectedPoint.y,
+      selectedPoint.z,
+      selectedPoint.label,
+      notation
+    );
+  }, [selectedPoint, showLateralPlane, notation]);
 
   const lineAnalysis = useMemo(() => analyzePointsGeometry(points), [points]);
 
@@ -240,7 +282,8 @@ export function LabStudio({
     if (!selectedPoint || !selectedInfo) {
       return "Arraste qualquer projeção na épura para explorar o sistema de Monge em tempo real.";
     }
-    return `O ponto ${selectedPoint.label} tem abscissa ${formatSigned(selectedPoint.x)}, afastamento ${formatSigned(selectedPoint.y)} e cota ${formatSigned(selectedPoint.z)}. Ele está em ${selectedInfo.title}. ${selectedInfo.spatialDescription} ${selectedInfo.epuraDescription}`;
+    const triedroTail = selectedTriedro ? ` ${selectedTriedro.lateralDescription}` : "";
+    return `O ponto ${selectedPoint.label} tem abscissa ${formatSigned(selectedPoint.x)}, afastamento ${formatSigned(selectedPoint.y)} e cota ${formatSigned(selectedPoint.z)}. Ele está em ${selectedInfo.title}. ${selectedInfo.spatialDescription} ${selectedInfo.epuraDescription}${triedroTail}`;
   };
 
   const speakId = "lab-current-scene";
@@ -280,6 +323,7 @@ export function LabStudio({
       notation,
       showXYZ,
       showBisectors,
+      showLateralPlane,
     });
     try {
       await navigator.clipboard.writeText(link);
@@ -292,9 +336,9 @@ export function LabStudio({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Preset Scroller Bar — Horizontal swipe on mobile, clean strip on desktop */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+    <div className="space-y-3 lg:space-y-4">
+      {/* DESKTOP Preset Scroller Bar */}
+      <div className="hidden lg:flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
         {SCENE_PRESETS.map((preset) => {
           const active = activePresetId === preset.id;
           return (
@@ -325,33 +369,89 @@ export function LabStudio({
         })}
       </div>
 
-      {/* MOBILE-ONLY Segmented View Control (3D | Épura 2D | Dividido) */}
-      <div className="flex lg:hidden items-center justify-between gap-2 bg-paper-200/80 dark:bg-blueprint-900 p-1 rounded-xl border border-paper-300 dark:border-blueprint-700">
-        {(
-          [
-            { id: "3d", label: "Espaço 3D" },
-            { id: "2d", label: "Épura 2D" },
-            { id: "split", label: "Ambos" },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setMobileView(tab.id)}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${
-              mobileView === tab.id
-                ? "bg-paper-50 text-ink-900 shadow-sm dark:bg-blueprint-700 dark:text-white"
-                : "text-ink-500 dark:text-slate-400"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      {/* MOBILE-ONLY Compact Stage Bar: [3D | 2D | Ambos] + [Cenas ▾] */}
+      <div
+        ref={presetsMenuRef}
+        className="relative flex lg:hidden items-center justify-between gap-2"
+      >
+        <div className="flex-1 flex items-center bg-paper-200/80 dark:bg-blueprint-900 p-0.5 rounded-xl border border-paper-300 dark:border-blueprint-700">
+          {(
+            [
+              { id: "3d", label: "3D" },
+              { id: "2d", label: "Épura 2D" },
+              { id: "split", label: "Ambos" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setMobileView(tab.id)}
+              className={`flex-1 py-1.5 text-[11px] font-bold rounded-lg transition ${
+                mobileView === tab.id
+                  ? "bg-paper-50 text-ink-900 shadow-sm dark:bg-sky-500 dark:text-blueprint-950"
+                  : "text-ink-500 dark:text-slate-400"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setPresetsMenuOpen((v) => !v)}
+          className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition ${
+            presetsMenuOpen
+              ? "bg-ink-900 text-paper-50 border-ink-900 dark:bg-sky-500 dark:text-blueprint-950 dark:border-sky-400"
+              : "bg-paper-50/90 dark:bg-blueprint-900 border-paper-300 dark:border-blueprint-700 text-ink-700 dark:text-slate-200"
+          }`}
+          aria-expanded={presetsMenuOpen}
+        >
+          <Sparkles className="w-3 h-3 text-ph dark:text-sky-400" />
+          <span className="max-w-[96px] truncate">
+            {SCENE_PRESETS.find((p) => p.id === activePresetId)?.title ?? "Cenas"}
+          </span>
+          <ChevronDown className="w-3 h-3 shrink-0" />
+        </button>
+
+        {presetsMenuOpen && (
+          <div className="absolute right-0 top-full mt-1.5 w-72 max-h-[60dvh] overflow-y-auto rounded-2xl border border-paper-300 dark:border-sky-400/30 bg-paper-50/95 dark:bg-blueprint-950/95 backdrop-blur-xl p-1.5 shadow-2xl z-30 space-y-1">
+            <div className="px-2.5 py-1 text-[10px] font-mono font-extrabold uppercase tracking-wider text-ink-500 dark:text-slate-400">
+              Cenas &amp; Exercícios UERJ
+            </div>
+            {SCENE_PRESETS.map((preset) => {
+              const active = activePresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    onLoadPreset(preset);
+                    setPresetsMenuOpen(false);
+                  }}
+                  className={`w-full text-left px-2.5 py-2 rounded-xl flex items-start justify-between gap-2 transition ${
+                    active
+                      ? "bg-ph/15 dark:bg-sky-500/20 text-ink-900 dark:text-white"
+                      : "hover:bg-paper-200/70 dark:hover:bg-blueprint-800 text-ink-800 dark:text-slate-200"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-mono font-bold text-ph dark:text-sky-400">
+                      {preset.badge}
+                    </div>
+                    <div className="text-xs font-bold truncate">{preset.title}</div>
+                  </div>
+                  {active && <Check className="w-3.5 h-3.5 text-ph dark:text-sky-400 shrink-0 mt-1" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* MAIN WORKBENCH GRID: Adapts smoothly when the Live Professor Sidebar is docked open */}
       <div
-        className={`grid grid-cols-1 gap-4 items-start ${
+        className={`grid grid-cols-1 gap-3 lg:gap-4 items-start ${
           sidebarOpen
             ? "2xl:grid-cols-[1fr_320px]"
             : "lg:grid-cols-[1fr_348px]"
@@ -374,14 +474,16 @@ export function LabStudio({
                 notation={notation}
                 showXYZ={showXYZ}
                 showBisectors={showBisectors}
+                showLateralPlane={showLateralPlane}
+                onToggleLateralPlane={() => setShowLateralPlane((v) => !v)}
                 dark={dark}
                 spotlight={spotlight}
                 cameraCommand={cameraCommand}
                 onSelectPoint={setSelectedId}
                 className={
                   mobileView === "split"
-                    ? "h-[265px] lg:h-[440px]"
-                    : "h-[360px] sm:h-[420px] lg:h-[440px]"
+                    ? "h-[215px] sm:h-[265px] lg:h-[440px]"
+                    : "h-[310px] sm:h-[400px] lg:h-[440px]"
                 }
               />
             </div>
@@ -398,6 +500,7 @@ export function LabStudio({
                 selectedPointId={selectedPoint?.id}
                 notation={notation}
                 showXYZ={showXYZ}
+                showLateralPlane={showLateralPlane}
                 dark={dark}
                 interactive
                 spotlight={spotlight}
@@ -409,8 +512,421 @@ export function LabStudio({
             </div>
           </div>
 
-          {/* REBATIMENTO CONTROL BAR (The Star Pedagogical Feature!) */}
-          <div className="rounded-2xl border border-paper-300 dark:border-blueprint-700 bg-paper-50 dark:bg-blueprint-900 p-3.5 shadow-draft space-y-3">
+          {/* MOBILE-ONLY DOCKED 3-TAB WORKBENCH (Coords | Planos | Cenas) */}
+          <div className="lg:hidden studio-glass-panel rounded-2xl border border-paper-300 dark:border-sky-400/20 overflow-hidden">
+            {/* Always-Visible Mini Control Strip: Points + Formula + Inline Rebatimento */}
+            <div className="px-3 pt-2.5 pb-2 border-b border-paper-200 dark:border-blueprint-800 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                  {points.map((pt) => {
+                    const active = pt.id === selectedPoint?.id;
+                    return (
+                      <button
+                        key={pt.id}
+                        type="button"
+                        onClick={() => setSelectedId(pt.id)}
+                        className={`shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono font-bold border transition ${
+                          active
+                            ? "bg-ink-900 text-paper-50 border-ink-900 dark:bg-sky-500 dark:text-blueprint-950 dark:border-sky-400"
+                            : "bg-paper-100 dark:bg-blueprint-800 text-ink-700 dark:text-slate-200 border-paper-300 dark:border-blueprint-700"
+                        }`}
+                      >
+                        <span
+                          className="w-1.5 h-1.5 rounded-full"
+                          style={{ backgroundColor: pt.color }}
+                        />
+                        ({pt.label})
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={addPoint}
+                    disabled={points.length >= 6}
+                    aria-label="Adicionar ponto"
+                    className="shrink-0 w-7 h-7 flex items-center justify-center rounded-lg border border-paper-300 dark:border-blueprint-700 bg-paper-100 dark:bg-blueprint-800 text-ink-700 dark:text-slate-200 disabled:opacity-40"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {selectedPoint && (
+                  <span className="shrink-0 font-mono text-[11px] font-extrabold text-ph dark:text-sky-300">
+                    {formatPointCoords(
+                      selectedPoint.label,
+                      selectedPoint.x,
+                      selectedPoint.y,
+                      selectedPoint.z
+                    )}
+                  </span>
+                )}
+              </div>
+
+              {/* Slim Inline Rebatimento Scrubber */}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={togglePlayFold}
+                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ph hover:bg-ph-dark text-white text-[11px] font-bold transition active:scale-95"
+                >
+                  {animatingFold ? (
+                    <Pause className="w-3 h-3" />
+                  ) : (
+                    <Play className="w-3 h-3" />
+                  )}
+                  <span>{foldAngle >= 85 ? "3D" : "Rebater"}</span>
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={90}
+                  step={1}
+                  value={Math.round(foldAngle)}
+                  onChange={(e) => {
+                    setAnimatingFold(false);
+                    setFoldAngle(Number(e.target.value));
+                  }}
+                  aria-label="Ângulo de rebatimento"
+                  className="flex-1 min-w-0 accent-ph cursor-pointer h-1.5 rounded-lg"
+                />
+                <span className="shrink-0 w-8 text-right font-mono text-[11px] font-bold text-ink-700 dark:text-slate-300">
+                  {Math.round(foldAngle)}°
+                </span>
+              </div>
+            </div>
+
+            {/* 3-Tab Switcher (Coords | Planos | Cenas) */}
+            <div className="grid grid-cols-3 border-b border-paper-200 dark:border-blueprint-800 bg-paper-100/60 dark:bg-blueprint-950/60 text-[11px] font-bold">
+              {(
+                [
+                  { id: "coords", label: "Coords" },
+                  { id: "planos", label: "Planos" },
+                  { id: "cenas", label: "Cenas" },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setMobileTab(t.id)}
+                  className={`py-2 transition border-b-2 ${
+                    mobileTab === t.id
+                      ? "border-ph dark:border-sky-400 text-ph dark:text-sky-300 bg-paper-50/70 dark:bg-blueprint-900/70"
+                      : "border-transparent text-ink-500 dark:text-slate-400"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Tab Body */}
+            <div className="p-3">
+              {mobileTab === "coords" && selectedPoint && selectedInfo && (
+                <div className="space-y-2.5">
+                  {(
+                    [
+                      {
+                        key: "x" as const,
+                        name: "X",
+                        title: "Absc.",
+                        colorText: "text-lt dark:text-teal-400",
+                        accent: "accent-lt",
+                      },
+                      {
+                        key: "y" as const,
+                        name: "Y",
+                        title: "Afast.",
+                        colorText: "text-ph dark:text-sky-400",
+                        accent: "accent-ph",
+                      },
+                      {
+                        key: "z" as const,
+                        name: "Z",
+                        title: "Cota",
+                        colorText: "text-pv dark:text-red-400",
+                        accent: "accent-pv",
+                      },
+                    ] as const
+                  ).map((field) => {
+                    const val = selectedPoint[field.key];
+                    return (
+                      <div key={field.key} className="flex items-center gap-2">
+                        <span className={`w-14 shrink-0 text-[11px] font-mono font-extrabold ${field.colorText}`}>
+                          {field.name} {field.title}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updatePoint(selectedPoint.id, {
+                              [field.key]: Math.max(-5.5, val - 0.5),
+                            })
+                          }
+                          className="w-7 h-7 shrink-0 flex items-center justify-center rounded-lg border border-paper-300 dark:border-blueprint-700 bg-paper-100 dark:bg-blueprint-800"
+                          aria-label={`Diminuir ${field.title}`}
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <input
+                          type="range"
+                          min={-5}
+                          max={5}
+                          step={0.5}
+                          value={val}
+                          onChange={(e) =>
+                            updatePoint(selectedPoint.id, {
+                              [field.key]: Number(e.target.value),
+                            })
+                          }
+                          className={`flex-1 min-w-0 h-1.5 rounded-lg cursor-pointer ${field.accent}`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updatePoint(selectedPoint.id, {
+                              [field.key]: Math.min(5.5, val + 0.5),
+                            })
+                          }
+                          className="w-7 h-7 shrink-0 flex items-center justify-center rounded-lg border border-paper-300 dark:border-blueprint-700 bg-paper-100 dark:bg-blueprint-800"
+                          aria-label={`Aumentar ${field.title}`}
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                        <span className={`w-9 shrink-0 text-right font-mono text-xs font-extrabold ${field.colorText}`}>
+                          {formatSigned(val)}
+                        </span>
+                      </div>
+                    );
+                  })}
+
+                  {/* Compact Diagnosis Strip + Expandable Explanation */}
+                  <div className="pt-1 border-t border-paper-200 dark:border-blueprint-800 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-ph/15 text-ph dark:bg-sky-500/20 dark:text-sky-300">
+                          {selectedInfo.title}
+                        </span>
+                        {selectedTriedro && (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-violet-500/15 text-violet-700 dark:text-violet-300">
+                            {selectedTriedro.badge}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {points.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removePoint(selectedPoint.id)}
+                            className="p-1 rounded-lg text-ink-500 dark:text-slate-400 hover:text-pv"
+                            aria-label="Remover ponto"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setShowMobileDiagnosis((v) => !v)}
+                          className="inline-flex items-center gap-0.5 text-[11px] font-bold text-ph dark:text-sky-400"
+                        >
+                          {showMobileDiagnosis ? "Ocultar" : "Detalhes"}
+                          {showMobileDiagnosis ? (
+                            <ChevronUp className="w-3 h-3" />
+                          ) : (
+                            <ChevronDown className="w-3 h-3" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {showMobileDiagnosis && (
+                      <div className="text-[11px] text-ink-600 dark:text-slate-300 space-y-1 leading-relaxed pt-1">
+                        <p>{selectedInfo.spatialDescription}</p>
+                        <p>{selectedInfo.epuraDescription}</p>
+                        {selectedTriedro && (
+                          <p className="text-violet-700 dark:text-violet-300">
+                            {selectedTriedro.lateralDescription}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {mobileTab === "planos" && (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowLateralPlane((v) => !v)}
+                      className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold border transition ${
+                        showLateralPlane
+                          ? "bg-violet-600 text-white border-violet-500 shadow-sm"
+                          : "bg-paper-100 dark:bg-blueprint-800 border-paper-300 dark:border-blueprint-700 text-ink-700 dark:text-slate-200"
+                      }`}
+                    >
+                      <Layers className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">Plano π&apos;&apos; (Triedro)</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowBisectors((v) => !v)}
+                      className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold border transition ${
+                        showBisectors
+                          ? "bg-bisector text-white border-amber-500 shadow-sm"
+                          : "bg-paper-100 dark:bg-blueprint-800 border-paper-300 dark:border-blueprint-700 text-ink-700 dark:text-slate-200"
+                      }`}
+                    >
+                      <Layers className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">Bissetores β₁₃/β₂₄</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={onToggleXYZ}
+                      className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold border transition ${
+                        showXYZ
+                          ? "bg-lt text-white border-teal-500"
+                          : "bg-paper-100 dark:bg-blueprint-800 border-paper-300 dark:border-blueprint-700 text-ink-700 dark:text-slate-200"
+                      }`}
+                    >
+                      <Compass className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">Eixos XYZ</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={onToggleNotation}
+                      className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold border bg-paper-100 dark:bg-blueprint-800 border-paper-300 dark:border-blueprint-700 text-ink-700 dark:text-slate-200"
+                    >
+                      <span className="truncate">
+                        {notation === "uerj" ? "UERJ (A, A')" : "ISO (A₁, A₂)"}
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    {points.length >= 2 && (
+                      <button
+                        type="button"
+                        onClick={toggleConnectFirstTwo}
+                        className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition ${
+                          segments.length > 0
+                            ? "bg-pv-light text-pv border-pv/40 dark:bg-red-950/50 dark:text-red-300 dark:border-red-700"
+                            : "bg-paper-100 dark:bg-blueprint-800 border-paper-300 dark:border-blueprint-700 text-ink-700 dark:text-slate-200"
+                        }`}
+                      >
+                        <Link2 className="w-3.5 h-3.5" />
+                        {segments.length > 0 ? "Reta (r) ligada" : "Unir Reta (r)"}
+                      </button>
+                    )}
+                    {[
+                      { deg: 0, label: "0° 3D" },
+                      { deg: 45, label: "45°" },
+                      { deg: 90, label: "90° Épura" },
+                    ].map((opt) => (
+                      <button
+                        key={opt.deg}
+                        type="button"
+                        onClick={() => {
+                          setAnimatingFold(false);
+                          setFoldAngle(opt.deg);
+                        }}
+                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-mono font-bold border transition ${
+                          Math.abs(foldAngle - opt.deg) < 4
+                            ? "bg-lt text-white border-lt"
+                            : "bg-paper-100 dark:bg-blueprint-800 border-paper-300 dark:border-blueprint-700 text-ink-700 dark:text-slate-300"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {mobileTab === "cenas" && (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-paper-100 dark:bg-blueprint-950 border border-paper-200 dark:border-blueprint-800">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <ProfessorAvatar
+                        professor="monge"
+                        size="sm"
+                        speaking={isSpeaking}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-extrabold text-ink-900 dark:text-white truncate">
+                          Prof. Monge · Narrador
+                        </div>
+                        <div className="text-[10.5px] text-ink-500 dark:text-slate-400 truncate">
+                          Ouça a leitura da cena atual
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        voice.speak(
+                          speakId,
+                          buildCurrentNarration(),
+                          "monge",
+                          voiceRate,
+                          customApiKey,
+                          ttsModelTier
+                        )
+                      }
+                      className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                        isSpeaking
+                          ? "bg-pv text-white"
+                          : "bg-ink-900 text-paper-50 dark:bg-sky-500 dark:text-blueprint-950"
+                      }`}
+                    >
+                      {isSpeaking ? (
+                        <>
+                          <VolumeX className="w-3.5 h-3.5" /> Parar
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="w-3.5 h-3.5" /> Ouvir
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleShare}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border bg-paper-100 dark:bg-blueprint-800 border-paper-300 dark:border-blueprint-700 text-ink-700 dark:text-slate-200"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span aria-live="polite">{linkCopied ? "Link copiado!" : "Compartilhar"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSave}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border bg-paper-100 dark:bg-blueprint-800 border-paper-300 dark:border-blueprint-700 text-ink-700 dark:text-slate-200"
+                    >
+                      <BookmarkPlus className="w-3.5 h-3.5" />
+                      {savedFeedback ? "Salvo!" : "Salvar cena"}
+                    </button>
+                  </div>
+
+                  {lineAnalysis && segments.length > 0 && (
+                    <div className="rounded-xl border border-amber-300/70 dark:border-amber-700/60 bg-amber-50/80 dark:bg-amber-950/30 p-2.5 text-[11px] text-ink-700 dark:text-slate-200">
+                      <div className="font-extrabold text-bisector dark:text-amber-300 mb-0.5">
+                        {lineAnalysis.summaryTitle}
+                      </div>
+                      <p className="leading-relaxed">{lineAnalysis.summaryText}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* DESKTOP REBATIMENTO CONTROL BAR */}
+          <div className="hidden lg:block rounded-2xl border border-paper-300 dark:border-blueprint-700 bg-paper-50 dark:bg-blueprint-900 p-3.5 shadow-draft space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <button
@@ -496,6 +1012,20 @@ export function LabStudio({
 
               <button
                 type="button"
+                data-toggle-pi2
+                onClick={() => setShowLateralPlane((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                  showLateralPlane
+                    ? "bg-violet-600 text-white border-violet-500 shadow-sm"
+                    : "bg-paper-100 text-ink-500 border-paper-300 dark:bg-blueprint-800 dark:text-slate-400 dark:border-blueprint-700"
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                Plano π&apos;&apos; (Triedro)
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setShowBisectors((v) => !v)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
                   showBisectors
@@ -568,7 +1098,7 @@ export function LabStudio({
 
           {/* Line / Multi-point Geometric Insight Banner (UERJ Ex. 1 & Ex. 2 magic!) */}
           {lineAnalysis && segments.length > 0 && (
-            <div className="rounded-2xl border border-amber-300/80 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/30 p-3.5 flex items-start gap-3">
+            <div className="hidden lg:flex rounded-2xl border border-amber-300/80 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/30 p-3.5 items-start gap-3">
               <Compass className="w-5 h-5 text-bisector shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <div className="text-xs font-extrabold uppercase tracking-wide text-bisector dark:text-amber-300">
@@ -582,8 +1112,8 @@ export function LabStudio({
           )}
         </div>
 
-        {/* RIGHT INSPECTOR SIDEBAR (Desktop) / CONTROL STACK (Mobile) */}
-        <div className="space-y-3">
+        {/* RIGHT INSPECTOR SIDEBAR (Desktop) */}
+        <div className="hidden lg:block space-y-3">
           {/* Narrator Card with Prof. Monge */}
           <div className="rounded-2xl border border-paper-300 dark:border-blueprint-700 bg-paper-50 dark:bg-blueprint-900 p-3.5 shadow-draft">
             <div className="flex items-center gap-3">
@@ -811,10 +1341,17 @@ export function LabStudio({
 
                 {/* Live Diedro & Epura Diagnosis Card */}
                 <div className="rounded-xl border border-paper-300 dark:border-blueprint-700 bg-paper-100/80 dark:bg-blueprint-950 p-3 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-ph/15 text-ph dark:bg-sky-500/20 dark:text-sky-300">
-                      {selectedInfo.title}
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-ph/15 text-ph dark:bg-sky-500/20 dark:text-sky-300">
+                        {selectedInfo.title}
+                      </span>
+                      {selectedTriedro && (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-violet-500/15 text-violet-700 dark:bg-violet-500/25 dark:text-violet-300">
+                          {selectedTriedro.badge}
+                        </span>
+                      )}
+                    </div>
                     <span className="font-mono text-xs font-bold text-ink-500 dark:text-slate-400">
                       (afast; cota) = {selectedInfo.signPattern}
                     </span>
@@ -838,6 +1375,14 @@ export function LabStudio({
                     </strong>{" "}
                     {selectedInfo.epuraDescription}
                   </p>
+                  {selectedTriedro && (
+                    <p className="text-xs text-violet-800 dark:text-violet-300 leading-relaxed pt-1 border-t border-paper-200 dark:border-blueprint-800">
+                      <strong className="text-violet-950 dark:text-violet-200">
+                        Plano Lateral ({labels.plShort}):
+                      </strong>{" "}
+                      {selectedTriedro.lateralDescription}
+                    </p>
+                  )}
                 </div>
               </>
             )}

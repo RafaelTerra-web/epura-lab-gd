@@ -314,6 +314,7 @@ export function sanitizeTutorContext(raw: unknown, subject: SubjectKey): TutorCo
       foldAngle: clampNum(gd.foldAngle, 0, 90, 0),
       showBisectors: gd.showBisectors === true,
       showXYZ: gd.showXYZ === true,
+      showLateralPlane: gd.showLateralPlane === true,
     } };
   } else if (subject === "calc1" && labs.calc1 && typeof labs.calc1 === "object") {
     out.lab = { calc1: {
@@ -490,7 +491,7 @@ export function buildGroundedPromptContext(ctx?: TutorContextPacket): string {
       .map((p) => formatPointCoords(p.label, p.x, p.y, p.z))
       .join(", ");
     lines.push(
-      `- Lab 3D/Épura aberto: pontos=[${pts || "nenhum"}], rebatimento=${ctx.lab.gd.foldAngle}°, bissetores=${ctx.lab.gd.showBisectors ? "ON" : "OFF"}`
+      `- Lab 3D/Épura aberto: pontos=[${pts || "nenhum"}], rebatimento=${ctx.lab.gd.foldAngle}°, bissetores=${ctx.lab.gd.showBisectors ? "ON" : "OFF"}, planoLateral=${ctx.lab.gd.showLateralPlane ? "ON (π'')" : "OFF"}`
     );
   } else if (ctx.lab?.calc1 && ctx.subject === "calc1") {
     lines.push(
@@ -583,6 +584,7 @@ export function sanitizeDirectorCommand(
   }
   if (typeof obj.showBisectors === "boolean") out.showBisectors = obj.showBisectors;
   if (typeof obj.showXYZ === "boolean") out.showXYZ = obj.showXYZ;
+  if (typeof obj.showLateralPlane === "boolean") out.showLateralPlane = obj.showLateralPlane;
 
   if (obj.spotlight && typeof obj.spotlight === "object") {
     const sp = obj.spotlight as Record<string, unknown>;

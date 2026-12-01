@@ -24,6 +24,7 @@ export interface TutorDirectorCommand {
   cameraPreset?: "iso" | "profile" | "front" | "top";
   showBisectors?: boolean;
   showXYZ?: boolean;
+  showLateralPlane?: boolean;
   spotlight?: LabSpotlight;
 }
 

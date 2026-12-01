@@ -197,6 +197,7 @@ export function formatTextForSpeech(
     .replace(/\\beta_\{?13\}?/g, "primeiro bissetor")
     .replace(/\\beta_\{?24\}?/g, "segundo bissetor")
     .replace(/\\Delta\b/g, "delta ")
+    .replace(/\\pi''/g, "pi duas linhas")
     .replace(/\\pi'/g, "pi linha")
     .replace(/\\pi\b/g, "pi ")
     .replace(/\\alpha\b/g, "alfa ")
@@ -244,6 +245,7 @@ export function formatTextForSpeech(
   text = text
     .replace(/β₁₃/g, "primeiro bissetor")
     .replace(/β₂₄/g, "segundo bissetor")
+    .replace(/π''/g, "pi duas linhas")
     .replace(/π'/g, "pi linha")
     .replace(/πA\b/g, "pi anterior")
     .replace(/πP\b/g, "pi posterior")
@@ -255,10 +257,11 @@ export function formatTextForSpeech(
     .replace(/\b3º(?![A-Za-z0-9])/g, "terceiro")
     .replace(/\b4º(?![A-Za-z0-9])/g, "quarto");
 
-  // Derivatives f''(x), f'(x), g'(x), A', B', r'
+  // Derivatives f''(x), f'(x), g'(x), A'', A', B', r'', r'
   text = text
     .replace(/\b([a-zA-Z])''\(/g, "$1 duas linhas de (")
     .replace(/\b([a-zA-Z])'\(/g, "$1 linha de (")
+    .replace(/\b([A-Za-z])''(?![A-Za-z(])/g, "$1 duas linhas")
     .replace(/\b([A-Za-z])'(?![A-Za-z])/g, "$1 linha");
 
   // Limits and roots
