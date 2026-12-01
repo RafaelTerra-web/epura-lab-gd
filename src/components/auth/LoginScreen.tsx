@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import type { AuthUser } from "@/lib/auth";
 import { sfx } from "@/lib/sfx";
+import { ExatasLabMark } from "../ExatasLabMark";
 import {
   AlertTriangle,
   ArrowRight,
@@ -10,7 +11,6 @@ import {
   Eye,
   EyeOff,
   KeyRound,
-  Layers,
   Lock,
   LogIn,
   Mail,
@@ -219,10 +219,8 @@ export function LoginScreen({
       <header className="relative z-10 border-b border-paper-300/80 dark:border-sky-400/15 bg-paper-50/85 dark:bg-[#0B1324]/80 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-ink-900 dark:bg-sky-500 text-paper-50 dark:text-slate-950 flex items-center justify-center shadow-sm">
-              <Layers className="w-5 h-5" />
-            </div>
-            <span className="font-display text-lg font-bold leading-none text-ink-900 dark:text-white">
+            <ExatasLabMark />
+            <span className="font-display text-lg font-bold leading-none tracking-tight text-ink-900 dark:text-white">
               ExatasLab
             </span>
           </div>

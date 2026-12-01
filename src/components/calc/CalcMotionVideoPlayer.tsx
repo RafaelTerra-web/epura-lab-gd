@@ -170,7 +170,7 @@ function CalcSceneCanvas({
       const lensX = 180 + smooth(0.25, 0.85, t) * 440;
       return (
         <g>
-          <text x="96" y="128" fontSize="28" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+          <text x="96" y="128" fontSize="28" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
             O que é um Número Real (ℝ)?
           </text>
           <text x="96" y="156" fontSize="14.5" fill="#94A3B8">
@@ -304,7 +304,7 @@ function CalcSceneCanvas({
       ];
       return (
         <g>
-          <text x="96" y="120" fontSize="24" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+          <text x="96" y="120" fontSize="24" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
             Irracionais (𝕀) &amp; Aproximação por Racionais
           </text>
           <text x="96" y="148" fontSize="13.5" fill="#94A3B8">
@@ -334,7 +334,7 @@ function CalcSceneCanvas({
     // conventions
     return (
       <g>
-        <text x="96" y="122" fontSize="24" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+        <text x="96" y="122" fontSize="24" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
           Convenções Oficiais do Caderno (UERJ)
         </text>
         {[
@@ -370,7 +370,7 @@ function CalcSceneCanvas({
       ];
       return (
         <g>
-          <text x="96" y="112" fontSize="23" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+          <text x="96" y="112" fontSize="23" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
             Tipos de Intervalos de Reta (I)
           </text>
           {rows.map((r) => {
@@ -405,7 +405,7 @@ function CalcSceneCanvas({
       const showInter = t > 0.5;
       return (
         <g>
-          <text x="96" y="114" fontSize="23" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+          <text x="96" y="114" fontSize="23" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
             Blocos Construtores · União (∪) vs Interseção (∩)
           </text>
           <defs>
@@ -446,7 +446,7 @@ function CalcSceneCanvas({
       const ray = easeOut((t - 0.5) * 2.5);
       return (
         <g>
-          <text x="96" y="114" fontSize="22" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+          <text x="96" y="114" fontSize="22" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
             Ex 1 do Caderno · Desigualdade do 1º Grau
           </text>
           <rect x="96" y="136" width="590" height="145" rx="18" fill="#0B1426" stroke="#38BDF8" strokeWidth="1.8" />
@@ -484,7 +484,7 @@ function CalcSceneCanvas({
       const c3 = Math.max(0.35, smooth(0.54, 0.74, t));
       return (
         <g>
-          <text x="96" y="108" fontSize="22" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+          <text x="96" y="108" fontSize="22" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
             Ex 2 do Caderno · Fatoração + Quadro de Sinais
           </text>
           <text x="96" y="140" fontSize="17" fontWeight="800" fill="#38BDF8" fontFamily="var(--font-mono), monospace">
@@ -575,7 +575,7 @@ function CalcSceneCanvas({
       ];
       return (
         <g>
-          <text x="96" y="108" fontSize="22" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+          <text x="96" y="108" fontSize="22" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
             f: A → B  (Domínio D_f · Contradomínio B · Imagem Im_f)
           </text>
           <ellipse cx="220" cy="260" rx="84" ry="120" fill="rgba(56,189,248,0.12)" stroke="#38BDF8" strokeWidth="2.8" />
@@ -775,7 +775,7 @@ function CalcSceneCanvas({
       const ballX = 120 + (t * 530);
       return (
         <g>
-          <text x="96" y="122" fontSize="24" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+          <text x="96" y="122" fontSize="24" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
             Função Composta: (f ∘ g)(x) = f(g(x))
           </text>
           <line x1="120" y1="265" x2="660" y2="265" stroke="#475569" strokeWidth="4" strokeDasharray="8 6" />
@@ -934,7 +934,7 @@ function CalcSceneCanvas({
   ];
   return (
     <g>
-      <text x="96" y="122" fontSize="24" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+      <text x="96" y="122" fontSize="24" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
         Roteiro de Aprovação · Prof. Mateus Spezia (UERJ)
       </text>
       {cards.map((c) => {

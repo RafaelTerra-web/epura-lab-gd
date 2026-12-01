@@ -845,7 +845,7 @@ function MotionCanvas({
                     fontSize="40"
                     fontWeight="800"
                     fill="#F8FAFC"
-                    fontFamily="var(--font-display), serif"
+                    fontFamily="var(--font-display)"
                     transform={popTransform(280, 184, 1 + 0.045 * rx3d.pulse, rx3d.wiggle * 1.2)}
                   >
                     Do Espaço 3D para a
@@ -856,7 +856,7 @@ function MotionCanvas({
                     fontSize="40"
                     fontWeight="800"
                     fill="#FDE68A"
-                    fontFamily="var(--font-display), serif"
+                    fontFamily="var(--font-display)"
                     transform={popTransform(250, 244, 1 + 0.045 * paperRx.pulse, paperRx.wiggle * 1.4)}
                   >
                     Folha Plana 2D
@@ -936,7 +936,7 @@ function MotionCanvas({
                       <text x="58" y="138" fontSize="13" fontWeight="800" fill="#38BDF8" fontFamily="var(--font-mono), monospace">
                         EXPERIÊNCIA MENTAL
                       </text>
-                      <text x="58" y="182" fontSize="34" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+                      <text x="58" y="182" fontSize="34" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
                         Imagine uma
                       </text>
                       <text
@@ -945,7 +945,7 @@ function MotionCanvas({
                         fontSize="34"
                         fontWeight="800"
                         fill="#FDE68A"
-                        fontFamily="var(--font-display), serif"
+                        fontFamily="var(--font-display)"
                         transform={popTransform(170, 214, 1 + 0.045 * Math.sin(flyPhase * Math.PI))}
                       >
                         Mosca na Sala
@@ -1121,7 +1121,7 @@ function MotionCanvas({
                         fontSize="42"
                         fontWeight="800"
                         fill="#FFFFFF"
-                        fontFamily="var(--font-display), serif"
+                        fontFamily="var(--font-display)"
                         transform={popTransform(520, 190, 1 + 0.04 * mongeRx.pulse)}
                       >
                         Gaspard Monge
@@ -1819,7 +1819,7 @@ function MotionCanvas({
                     fontSize="38"
                     fontWeight="800"
                     fill="#FFFFFF"
-                    fontFamily="var(--font-display), serif"
+                    fontFamily="var(--font-display)"
                     transform={popTransform(360, 186, 1 + 0.04 * sRx.pulse)}
                   >
                     Casos Especiais &amp; Bissetores
@@ -1971,7 +1971,7 @@ function MotionCanvas({
                     <text x="357" y="146" textAnchor="middle" fontSize="15" fontWeight="800" fill="#FB7185" fontFamily="var(--font-mono), monospace">
                       SLIDE DA AULA 1 · UERJ
                     </text>
-                    <text x="357" y="200" textAnchor="middle" fontSize="34" fontWeight="800" fill="#FFFFFF" fontFamily="var(--font-display), serif">
+                    <text x="357" y="200" textAnchor="middle" fontSize="34" fontWeight="800" fill="#FFFFFF" fontFamily="var(--font-display)">
                       Resolução dos Exercícios 1 e 2
                     </text>
                     <text x="357" y="252" textAnchor="middle" fontSize="14.5" fontWeight="700" fill="#FDE68A" fontFamily="var(--font-mono), monospace">
@@ -2182,7 +2182,7 @@ function MotionCanvas({
                   <text x="428" y="134" fontSize="13" fontWeight="800" fill="#FCA5A5" fontFamily="var(--font-mono), monospace">
                     MUNDO MONITOR · GAMES &amp; WEBGL
                   </text>
-                  <text x="428" y="182" fontSize="34" fontWeight="800" fill="#FFFFFF" fontFamily="var(--font-display), serif">
+                  <text x="428" y="182" fontSize="34" fontWeight="800" fill="#FFFFFF" fontFamily="var(--font-display)">
                     Padrão Y-Up
                   </text>
                   <text x="428" y="218" fontSize="14" fill="#E2E8F0">
@@ -2240,7 +2240,7 @@ function MotionCanvas({
                   <text x="428" y="134" fontSize="13" fontWeight="800" fill="#7DD3FC" fontFamily="var(--font-mono), monospace">
                     MUNDO PRANCHETA · UERJ &amp; CAD
                   </text>
-                  <text x="428" y="182" fontSize="34" fontWeight="800" fill="#FFFFFF" fontFamily="var(--font-display), serif">
+                  <text x="428" y="182" fontSize="34" fontWeight="800" fill="#FFFFFF" fontFamily="var(--font-display)">
                     Padrão Z-Up
                   </text>
                   <text x="428" y="218" fontSize="14" fill="#E2E8F0">

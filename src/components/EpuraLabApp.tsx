@@ -35,6 +35,7 @@ import { TutorDrawer } from "./TutorDrawer";
 import { LiveProfessorSidebar } from "./LiveProfessorSidebar";
 import { ProfessorAvatar } from "./ProfessorAvatar";
 import { SubjectPortal } from "./SubjectPortal";
+import { ExatasLabMark } from "./ExatasLabMark";
 import { LoginScreen } from "./auth/LoginScreen";
 import { UserAccountMenu } from "./auth/UserAccountMenu";
 import { WhitelistManagerModal } from "./auth/WhitelistManagerModal";
@@ -49,7 +50,6 @@ import { PhysicsLabStudio } from "./physics/PhysicsLabStudio";
 import { PhysicsPracticeArena } from "./physics/PhysicsPracticeArena";
 import { PhysicsGuideView } from "./physics/PhysicsGuideView";
 import {
-  Atom,
   Award,
   BookOpen,
   Calendar,
@@ -780,9 +780,7 @@ export function EpuraLabApp() {
     return (
       <div className="min-h-screen drafting-bg bg-paper-50 dark:bg-[#0B1324] flex items-center justify-center p-6">
         <div className="studio-glass-panel rounded-2xl border border-paper-300 dark:border-sky-400/25 px-6 py-5 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-400 flex items-center justify-center animate-pulse">
-            <Layers className="w-4 h-4" />
-          </div>
+          <ExatasLabMark size={32} />
           <div>
             <div className="font-display text-sm font-bold text-ink-900 dark:text-white">
               ExatasLab
@@ -847,13 +845,6 @@ export function EpuraLabApp() {
     );
   }
 
-  const headerEmblemClass =
-    activeSubject === "fis1"
-      ? "bg-orange-500 text-white"
-      : activeSubject === "calc1"
-        ? "bg-lt dark:bg-teal-400 text-white dark:text-blueprint-950"
-        : "bg-ink-900 dark:bg-sky-500 text-paper-50 dark:text-blueprint-950";
-
   const headerBadgeClass =
     activeSubject === "fis1"
       ? "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
@@ -874,21 +865,13 @@ export function EpuraLabApp() {
                 sfx.click();
                 setActiveSubject("hub");
               }}
-              className="flex items-center gap-2 text-left group shrink-0"
+              className="flex items-center gap-2 text-left shrink-0"
               title="Voltar ao Menu de Disciplinas"
             >
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shadow-sm group-hover:scale-105 transition ${headerEmblemClass}`}>
-                {activeSubject === "fis1" ? (
-                  <Atom className="w-5 h-5" />
-                ) : activeSubject === "calc1" ? (
-                  <TrendingUp className="w-5 h-5" />
-                ) : (
-                  <Compass className="w-5 h-5" />
-                )}
-              </div>
+              <ExatasLabMark />
               <div className="shrink-0">
                 <div className="flex items-center gap-1.5 whitespace-nowrap">
-                  <span className="font-display text-lg font-bold leading-none text-ink-900 dark:text-white">
+                  <span className="font-display text-lg font-bold leading-none tracking-tight text-ink-900 dark:text-white">
                     ExatasLab
                   </span>
                   <span className={`hidden 2xl:inline-flex px-1.5 py-0.5 rounded-md text-[10px] font-mono font-extrabold ${headerBadgeClass}`}>

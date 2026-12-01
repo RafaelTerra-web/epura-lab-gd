@@ -3,9 +3,9 @@
 @tailwind utilities;
 
 :root {
-  --font-display: "Fraunces", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: var(--font-exatas-display, system-ui), system-ui, sans-serif;
+  --font-sans: var(--font-exatas-sans, system-ui), system-ui, sans-serif;
+  --font-mono: var(--font-exatas-mono, ui-monospace), ui-monospace, monospace;
 }
 
 @layer base {

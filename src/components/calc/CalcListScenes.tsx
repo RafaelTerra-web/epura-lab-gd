@@ -196,7 +196,7 @@ function StepBoard({
 }) {
   return (
     <g>
-      <text x="86" y="114" fontSize="21" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+      <text x="86" y="114" fontSize="21" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
         {title}
       </text>
       {lines.map((ln, idx) => {
@@ -322,7 +322,7 @@ export function CalcListSceneCanvas({
       const diagP = Math.max(0.35, easeOut(t * 2.2));
       return (
         <g>
-          <text x="86" y="114" fontSize="21" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+          <text x="86" y="114" fontSize="21" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
             Diagonal do Quadrado de Lado 1 · Teorema de Pitágoras
           </text>
           <rect x="120" y="160" width="180" height="180" rx="6" fill="rgba(56,189,248,0.12)" stroke="#38BDF8" strokeWidth="3" />
@@ -399,7 +399,7 @@ export function CalcListSceneCanvas({
     const midPos = isMax ? (mPos + 610) / 2 : (175 + mPos) / 2;
     return (
       <g>
-        <text x="86" y="122" fontSize="21" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+        <text x="86" y="122" fontSize="21" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
           {isMax ? "Por que (1, 3) NÃO tem Maior Elemento?" : "Por que (1, 3) NÃO tem Menor Elemento?"}
         </text>
         <rect x="86" y="148" width="626" height="238" rx="18" fill="#0A1324" stroke="#2DD4BF" strokeWidth="1.8" />
@@ -430,7 +430,7 @@ export function CalcListSceneCanvas({
       const r2 = 1;
       return (
         <g>
-          <text x="86" y="108" fontSize="20" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+          <text x="86" y="108" fontSize="20" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
             {isA ? "(a) (x − 1)(x + 3) ≤ 0 · Quadro de Sinais" : "(b) (x − 1) / (x + 2) > 0 · Quadro de Sinais"}
           </text>
           <rect x="86" y="128" width="626" height="200" rx="16" fill="#0A1324" stroke="#334155" strokeWidth="2" />
@@ -536,7 +536,7 @@ export function CalcListSceneCanvas({
       const tk = [-3, -2, -1, 0, 1, 2, 3].map((v) => ({ v }));
       return (
         <g>
-          <text x="86" y="114" fontSize="20" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+          <text x="86" y="114" fontSize="20" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
             (d) p(x) = √((x − 1)/(x + 2)) · Quociente Inteiro ≥ 0!
           </text>
           <rect x="86" y="136" width="626" height="252" rx="18" fill="#0A1324" stroke="#38BDF8" strokeWidth="1.8" />
@@ -940,7 +940,7 @@ export function CalcListSceneCanvas({
       const py = cy - R * Math.sin(ang);
       return (
         <g>
-          <text x="86" y="112" fontSize="20" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+          <text x="86" y="112" fontSize="20" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
             {sc === "unit-circle" ? "(a) Círculo Unitário (r = 1) ⇒ cos x, sin x ∈ [−1, 1]" : "(b) Período 2π: +2π radianos = 1 Volta Completa!"}
           </text>
           <line x1={cx - 132} y1={cy} x2={cx + 132} y2={cy} stroke="#64748B" strokeWidth="1.8" />
@@ -1078,7 +1078,7 @@ export function CalcListSceneCanvas({
       const tk = [-2, -1, 0, 1, 2, 3, 4, 5, 6].map((v) => ({ v }));
       return (
         <g>
-          <text x="86" y="114" fontSize="20" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+          <text x="86" y="114" fontSize="20" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
             (c) Interpretação como Distância até o Centro x = 2!
           </text>
           <rect x="86" y="138" width="626" height="252" rx="18" fill="#0A1324" stroke="#F43F5E" strokeWidth="1.8" />
@@ -1111,7 +1111,7 @@ export function CalcListSceneCanvas({
       const fillH = 44 + Math.min(100, vAnim * 14);
       return (
         <g>
-          <text x="86" y="112" fontSize="20" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display), serif">
+          <text x="86" y="112" fontSize="20" fontWeight="800" fill="#F8FAFC" fontFamily="var(--font-display)">
             (a) Tanque de Mistura Salina · Deduzindo C(v)
           </text>
           {/* Animated Salt Tank */}

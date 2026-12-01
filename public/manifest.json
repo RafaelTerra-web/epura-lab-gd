@@ -4,7 +4,11 @@
   "description": "Plataforma interativa de Engenharia (UERJ): Geometria Descritiva (3D + Épura), Cálculo I e Física Teórica I.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FAF8F3",
-  "theme_color": "#1E56A0",
+  "background_color": "#0B1220",
+  "theme_color": "#0B1220",
+  "icons": [
+    { "src": "/brand/exataslab-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/brand/exataslab-icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
   "orientation": "any"
 }
