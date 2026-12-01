@@ -1,4 +1,12 @@
+import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { getAuthenticatedUser } from "@/lib/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
+import {
+  formatTextForSpeech,
+  segmentTextForTts,
+  type SpeechSubject,
+} from "@/lib/speech-formatter";
 
 function cleanGeminiTtsPcm(pcmBuffer: Buffer, sampleRate = 24000): Buffer {
   const totalSamples = Math.floor(pcmBuffer.length / 2);
@@ -72,41 +80,101 @@ function pcm16ToWav(pcmBuffer: Buffer, sampleRate = 24000, channels = 1): Buffer
 
 type TtsTier = "gemini-3.8-flash-tts" | "gemini-3.8-flash-lite-tts";
 
-function sanitizeForSpeech(input: string): string {
-  return input
-    .replace(/β₁₃/g, "primeiro bissetor")
-    .replace(/β₂₄/g, "segundo bissetor")
-    .replace(/π'/g, "pi linha")
-    .replace(/πA/g, "pi anterior")
-    .replace(/πP/g, "pi posterior")
-    .replace(/π/g, "pi")
-    .replace(/≡/g, " coincide com ")
-    .replace(/\b([A-Za-z])'/g, "$1 linha")
-    .replace(/\bLT\b/g, "Linha de Terra")
-    .replace(/−(\d)/g, "menos $1")
-    .replace(/\s+/g, " ")
-    .trim();
+interface CachedTtsEntry {
+  audioBase64: string;
+  mimeType: string;
+  modelUsed: string;
+  voiceName: string;
+}
+
+const MAX_SERVER_TTS_CACHE = 48;
+const serverTtsCache = new Map<string, CachedTtsEntry>();
+
+function cacheGet(key: string): CachedTtsEntry | undefined {
+  const val = serverTtsCache.get(key);
+  if (!val) return undefined;
+  // Refresh LRU order
+  serverTtsCache.delete(key);
+  serverTtsCache.set(key, val);
+  return val;
+}
+
+function cacheSet(key: string, entry: CachedTtsEntry): void {
+  if (serverTtsCache.has(key)) serverTtsCache.delete(key);
+  serverTtsCache.set(key, entry);
+  if (serverTtsCache.size > MAX_SERVER_TTS_CACHE) {
+    const oldest = serverTtsCache.keys().next().value;
+    if (oldest) serverTtsCache.delete(oldest);
+  }
 }
 
 export async function POST(req: NextRequest) {
   try {
+    const user = await getAuthenticatedUser(req);
+    if (!user) {
+      return NextResponse.json(
+        { error: "Autenticação necessária." },
+        { status: 401, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    const rl = checkRateLimit(`tts:${user.id}`, 60, 5 * 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        {
+          fallback: true,
+          reason: "rate_limited",
+          retryAfterSec: rl.retryAfterSec,
+        },
+        {
+          status: 429,
+          headers: {
+            "Cache-Control": "no-store",
+            "Retry-After": String(rl.retryAfterSec),
+          },
+        }
+      );
+    }
+
     const body = (await req.json()) as {
-      text?: string;
+      text?: unknown;
       professor?: "monge" | "epura" | "dialogue";
+      subject?: SpeechSubject;
       modelTier?: TtsTier;
-      customApiKey?: string;
+      customApiKey?: unknown;
     };
 
-    const text = (body.text ?? "").trim().slice(0, 1400);
-    if (!text) {
+    const rawText = typeof body.text === "string" ? body.text.trim() : "";
+    if (!rawText) {
       return NextResponse.json({ error: "Texto vazio" }, { status: 400 });
     }
 
-    const apiKey = (body.customApiKey || process.env.GEMINI_API_KEY || "").trim();
+    const subject: SpeechSubject | undefined =
+      body.subject === "fis1" || body.subject === "calc1" || body.subject === "gd"
+        ? body.subject
+        : undefined;
+
+    // Format for speech BEFORE enforcing single-segment cap (never cuts mid-word or mid-formula)
+    let spoken = formatTextForSpeech(rawText, subject);
+    if (!spoken) {
+      return NextResponse.json({ error: "Texto vazio após formatação" }, { status: 400 });
+    }
+    if (spoken.length > 1200) {
+      const segs = segmentTextForTts(rawText, {
+        firstChunkMaxChars: 1000,
+        maxChars: 1000,
+        subject,
+      });
+      spoken = segs[0]?.spokenText ?? spoken.slice(0, 1000);
+    }
+
+    const customKey =
+      typeof body.customApiKey === "string" ? body.customApiKey.trim() : "";
+    const apiKey = (customKey || process.env.GEMINI_API_KEY || "").trim();
     if (!apiKey) {
       return NextResponse.json(
         { fallback: true, reason: "no_api_key" },
-        { status: 200 }
+        { status: 200, headers: { "Cache-Control": "no-store" } }
       );
     }
 
@@ -115,55 +183,86 @@ export async function POST(req: NextRequest) {
         ? "gemini-3.8-flash-lite-tts"
         : "gemini-3.8-flash-tts";
 
+    // Preserve consistent warm male professor voice ("Charon")
+    const voiceName = "Charon";
+
+    const cacheKey = crypto
+      .createHash("sha256")
+      .update(`${preferredTier}:${voiceName}:${spoken}`)
+      .digest("hex");
+
+    if (!customKey) {
+      const hit = cacheGet(cacheKey);
+      if (hit) {
+        return NextResponse.json(
+          { fallback: false, ...hit, cached: true },
+          { headers: { "Cache-Control": "private, max-age=3600" } }
+        );
+      }
+    }
+
     const modelsToTry =
       preferredTier === "gemini-3.8-flash-lite-tts"
         ? ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]
         : ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"];
 
-    // Always use warm male professor voice (Charon) by default for consistent male narrator persona
     const speechConfig = {
       voiceConfig: {
         prebuiltVoiceConfig: {
-          voiceName: "Charon",
+          voiceName,
         },
       },
     };
 
-    const parts = [
-      {
-        text: sanitizeForSpeech(
-          text
-            .replace(/^prof\.?\s*monge\s*:/gim, "")
-            .replace(/^profa\.?\s*[eé]pura\s*:/gim, "")
-        ),
-      },
-    ];
-
     let lastStatus = 0;
-    let lastDetail = "";
 
     for (const model of modelsToTry) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig,
+      const timeoutSignal = AbortSignal.timeout(18_000);
+      const signal =
+        typeof AbortSignal.any === "function"
+          ? AbortSignal.any([req.signal, timeoutSignal])
+          : timeoutSignal;
+
+      let res: Response;
+      try {
+        res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
           },
-        }),
-      });
+          signal,
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: spoken }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig,
+            },
+          }),
+        });
+      } catch (err) {
+        if (req.signal.aborted) {
+          return NextResponse.json(
+            { fallback: true, reason: "aborted" },
+            { status: 499 }
+          );
+        }
+        const isTimeout = err instanceof Error && err.name === "TimeoutError";
+        lastStatus = isTimeout ? 504 : 502;
+        continue;
+      }
 
       if (!res.ok) {
         lastStatus = res.status;
-        lastDetail = (await res.text().catch(() => "")).slice(0, 220);
-        // If credits depleted (402) or invalid key (400/401/403), don't retry further models
-        if (res.status === 402 || res.status === 401 || res.status === 403) {
+        // Short-circuit on invalid key, billing, or quota errors (do not waste a 2nd call)
+        if (
+          res.status === 400 ||
+          res.status === 401 ||
+          res.status === 402 ||
+          res.status === 403 ||
+          res.status === 429
+        ) {
           break;
         }
         continue;
@@ -201,35 +300,47 @@ export async function POST(req: NextRequest) {
         outMime = "audio/wav";
       }
 
-      return NextResponse.json({
-        fallback: false,
+      const entry: CachedTtsEntry = {
         audioBase64: outBuffer.toString("base64"),
         mimeType: outMime,
         modelUsed: model,
-        voiceName: "Charon",
-      });
+        voiceName,
+      };
+      if (!customKey) {
+        cacheSet(cacheKey, entry);
+      }
+
+      return NextResponse.json(
+        { fallback: false, ...entry },
+        {
+          headers: {
+            "Cache-Control": customKey ? "no-store" : "private, max-age=3600",
+          },
+        }
+      );
     }
 
+    const reason =
+      lastStatus === 402
+        ? "credits_depleted"
+        : lastStatus === 429
+          ? "quota_exceeded"
+          : lastStatus === 401 || lastStatus === 403 || lastStatus === 400
+            ? "auth_error"
+            : lastStatus === 504
+              ? "upstream_timeout"
+              : lastStatus
+                ? `gemini_http_${lastStatus}`
+                : "empty_audio_payload";
+
     return NextResponse.json(
-      {
-        fallback: true,
-        reason:
-          lastStatus === 402
-            ? "credits_depleted"
-            : lastStatus
-              ? `gemini_http_${lastStatus}`
-              : "empty_audio_payload",
-        detail: lastDetail,
-      },
-      { status: 200 }
+      { fallback: true, reason },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
     );
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      {
-        fallback: true,
-        reason: err instanceof Error ? err.message : "unknown_error",
-      },
-      { status: 200 }
+      { fallback: true, reason: "tts_internal_error" },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
     );
   }
 }

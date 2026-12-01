@@ -5,6 +5,13 @@ import {
   TutorApiResponse,
   TutorDirectorCommand,
 } from "@/lib/director";
+import { getAuthenticatedUser } from "@/lib/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
+import type { TutorAction, TutorContextPacket } from "@/lib/tutor-types";
+import {
+  buildGroundedPromptContext,
+  validateTutorActions,
+} from "@/lib/server/tutor-context-resolver";
 
 interface ContextPoint {
   label: string;
@@ -586,91 +593,464 @@ function buildLocalPhysicsResponse(question: string): TutorApiResponse {
   };
 }
 
-export async function POST(req: NextRequest) {
-  try {
-    const body = (await req.json()) as {
-      question?: string;
-      subject?: "gd" | "calc1" | "fis1";
-      contextPoints?: ContextPoint[];
-      customApiKey?: string;
-    };
-    const question = (body.question ?? "").trim();
-    const subject =
-      body.subject === "fis1" ? "fis1" : body.subject === "calc1" ? "calc1" : "gd";
-    if (!question) {
-      return NextResponse.json({ error: "Pergunta vazia" }, { status: 400 });
-    }
+const NO_STORE = { "Cache-Control": "no-store" };
+const META_START = "<<<EXATAS_META>>>";
+const META_END = "<<<END_META>>>";
 
-    const apiKey = (body.customApiKey || process.env.GEMINI_API_KEY || "").trim();
-    if (apiKey) {
-      const pointsDesc = (body.contextPoints ?? [])
-        .map((p) => formatPointCoords(p.label, p.x, p.y, p.z))
-        .join(", ");
+function buildContextualFallback(
+  subject: "gd" | "calc1" | "fis1",
+  question: string,
+  contextPoints?: ContextPoint[],
+  ctx?: TutorContextPacket
+): TutorApiResponse & { actions?: TutorAction[] } {
+  const base =
+    subject === "fis1"
+      ? buildLocalPhysicsResponse(question)
+      : subject === "calc1"
+        ? buildLocalCalcResponse(question)
+        : buildLocalDirectorResponse(question, contextPoints);
 
-      const systemPrompt =
-        subject === "fis1"
-          ? `Você é o professor interativo de Física Teórica e Experimental I da UERJ.
-Você domina:
-- Aulas 1 a 3: movimento, referencial, posição x(t), velocidade média, paradoxo real de Usain Bolt nos 100m (atrás nos primeiros 20m, pico ~44 km/h entre 60–80m, por que v_méd engana), limite Δt → 0, Binômio de Newton / Triângulo de Pascal, prova e uso da regra da potência x = c·tⁿ ⇒ v = c·n·tⁿ⁻¹, regra da soma, derivadas de constantes/lineares/raízes/negativos, aceleração instantânea a = dv/dt (cascata x→v→a, ex: t¹⁰ → 10t⁹ → 90t⁸), movimento plano 2D por projeção de sombras r(t)=(x(t),y(t)), e o exercício Top 10 r(t)=(40t, -5t²+30t).
-- Listas P1 (18 questões: cinemática 2D Q01/Q05/Q09/Q11/Q14/Q15, Leis de Newton, conservação de energia e trabalho ∫F·dr) e P2 (15 questões: colisões, pêndulo balístico, centro de massa, estática, torque e momento de inércia).
-Responda EXCLUSIVAMENTE em JSON válido:
-{
-  "answer": "Explicação calorosa, super didática e passo a passo em português do Brasil (2 a 5 frases).",
-  "professor": "monge"
-}
-Dúvida do aluno: ${question}`
-          : subject === "calc1"
-            ? `Você é o tutor interativo de Cálculo I e Pré-Cálculo da UERJ (baseado em Stewart Vol. 1, Guidorizzi Vol. 1 e ementa do Prof. Mateus Spezia: 1) Funções, Limites, Continuidade, TVI; 2) Derivadas, Cadeia, Aproximação Linear; 3) Aplicações, Máx/Mín, TVM, Concavidade, Otimização, L'Hôpital; 4) Integração Indefinida e Métodos).
-Responda EXCLUSIVAMENTE em JSON válido:
-{
-  "answer": "Explicação calorosa, clara e didática em português do Brasil (2 a 4 frases), usando exemplos concretos e fáceis de visualizar.",
-  "professor": "monge"
-}
-Dúvida do aluno: ${question}`
-            : `Você é o Prof. Monge, professor interativo de Geometria Descritiva da UERJ com controle ao vivo de um Laboratório 3D + Épura 2D.
-Convenção brasileira (Z-Up): ponto espacial (A)(abscissa; afastamento; cota) = (x; y; z). Projeção horizontal A em π, vertical A' em π'. No rebatimento (90° horário), cota + sobe (A') e afastamento + DESCE (A). Em Computação 3D (Three.js/Unity Y-Up), o mesmo ponto vira Vector3(x, z, y).
-
-Responda EXCLUSIVAMENTE em JSON válido neste formato:
-{
-  "answer": "Explicação calorosa, didática e direta em português do Brasil (2 a 4 frases) referenciando o que você acabou de circular/destacar no Lab.",
-  "professor": "monge" | "epura",
-  "director": {
-    "presetId": "opcional: uerj-ex1 | uerj-ex2 | four-diedros | bisectors | special-planes",
-    "points": [{"label": "A", "x": 2, "y": -3, "z": 4}],
-    "connectLine": false,
-    "foldAngle": 0 ou 90,
-    "cameraPreset": "iso" | "profile" | "front" | "top",
-    "showBisectors": false,
-    "showXYZ": true,
-    "spotlight": {
-      "target": "lt" | "abscissa" | "afastamento" | "cota" | "point_space" | "origin" | "coincident" | "line",
-      "pointLabel": "A",
-      "caption": "Rótulo curto (máx 34 caracteres) exibido no círculo de destaque"
+  const actions: TutorAction[] = [];
+  if (ctx?.video && ctx.video.episodeScenes.length > 0) {
+    const curScene =
+      ctx.video.episodeScenes[ctx.video.sceneIndex] ?? ctx.video.episodeScenes[0];
+    const qLower = question.toLowerCase();
+    if (
+      qLower.includes("esta parte") ||
+      qLower.includes("não entendi") ||
+      qLower.includes("nao entendi") ||
+      qLower.includes("outra forma") ||
+      qLower.includes("passo anterior")
+    ) {
+      const targetScene =
+        qLower.includes("passo anterior") && ctx.video.sceneIndex > 0
+          ? ctx.video.episodeScenes[ctx.video.sceneIndex - 1]
+          : curScene;
+      const mins = Math.floor(targetScene.startSec / 60);
+      const secs = Math.floor(targetScene.startSec % 60);
+      const clock = `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+      actions.push({
+        type: "jump_video_time",
+        playerId: ctx.video.playerId,
+        episodeId: ctx.video.episodeId,
+        timeSec: Math.round(targetScene.startSec),
+        label: `Rever ${clock} — ${targetScene.label.slice(0, 34)}`,
+      });
+      return {
+        ...base,
+        answer: `Sobre "${curScene.label}" em ${ctx.video.episodeTitle}: ${base.answer}`,
+        actions,
+      };
     }
   }
+
+  return { ...base, actions };
 }
-Omitir "presetId" se usar "points" customizados, e omitir ambos se quiser destacar os pontos já presentes na prancheta. Coordenadas devem ficar entre -5 e +5.
 
-Pontos atuais na prancheta: ${pointsDesc || "nenhum"}.
-Dúvida do aluno: ${question}`;
+function buildSystemInstruction(
+  subject: "gd" | "calc1" | "fis1",
+  groundedContext: string,
+  pointsDesc: string
+): string {
+  const roleBase =
+    subject === "fis1"
+      ? `Você é o Professor IA de Física Teórica e Experimental I da UERJ (ExatasLab).
+Domine com clareza: Cinemática (referencial, Usain Bolt 100m, limite Δt → 0), Triângulo de Pascal e Regra da Potência (x = c·tⁿ ⇒ v = c·n·tⁿ⁻¹), Aceleração a = dv/dt, Movimento Plano 2D por sombras r(t)=(x(t),y(t)), exercício Top 10 r(t)=(40t, -5t²+30t), e Listas P1 e P2.`
+      : subject === "calc1"
+        ? `Você é o Professor IA de Cálculo I e Pré-Cálculo da UERJ (ExatasLab · Stewart & Guidorizzi · Prof. Mateus Spezia).
+Domine com clareza: Conjuntos ℕ⊂ℤ⊂ℚ⊂ℝ, Intervalos, Inequações, Domínio Natural, Raízes, Lista 1 (Q01–Q18), Limites (0/0, continuidade, TVI), Derivadas (definição, regra da potência, cadeia, tangente) e Integrais.`
+        : `Você é o Prof. Monge, Professor IA de Geometria Descritiva da UERJ (ExatasLab) com controle ao vivo do Laboratório 3D + Épura 2D.
+Convenção brasileira (Z-Up): (A)(abscissa; afastamento; cota) = (x; y; z). Projeção horizontal A em π, vertical A' em π'. No rebatimento (90° horário), cota + sobe (A') e afastamento + DESCE (A). Em Three.js/Unity (Y-Up), equivale a Vector3(x, z, y). Pontos na prancheta: ${pointsDesc || "nenhum"}.`;
 
-      for (const model of ["gemini-3.8-flash", "gemini-3.7-flash"]) {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-goog-api-key": apiKey,
-            },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: systemPrompt }] }],
-              generationConfig: {
-                responseMimeType: "application/json",
-              },
-            }),
+  const actionGuide =
+    subject === "gd"
+      ? `Se (e somente se) for realmente útil destacar no Lab 3D ou pular para um capítulo verificado da aula, adicione NO FINAL da resposta (nunca antes!) exatamente este bloco:
+${META_START}{"director":{"presetId":"uerj-ex1|uerj-ex2|four-diedros|bisectors|special-planes","foldAngle":0,"spotlight":{"target":"lt|abscissa|afastamento|cota|point_space|origin|coincident|line","pointLabel":"A","caption":"Rótulo curto"}},"actions":[{"type":"jump_video_time","playerId":"gd_motion","episodeId":"...","timeSec":12,"label":"Ir para 0:12"}]}${META_END}`
+      : subject === "calc1"
+        ? `Se (e somente se) for útil abrir o Lab de Funções ou pular para um capítulo verificado da aula, adicione NO FINAL da resposta:
+${META_START}{"actions":[{"type":"open_calc_lab","label":"Abrir no Lab de Funções","presetId":"u2-secant-tangent"},{"type":"jump_video_time","playerId":"calc_list","episodeId":"...","timeSec":12,"label":"Ir para 0:12"}]}${META_END}`
+        : `Se (e somente se) for útil abrir o Lab de Física ou pular para um capítulo verificado da aula, adicione NO FINAL da resposta:
+${META_START}{"actions":[{"type":"open_physics_lab","label":"Abrir no Lab de Física","state":{"subMode":"bolt","boltTime":2.88}},{"type":"jump_video_time","playerId":"fis_motion","episodeId":"...","timeSec":12,"label":"Ir para 0:12"}]}${META_END}`;
+
+  return `${roleBase}
+
+REGRAS PEDAGÓGICAS OBRIGATÓRIAS:
+1. Responda em português do Brasil caloroso, direto e extremamente didático (3 a 6 frases bem estruturadas, fáceis de ouvir em voz alta).
+2. Conecte sua explicação diretamente ao que o aluno está vendo na tela agora, quando houver contexto.
+3. NUNCA invente timestamps, capítulos, fórmulas ou presets que não existam no contexto fornecido.
+4. Escreva expressões matemáticas de forma legível (ex.: f'(x) = 2x, x² + 1, Δt → 0), sem blocos LaTeX complexos desnecessários.
+5. ${actionGuide}
+
+${groundedContext}`;
+}
+
+function parseTrailingMeta(
+  fullText: string,
+  subject: "gd" | "calc1" | "fis1"
+): { cleanText: string; actions: TutorAction[]; director?: TutorDirectorCommand } {
+  const startIdx = fullText.indexOf(META_START);
+  if (startIdx === -1) {
+    return { cleanText: fullText.trim(), actions: [] };
+  }
+  const cleanText = fullText.slice(0, startIdx).trim();
+  const afterStart = fullText.slice(startIdx + META_START.length);
+  const endIdx = afterStart.indexOf(META_END);
+  const jsonSlice = (endIdx >= 0 ? afterStart.slice(0, endIdx) : afterStart).trim();
+
+  try {
+    const parsed = JSON.parse(jsonSlice) as {
+      actions?: unknown;
+      director?: unknown;
+    };
+    const validated = validateTutorActions(parsed.actions, parsed.director, subject);
+    return {
+      cleanText,
+      actions: validated.actions,
+      director: validated.director,
+    };
+  } catch {
+    return { cleanText, actions: [] };
+  }
+}
+
+function sseEncode(event: string, data: unknown): Uint8Array {
+  return new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+export async function POST(req: NextRequest) {
+  let subject: "gd" | "calc1" | "fis1" = "gd";
+  let question = "";
+  let contextPoints: ContextPoint[] | undefined;
+  let tutorContext: TutorContextPacket | undefined;
+
+  try {
+    const user = await getAuthenticatedUser(req);
+    if (!user) {
+      return NextResponse.json(
+        { error: "Autenticação necessária." },
+        { status: 401, headers: NO_STORE }
+      );
+    }
+
+    const rl = checkRateLimit(`tutor:${user.id}`, 30, 5 * 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        {
+          error: `Limite temporário atingido. Aguarde ${rl.retryAfterSec}s.`,
+        },
+        {
+          status: 429,
+          headers: { ...NO_STORE, "Retry-After": String(rl.retryAfterSec) },
+        }
+      );
+    }
+
+    const body = (await req.json()) as {
+      question?: unknown;
+      subject?: unknown;
+      contextPoints?: unknown;
+      history?: unknown;
+      context?: TutorContextPacket;
+      stream?: unknown;
+      customApiKey?: unknown;
+    };
+
+    question =
+      typeof body.question === "string" ? body.question.trim().slice(0, 800) : "";
+    subject =
+      body.subject === "fis1"
+        ? "fis1"
+        : body.subject === "calc1"
+          ? "calc1"
+          : "gd";
+
+    if (!question) {
+      return NextResponse.json(
+        { error: "Pergunta vazia" },
+        { status: 400, headers: NO_STORE }
+      );
+    }
+
+    if (Array.isArray(body.contextPoints)) {
+      contextPoints = body.contextPoints
+        .slice(0, 8)
+        .filter(
+          (p): p is ContextPoint =>
+            Boolean(p) &&
+            typeof p === "object" &&
+            typeof (p as ContextPoint).label === "string" &&
+            typeof (p as ContextPoint).x === "number" &&
+            typeof (p as ContextPoint).y === "number" &&
+            typeof (p as ContextPoint).z === "number" &&
+            Number.isFinite((p as ContextPoint).x) &&
+            Number.isFinite((p as ContextPoint).y) &&
+            Number.isFinite((p as ContextPoint).z)
+        )
+        .map((p) => ({
+          label: p.label.trim().slice(0, 3),
+          x: clampCoord(p.x),
+          y: clampCoord(p.y),
+          z: clampCoord(p.z),
+        }));
+    }
+
+    tutorContext =
+      body.context && typeof body.context === "object" ? body.context : undefined;
+
+    const historyItems: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
+    if (Array.isArray(body.history)) {
+      for (const h of body.history.slice(-6)) {
+        if (!h || typeof h !== "object") continue;
+        const entry = h as { role?: unknown; text?: unknown };
+        if (typeof entry.text !== "string" || !entry.text.trim()) continue;
+        historyItems.push({
+          role: entry.role === "user" ? "user" : "model",
+          parts: [{ text: entry.text.trim().slice(0, 600) }],
+        });
+      }
+    }
+
+    const wantStream =
+      body.stream === true ||
+      (body.stream !== false &&
+        (req.headers.get("accept") ?? "").includes("text/event-stream"));
+
+    const customKey =
+      typeof body.customApiKey === "string" ? body.customApiKey.trim() : "";
+    const apiKey = (customKey || process.env.GEMINI_API_KEY || "").trim();
+
+    const pointsDesc = (contextPoints ?? [])
+      .map((p) => formatPointCoords(p.label, p.x, p.y, p.z))
+      .join(", ");
+    const groundedContext = buildGroundedPromptContext(tutorContext);
+    const systemText = buildSystemInstruction(subject, groundedContext, pointsDesc);
+
+    const contents = [
+      ...historyItems,
+      { role: "user" as const, parts: [{ text: question }] },
+    ];
+
+    if (wantStream) {
+      const stream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          const emitFallback = () => {
+            const fb = buildContextualFallback(
+              subject,
+              question,
+              contextPoints,
+              tutorContext
+            );
+            controller.enqueue(sseEncode("delta", { text: fb.answer }));
+            controller.enqueue(
+              sseEncode("meta", {
+                professor: fb.professor,
+                source: fb.source,
+                director: subject === "gd" ? fb.director : undefined,
+                actions: fb.actions ?? [],
+              })
+            );
+            controller.enqueue(sseEncode("done", {}));
+            controller.close();
+          };
+
+          if (!apiKey) {
+            emitFallback();
+            return;
           }
-        );
+
+          let succeeded = false;
+
+          for (const model of ["gemini-3.8-flash", "gemini-3.7-flash"]) {
+            const timeoutSignal = AbortSignal.timeout(24_000);
+            const signal =
+              typeof AbortSignal.any === "function"
+                ? AbortSignal.any([req.signal, timeoutSignal])
+                : timeoutSignal;
+
+            let res: Response;
+            try {
+              res = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`,
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": apiKey,
+                  },
+                  signal,
+                  body: JSON.stringify({
+                    systemInstruction: { parts: [{ text: systemText }] },
+                    contents,
+                    generationConfig: {
+                      maxOutputTokens: 700,
+                      temperature: 0.45,
+                    },
+                  }),
+                }
+              );
+            } catch {
+              if (req.signal.aborted) {
+                controller.close();
+                return;
+              }
+              continue;
+            }
+
+            if (!res.ok || !res.body) {
+              if (
+                res.status === 400 ||
+                res.status === 401 ||
+                res.status === 402 ||
+                res.status === 403 ||
+                res.status === 429
+              ) {
+                break;
+              }
+              continue;
+            }
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let sseBuf = "";
+            let fullRaw = "";
+            let emittedLen = 0;
+            let metaStarted = false;
+
+            try {
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                sseBuf += decoder.decode(value, { stream: true });
+                const lines = sseBuf.split(/\r?\n/);
+                sseBuf = lines.pop() ?? "";
+
+                for (const line of lines) {
+                  if (!line.startsWith("data:")) continue;
+                  const payload = line.slice(5).trim();
+                  if (!payload || payload === "[DONE]") continue;
+                  try {
+                    const chunkJson = JSON.parse(payload) as {
+                      candidates?: Array<{
+                        content?: { parts?: Array<{ text?: string }> };
+                      }>;
+                    };
+                    const deltaText =
+                      chunkJson.candidates?.[0]?.content?.parts
+                        ?.map((p) => p.text ?? "")
+                        .join("") ?? "";
+                    if (!deltaText) continue;
+
+                    fullRaw += deltaText;
+                    if (metaStarted) continue;
+
+                    const metaIdx = fullRaw.indexOf(META_START);
+                    if (metaIdx !== -1) {
+                      const before = fullRaw.slice(emittedLen, metaIdx);
+                      if (before) {
+                        controller.enqueue(sseEncode("delta", { text: before }));
+                        emittedLen = metaIdx;
+                      }
+                      metaStarted = true;
+                    } else {
+                      // Hold back up to META_START.length - 1 chars in case delimiter splits across chunks
+                      const safeEnd = Math.max(
+                        emittedLen,
+                        fullRaw.length - (META_START.length - 1)
+                      );
+                      if (safeEnd > emittedLen) {
+                        controller.enqueue(
+                          sseEncode("delta", {
+                            text: fullRaw.slice(emittedLen, safeEnd),
+                          })
+                        );
+                        emittedLen = safeEnd;
+                      }
+                    }
+                  } catch {
+                    // ignore partial SSE JSON line
+                  }
+                }
+              }
+            } catch {
+              if (req.signal.aborted) {
+                controller.close();
+                return;
+              }
+            }
+
+            if (fullRaw.trim().length > 0) {
+              const parsed = parseTrailingMeta(fullRaw, subject);
+              if (!metaStarted && parsed.cleanText.length > emittedLen) {
+                controller.enqueue(
+                  sseEncode("delta", {
+                    text: parsed.cleanText.slice(emittedLen),
+                  })
+                );
+              }
+              controller.enqueue(
+                sseEncode("meta", {
+                  professor: "monge",
+                  source: model,
+                  director: parsed.director,
+                  actions: parsed.actions,
+                })
+              );
+              controller.enqueue(sseEncode("done", {}));
+              controller.close();
+              succeeded = true;
+              break;
+            }
+          }
+
+          if (!succeeded) {
+            emitFallback();
+          }
+        },
+      });
+
+      return new Response(stream, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-store, no-transform",
+          Connection: "keep-alive",
+        },
+      });
+    }
+
+    // Non-streaming JSON mode (backwards compatible)
+    if (apiKey) {
+      for (const model of ["gemini-3.8-flash", "gemini-3.7-flash"]) {
+        const timeoutSignal = AbortSignal.timeout(20_000);
+        const signal =
+          typeof AbortSignal.any === "function"
+            ? AbortSignal.any([req.signal, timeoutSignal])
+            : timeoutSignal;
+
+        let res: Response;
+        try {
+          res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": apiKey,
+              },
+              signal,
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemText }] },
+                contents,
+                generationConfig: {
+                  maxOutputTokens: 700,
+                  temperature: 0.45,
+                },
+              }),
+            }
+          );
+        } catch {
+          continue;
+        }
 
         if (res.ok) {
           const data = (await res.json()) as {
@@ -678,40 +1058,45 @@ Dúvida do aluno: ${question}`;
               content?: { parts?: Array<{ text?: string }> };
             }>;
           };
-          const raw = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          const raw = data.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text ?? "")
+            .join("")
+            .trim();
           if (raw) {
-            try {
-              const parsedJson = JSON.parse(raw) as {
-                answer?: string;
-                professor?: "monge" | "epura";
-                director?: TutorDirectorCommand;
-              };
-              if (parsedJson.answer) {
-                return NextResponse.json({
-                  answer: parsedJson.answer,
+            const parsed = parseTrailingMeta(raw, subject);
+            if (parsed.cleanText) {
+              return NextResponse.json(
+                {
+                  answer: parsed.cleanText,
                   professor: "monge",
-                  director: subject === "gd" ? parsedJson.director : undefined,
+                  director: parsed.director,
+                  actions: parsed.actions,
                   source: model,
-                } satisfies TutorApiResponse);
-              }
-            } catch {
-              // fall through to local brain
+                },
+                { headers: NO_STORE }
+              );
             }
           }
-        } else if (res.status === 402 || res.status === 401 || res.status === 403) {
+        } else if (
+          res.status === 400 ||
+          res.status === 401 ||
+          res.status === 402 ||
+          res.status === 403 ||
+          res.status === 429
+        ) {
           break;
         }
       }
     }
 
     return NextResponse.json(
-      subject === "fis1"
-        ? buildLocalPhysicsResponse(question)
-        : subject === "calc1"
-          ? buildLocalCalcResponse(question)
-          : buildLocalDirectorResponse(question, body.contextPoints)
+      buildContextualFallback(subject, question, contextPoints, tutorContext),
+      { headers: NO_STORE }
     );
   } catch {
-    return NextResponse.json(buildLocalDirectorResponse("epura"));
+    return NextResponse.json(
+      buildContextualFallback(subject, question || "resumo", contextPoints, tutorContext),
+      { headers: NO_STORE }
+    );
   }
 }
