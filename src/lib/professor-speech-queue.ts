@@ -85,6 +85,7 @@ class ProfessorSpeechQueue {
   private playIndex = 0;
   private finishedReceiving = false;
   private inFlightFetches = 0;
+  private responseSegments = new Map<string, string[]>();
   private rate = 1.0;
   private modelTier: TtsModelTier = "gemini-3.8-flash-tts";
   private subject: SpeechSubject = "gd";
@@ -210,6 +211,13 @@ class ProfessorSpeechQueue {
       if (!spoken) continue;
       const cacheKey = this.getCacheKey(spoken);
       const cachedUrl = this.cacheGet(cacheKey);
+      const list = this.responseSegments.get(responseId) ?? [];
+      list.push(spoken);
+      this.responseSegments.set(responseId, list);
+      if (this.responseSegments.size > 30) {
+        const oldest = this.responseSegments.keys().next().value;
+        if (oldest) this.responseSegments.delete(oldest);
+      }
       this.segments.push({
         index: this.segments.length,
         spokenText: spoken,
@@ -238,15 +246,19 @@ class ProfessorSpeechQueue {
 
   replayResponse(responseId: string, fullText: string, opts: Omit<BeginOptions, "autoPlay">): void {
     this.primeAudioElement();
+    const cachedList = this.responseSegments.get(responseId);
     this.beginResponse(responseId, { ...opts, autoPlay: true });
-    const pieces = segmentTextForTts(fullText, {
-      firstChunkMaxChars: 240,
-      maxChars: 540,
-      subject: opts.subject,
-    });
-    for (const piece of pieces) {
-      const spoken = piece.spokenText.trim();
-      if (!spoken) continue;
+    const segmentTexts =
+      cachedList && cachedList.length > 0
+        ? cachedList
+        : segmentTextForTts(fullText, {
+            firstChunkMaxChars: 240,
+            maxChars: 540,
+            subject: opts.subject,
+          })
+            .map((p) => p.spokenText.trim())
+            .filter(Boolean);
+    for (const spoken of segmentTexts) {
       const cachedUrl = this.cacheGet(this.getCacheKey(spoken));
       this.segments.push({
         index: this.segments.length,

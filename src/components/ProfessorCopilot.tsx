@@ -24,6 +24,7 @@ import { TypingIndicatorBubble } from "./TypingIndicatorBubble";
 import { SafeMathText } from "./SafeMathText";
 import { formatVideoTime } from "./video/useUnifiedVideoEngine";
 import {
+  ArrowDown,
   Compass,
   FlaskConical,
   Maximize2,
@@ -35,6 +36,7 @@ import {
   RefreshCw,
   Send,
   Square,
+  Trash2,
   TrendingUp,
   Volume2,
   VolumeX,
@@ -163,6 +165,9 @@ export function ProfessorCopilot({
   const [unreadCount, setUnreadCount] = useState(0);
   const [mobileTall, setMobileTall] = useState(false);
   const [listening, setListening] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [hasNewBelow, setHasNewBelow] = useState(false);
+  const isNearBottomRef = useRef(true);
 
   // Optional desktop bubble drag offset
   const [bubbleOffset, setBubbleOffset] = useState<{ x: number; y: number }>({
@@ -238,10 +243,20 @@ export function ProfessorCopilot({
     }
   }, [histories, historyOwner, userId]);
 
-  // Clear unread badge when expanded
+  // Clear unread badge & Escape key minimize when expanded
   useEffect(() => {
-    if (open) setUnreadCount(0);
-  }, [open]);
+    if (!open) return;
+    setUnreadCount(0);
+    setConfirmClear(false);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onOpenChange(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onOpenChange]);
 
   // Sync voice speed live
   useEffect(() => {
@@ -272,8 +287,12 @@ export function ProfessorCopilot({
   const draft = drafts[subject] ?? "";
 
   useEffect(() => {
-    if (open && scrollRef.current) {
+    if (!open || !scrollRef.current) return;
+    if (isNearBottomRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      setHasNewBelow(false);
+    } else {
+      setHasNewBelow(true);
     }
   }, [messages, awaitingFirstDelta, open, subject]);
 
@@ -305,7 +324,7 @@ export function ProfessorCopilot({
   };
 
   const sendQuestion = useCallback(
-    async (rawText: string) => {
+    async (rawText: string, retryMessageId?: string) => {
       const q = rawText.trim();
       if (!q || isGenerating) return;
 
@@ -317,24 +336,44 @@ export function ProfessorCopilot({
       const responseId = `prof-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const now = new Date().toISOString();
 
-      const userEntry: TutorChatMessage = {
-        id: `u-${Date.now()}`,
-        role: "user",
-        professor: "monge",
-        text: q,
-        createdAt: now,
-      };
-
-      const historyPayload = (histories[reqSubject] ?? [])
-        .filter((m) => !m.id.startsWith("intro-") && !m.failedQuestion)
+      const validTurns = (histories[reqSubject] ?? []).filter(
+        (m) => !m.id.startsWith("intro-") && !m.failedQuestion
+      );
+      const historyPayload = validTurns
         .slice(-6)
         .map((m) => ({ role: m.role, text: m.text }));
+      const earlierTurns = validTurns.slice(0, -6);
+      const earlierSummary = earlierTurns.length
+        ? earlierTurns
+            .filter((m) => m.role === "user")
+            .slice(-3)
+            .map((m) => m.text.slice(0, 80))
+            .join(" | ")
+            .slice(0, 280)
+        : undefined;
 
-      setHistories((prev) => ({
-        ...prev,
-        [reqSubject]: [...prev[reqSubject], userEntry],
-      }));
-      setDraftForSubject(reqSubject, "");
+      isNearBottomRef.current = true;
+      setHasNewBelow(false);
+
+      if (retryMessageId) {
+        setHistories((prev) => ({
+          ...prev,
+          [reqSubject]: prev[reqSubject].filter((m) => m.id !== retryMessageId),
+        }));
+      } else {
+        const userEntry: TutorChatMessage = {
+          id: `u-${Date.now()}`,
+          role: "user",
+          professor: "monge",
+          text: q,
+          createdAt: now,
+        };
+        setHistories((prev) => ({
+          ...prev,
+          [reqSubject]: [...prev[reqSubject], userEntry],
+        }));
+        setDraftForSubject(reqSubject, "");
+      }
       setIsGenerating(true);
       setAwaitingFirstDelta(true);
 
@@ -398,6 +437,7 @@ export function ProfessorCopilot({
             question: q,
             subject: reqSubject,
             history: historyPayload,
+            earlierSummary,
             context: contextPacket,
             contextPoints: contextPoints.map((p) => ({
               label: p.label,
@@ -406,7 +446,6 @@ export function ProfessorCopilot({
               z: p.z,
             })),
             stream: true,
-            customApiKey,
           }),
         });
 
@@ -530,8 +569,17 @@ export function ProfessorCopilot({
         }
         setAwaitingFirstDelta(false);
         professorSpeechQueue.stop();
+        const errCode = err instanceof Error ? err.message : "";
+        const friendlyError =
+          errCode === "HTTP_429"
+            ? "Muitas perguntas em sequência. Aguarde alguns segundos e tente novamente."
+            : errCode === "HTTP_401"
+              ? "Sua sessão expirou. Faça login novamente para continuar."
+              : typeof navigator !== "undefined" && !navigator.onLine
+                ? "Você está sem conexão com a internet no momento. Tente novamente quando reconectar."
+                : "Não consegui enviar sua pergunta agora. Verifique sua conexão e tente novamente.";
         upsertTutorMessage({
-          text: "Não consegui enviar sua pergunta agora. Verifique sua conexão e tente novamente.",
+          text: friendlyError,
           failedQuestion: q,
           streaming: false,
         });
@@ -587,6 +635,7 @@ export function ProfessorCopilot({
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) return;
 
+    professorSpeechQueue.primeAudioElement();
     const rec = new SR();
     rec.lang = "pt-BR";
     rec.interimResults = false;
@@ -615,7 +664,12 @@ export function ProfessorCopilot({
     };
     recognitionRef.current = rec;
     setListening(true);
-    rec.start();
+    try {
+      rec.start();
+    } catch {
+      setListening(false);
+      audioCoordinator.release("mic", "copilot-mic");
+    }
   };
 
   const cycleVoiceSpeed = () => {
@@ -791,7 +845,7 @@ export function ProfessorCopilot({
               type="button"
               data-copilot-autovoice
               onClick={() => {
-                if (autoVoice && isProfessorSpeaking) professorSpeechQueue.stop();
+                if (autoVoice) professorSpeechQueue.stop();
                 onToggleAutoVoice(!autoVoice);
               }}
               className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-xl text-[11px] font-bold border transition ${
@@ -836,6 +890,33 @@ export function ProfessorCopilot({
 
             <button
               type="button"
+              data-copilot-clear
+              onClick={() => {
+                if (!confirmClear) {
+                  setConfirmClear(true);
+                  return;
+                }
+                setConfirmClear(false);
+                professorSpeechQueue.stop();
+                setHistories((prev) => ({
+                  ...prev,
+                  [subject]: makeInitialHistories()[subject],
+                }));
+              }}
+              onBlur={() => setConfirmClear(false)}
+              className={`p-1.5 rounded-xl text-xs font-bold transition ${
+                confirmClear
+                  ? "bg-rose-500/20 text-rose-500 dark:text-rose-300 px-2"
+                  : "text-ink-500 dark:text-slate-400 hover:bg-paper-200 dark:hover:bg-blueprint-800"
+              }`}
+              aria-label="Limpar conversa desta disciplina"
+              title={confirmClear ? "Clique novamente para confirmar" : "Limpar conversa"}
+            >
+              {confirmClear ? "Limpar?" : <Trash2 className="w-3.5 h-3.5" />}
+            </button>
+
+            <button
+              type="button"
               data-copilot-minimize
               onClick={() => onOpenChange(false)}
               className="p-1.5 rounded-xl text-ink-600 dark:text-slate-300 hover:bg-paper-200 dark:hover:bg-blueprint-800 transition"
@@ -863,8 +944,16 @@ export function ProfessorCopilot({
         </div>
 
         {/* Messages Stream */}
+        <div className="relative flex-1 min-h-0 flex flex-col">
         <div
           ref={scrollRef}
+          onScroll={() => {
+            const el = scrollRef.current;
+            if (!el) return;
+            const near = el.scrollHeight - el.scrollTop - el.clientHeight < 72;
+            isNearBottomRef.current = near;
+            if (near) setHasNewBelow(false);
+          }}
           className="flex-1 overflow-y-auto p-3.5 space-y-3 min-h-0"
         >
           {messages.map((m) => {
@@ -896,8 +985,13 @@ export function ProfessorCopilot({
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="rounded-2xl rounded-tl-md px-3.5 py-2.5 bg-paper-100 dark:bg-blueprint-950 border border-paper-300/90 dark:border-blueprint-700 text-ink-800 dark:text-slate-100 text-xs sm:text-sm leading-relaxed space-y-2">
                     {m.contextBadge && (
-                      <div className="text-[11px] font-semibold text-ink-500 dark:text-slate-400">
-                        Professor IA · {m.contextBadge}
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-ink-500 dark:text-slate-400">
+                        <span>Professor IA · {m.contextBadge}</span>
+                        {(m.source === "local-fallback" || m.source === "local-director") && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-mono text-[9.5px]">
+                            Modo local
+                          </span>
+                        )}
                       </div>
                     )}
 
@@ -990,12 +1084,12 @@ export function ProfessorCopilot({
                       </div>
                     )}
 
-                    {/* Retry button on error */}
+                    {/* Retry button on error (reuses failed slot without duplicating user message) */}
                     {m.failedQuestion && (
                       <button
                         type="button"
                         data-copilot-retry
-                        onClick={() => void sendQuestion(m.failedQuestion!)}
+                        onClick={() => void sendQuestion(m.failedQuestion!, m.id)}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-ph hover:bg-ph-dark text-white text-xs font-bold transition"
                       >
                         <RefreshCw className="w-3.5 h-3.5" /> Tentar novamente
@@ -1042,6 +1136,26 @@ export function ProfessorCopilot({
           })}
 
           {awaitingFirstDelta && <TypingIndicatorBubble professor="monge" />}
+        </div>
+
+        {hasNewBelow && (
+          <button
+            type="button"
+            data-copilot-scroll-bottom
+            onClick={() => {
+              if (!scrollRef.current) return;
+              scrollRef.current.scrollTo({
+                top: scrollRef.current.scrollHeight,
+                behavior: "smooth",
+              });
+              isNearBottomRef.current = true;
+              setHasNewBelow(false);
+            }}
+            className="absolute bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-ph text-white dark:bg-sky-500 dark:text-blueprint-950 text-[11px] font-extrabold shadow-lg z-10"
+          >
+            <ArrowDown className="w-3 h-3" /> Nova mensagem
+          </button>
+        )}
         </div>
 
         {/* "(>) Continuar aula" Bar — appears when Professor paused a playing video */}

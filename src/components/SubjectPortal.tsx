@@ -483,6 +483,99 @@ export function SubjectPortal({
           </div>
         </section>
 
+        {/* Pedagogical Mastery & Weak-Topic Review */}
+        {(() => {
+          const attempted = Object.entries(progress.topicStats ?? {})
+            .filter(([, s]) => s.attempts > 0)
+            .map(([topicKey, s]) => ({
+              topicKey,
+              correct: s.correct,
+              attempts: s.attempts,
+              pct: Math.round((s.correct / s.attempts) * 100),
+            }))
+            .sort((a, b) => a.pct - b.pct);
+          if (attempted.length === 0 && (progress.recentMistakes?.length ?? 0) === 0) {
+            return null;
+          }
+          const weakest = attempted[0];
+          return (
+            <section
+              data-mastery-panel
+              className="rounded-3xl border border-paper-300 dark:border-blueprint-700 bg-paper-50/95 dark:bg-blueprint-900 p-5 shadow-draft space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-ph dark:text-sky-300">
+                    Diagnóstico Pedagógico
+                  </div>
+                  <h3 className="font-display text-base sm:text-lg font-bold text-ink-900 dark:text-white">
+                    Domínio por assunto &amp; Foco de revisão
+                  </h3>
+                </div>
+                {weakest && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sfx.click();
+                      if (weakest.topicKey.startsWith("fis_")) onSelectFis1("practice");
+                      else if (
+                        weakest.topicKey.startsWith("calc_") ||
+                        weakest.topicKey.startsWith("precalc_")
+                      ) {
+                        onSelectCalc1("practice");
+                      } else {
+                        onSelectGD("practice");
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-ph hover:bg-ph-dark dark:bg-sky-500 dark:text-blueprint-950 text-white text-xs font-extrabold transition"
+                  >
+                    <GraduationCap className="w-3.5 h-3.5" /> Revisar {weakest.topicKey.replace(/_/g, " ")} ({weakest.pct}%)
+                  </button>
+                )}
+              </div>
+              {attempted.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {attempted.slice(0, 4).map((t) => (
+                    <div
+                      key={t.topicKey}
+                      className="rounded-2xl border border-paper-200 dark:border-blueprint-800 bg-paper-100/70 dark:bg-blueprint-950 p-2.5 space-y-1"
+                    >
+                      <div className="flex items-center justify-between text-[11px] font-mono font-bold">
+                        <span className="text-ink-700 dark:text-slate-200 truncate">
+                          {t.topicKey.replace(/_/g, " ")}
+                        </span>
+                        <span
+                          className={
+                            t.pct >= 75
+                              ? "text-emerald-600 dark:text-emerald-300"
+                              : t.pct >= 50
+                                ? "text-amber-600 dark:text-amber-300"
+                                : "text-pv dark:text-red-300"
+                          }
+                        >
+                          {t.pct}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-paper-200 dark:bg-blueprint-800 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            t.pct >= 75
+                              ? "bg-emerald-500"
+                              : t.pct >= 50
+                                ? "bg-amber-400"
+                                : "bg-pv"
+                          }`}
+                          style={{ width: `${t.pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        })()}
+
         {/* Interdisciplinary Bridge Card: Calc 1 Q05 <-> Physics 1 EP. 03 */}
         <section
           data-interdisciplinary-bridge

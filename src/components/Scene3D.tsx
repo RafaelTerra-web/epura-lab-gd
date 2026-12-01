@@ -353,7 +353,11 @@ export function Scene3D({
 
     const onPointerDown = (e: PointerEvent) => {
       e.preventDefault();
-      dom.setPointerCapture(e.pointerId);
+      try {
+        dom.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore synthetic/unsupported pointer capture
+      }
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const wantsPan =
         interactionModeRef.current === "pan" ||
@@ -490,6 +494,27 @@ export function Scene3D({
       animate();
     }
 
+    const disposeGroup = (group: THREE.Group) => {
+      while (group.children.length > 0) {
+        const obj = group.children[0];
+        group.remove(obj);
+        obj.traverse((child) => {
+          const mesh = child as THREE.Mesh;
+          if (mesh.geometry) mesh.geometry.dispose();
+          const mat = mesh.material;
+          if (Array.isArray(mat)) {
+            mat.forEach((m) => {
+              if ((m as THREE.SpriteMaterial).map) (m as THREE.SpriteMaterial).map?.dispose();
+              m.dispose();
+            });
+          } else if (mat) {
+            if ((mat as THREE.SpriteMaterial).map) (mat as THREE.SpriteMaterial).map?.dispose();
+            mat.dispose();
+          }
+        });
+      }
+    };
+
     return () => {
       disposed = true;
       document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -502,6 +527,9 @@ export function Scene3D({
       dom.removeEventListener("pointerup", onPointerUp);
       dom.removeEventListener("pointercancel", onPointerUp);
       dom.removeEventListener("wheel", onWheel);
+      disposeGroup(staticGroup);
+      disposeGroup(dynamicGroup);
+      disposeGroup(horizontalGroup);
       renderer.dispose();
       sceneRefs.current = null;
     };
@@ -1241,7 +1269,7 @@ export function Scene3D({
             className={`inline-flex items-center rounded-lg border p-0.5 backdrop-blur-md ${
               dark
                 ? "bg-blueprint-900/85 border-blueprint-700"
-                : "bg-paper-50/92 border-paper-300"
+                : "bg-paper-50/90 border-paper-300"
             }`}
           >
             <button

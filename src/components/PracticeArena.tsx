@@ -415,7 +415,7 @@ export function PracticeArena({
               className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
                 tab === item.id
                   ? "bg-ink-900 text-paper-50 border-ink-900 shadow-sm dark:bg-sky-500 dark:text-blueprint-950 dark:border-sky-400"
-                  : "bg-paper-50 dark:bg-blueprint-900 text-ink-700 dark:text-slate-200 border-paper-300 dark:border-blueprint-700 hover:bg-paper-200/70"
+                  : "bg-paper-50 dark:bg-blueprint-900 text-ink-700 dark:text-slate-200 border-paper-300 dark:border-blueprint-700 hover:bg-paper-200/70 dark:hover:bg-blueprint-800"
               }`}
             >
               {item.label}
@@ -453,7 +453,7 @@ export function PracticeArena({
                   className={`text-left p-3.5 rounded-2xl border transition ${
                     active
                       ? "bg-paper-50 dark:bg-blueprint-900 border-ph ring-2 ring-ph/25 shadow-draft"
-                      : "bg-paper-100/70 dark:bg-blueprint-900/60 border-paper-300 dark:border-blueprint-800 hover:bg-paper-50"
+                      : "bg-paper-100/70 dark:bg-blueprint-900/60 border-paper-300 dark:border-blueprint-800 hover:bg-paper-50 dark:hover:bg-blueprint-800"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">

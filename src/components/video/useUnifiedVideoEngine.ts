@@ -170,6 +170,7 @@ export function useUnifiedVideoEngine({
   const lastSavedAtRef = useRef(0);
   const lastContextEmitAtRef = useRef(0);
   const restoredEpRef = useRef<string | null>(null);
+  const watchedBucketsRef = useRef<Set<number>>(new Set());
   const consumedSeekSeqRef = useRef<number>(0);
 
   const voiceRef = useRef(voice);
@@ -659,6 +660,7 @@ export function useUnifiedVideoEngine({
         const time = audio.currentTime;
         currentTimeRef.current = time;
         setCurrentTime(time);
+        watchedBucketsRef.current.add(Math.floor(time / 5));
 
 
         // Beat-accurate sound cues (used by MotionVideoPlayer)
@@ -722,6 +724,7 @@ export function useUnifiedVideoEngine({
         }
       } else if (enableTtsFallback && audioFailed) {
         const nextT = currentTimeRef.current + dt * playbackRate;
+        watchedBucketsRef.current.add(Math.floor(nextT / 5));
         if (nextT >= effectiveDuration) {
           currentTimeRef.current = effectiveDuration;
           setCurrentTime(effectiveDuration);
@@ -730,14 +733,20 @@ export function useUnifiedVideoEngine({
           currentMouthRef.current = "closed";
           setMouth("closed");
           audioCoordinator.release("video", playerId);
-          onEpisodeWatchedRef.current?.(activeEpisode.id);
+          const totalBuckets = Math.max(1, Math.ceil(effectiveDuration / 5));
+          const trulyWatched =
+            effectiveDuration <= 15 ||
+            watchedBucketsRef.current.size / totalBuckets >= 0.55;
+          if (trulyWatched) {
+            onEpisodeWatchedRef.current?.(activeEpisode.id);
+          }
           onProgressSaveRef.current?.(
             playerId,
             activeEpisode.id,
             `${activeEpisode.number} · ${activeEpisode.title}`,
             effectiveDuration,
             effectiveDuration,
-            true
+            trulyWatched
           );
           playCueSound("resolve");
           if (autoAdvanceNext && epIndex < episodes.length - 1) {
@@ -981,21 +990,43 @@ export function useUnifiedVideoEngine({
     ]
   );
 
+  // Reset watched buckets on episode switch
+  useEffect(() => {
+    watchedBucketsRef.current.clear();
+  }, [activeEpisode.id]);
+
   // Audio DOM event handlers
+  const handleAudioPause = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || audio.ended || audioFailed) return;
+    setIsPlaying((prev) => (prev ? false : prev));
+    setEnergy(0);
+    if (currentMouthRef.current !== "closed") {
+      currentMouthRef.current = "closed";
+      setMouth("closed");
+    }
+  }, [audioFailed]);
+
   const handleAudioEnded = useCallback(() => {
     setIsPlaying(false);
     setEnergy(0);
     currentMouthRef.current = "closed";
     setMouth("closed");
     audioCoordinator.release("video", playerId);
-    onEpisodeWatchedRef.current?.(activeEpisode.id);
+    const totalBuckets = Math.max(1, Math.ceil(effectiveDuration / 5));
+    const trulyWatched =
+      effectiveDuration <= 15 ||
+      watchedBucketsRef.current.size / totalBuckets >= 0.55;
+    if (trulyWatched) {
+      onEpisodeWatchedRef.current?.(activeEpisode.id);
+    }
     onProgressSaveRef.current?.(
       playerId,
       activeEpisode.id,
       `${activeEpisode.number} · ${activeEpisode.title}`,
       effectiveDuration,
       effectiveDuration,
-      true
+      trulyWatched
     );
     playCueSound("resolve");
     if (autoAdvanceNext && epIndex < episodes.length - 1) {
@@ -1076,6 +1107,7 @@ export function useUnifiedVideoEngine({
     seekRelative,
     selectEpisode,
     bindKeyboardShortcuts,
+    handleAudioPause,
     handleAudioEnded,
     handleAudioLoadedMetadata,
   };

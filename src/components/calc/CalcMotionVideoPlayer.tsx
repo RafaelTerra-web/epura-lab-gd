@@ -120,14 +120,18 @@ export function CalcMotionVideoPlayer({
     onToggleFullscreen: () => void fs.toggleFullscreen(),
   });
 
+  const { bindKeyboardShortcuts, handleAudioPause, handleAudioEnded, handleAudioLoadedMetadata } = engine;
+  const { isFullscreen, toggleFullscreen, exitFullscreen } = fs;
+  const { revealControls } = fsm;
+
   useEffect(() => {
-    return engine.bindKeyboardShortcuts({
-      isFullscreen: fs.isFullscreen,
-      onToggleFullscreen: () => void fs.toggleFullscreen(),
-      onExitCssFullscreen: () => void fs.exitFullscreen(),
-      onRevealControls: () => fsm.revealControls(false),
+    return bindKeyboardShortcuts({
+      isFullscreen,
+      onToggleFullscreen: () => void toggleFullscreen(),
+      onExitCssFullscreen: () => void exitFullscreen(),
+      onRevealControls: () => revealControls(false),
     });
-  }, [engine, fs, fsm]);
+  }, [bindKeyboardShortcuts, exitFullscreen, isFullscreen, revealControls, toggleFullscreen]);
 
   const handleAskProfessor = useCallback(async () => {
     if (fs.isFullscreen) await fs.exitFullscreen();
@@ -154,8 +158,9 @@ export function CalcMotionVideoPlayer({
             src={engine.audioSrc}
             preload="metadata"
             playsInline
-            onLoadedMetadata={engine.handleAudioLoadedMetadata}
-            onEnded={engine.handleAudioEnded}
+            onLoadedMetadata={handleAudioLoadedMetadata}
+            onPause={handleAudioPause}
+            onEnded={handleAudioEnded}
           />
 
           <div data-video-frame className={styles.frame}>

@@ -326,7 +326,7 @@ export function ConceptAnatomyStage({
               className={`shrink-0 inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border text-xs font-bold transition-all ${
                 isSelected
                   ? "bg-ink-900 text-paper-50 border-ink-900 shadow-sm scale-[1.01] dark:bg-sky-500 dark:text-blueprint-950 dark:border-sky-400"
-                  : "bg-paper-100/80 dark:bg-blueprint-950 text-ink-700 dark:text-slate-200 border-paper-300 dark:border-blueprint-700 hover:bg-paper-200/70"
+                  : "bg-paper-100/80 dark:bg-blueprint-950 text-ink-700 dark:text-slate-200 border-paper-300 dark:border-blueprint-700 hover:bg-paper-200/70 dark:hover:bg-blueprint-800"
               }`}
             >
               <span

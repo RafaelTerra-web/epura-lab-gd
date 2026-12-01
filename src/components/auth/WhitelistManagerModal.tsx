@@ -60,6 +60,18 @@ export function WhitelistManagerModal({ open, onClose }: WhitelistManagerModalPr
     }
   }, [open, fetchUsers]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const handleInvite = async (e: React.FormEvent) => {
@@ -150,6 +162,9 @@ export function WhitelistManagerModal({ open, onClose }: WhitelistManagerModalPr
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Gerenciar acessos"
         className="studio-glass-panel w-full max-w-3xl max-h-[88vh] rounded-3xl border border-paper-300 dark:border-sky-400/25 bg-paper-50 dark:bg-[#0D172B] text-ink-900 dark:text-slate-100 shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >

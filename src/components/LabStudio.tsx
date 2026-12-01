@@ -546,7 +546,7 @@ export function LabStudio({
               <button
                 type="button"
                 onClick={handleSave}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border bg-paper-100 dark:bg-blueprint-800 border-paper-300 dark:border-blueprint-700 text-ink-700 dark:text-slate-200 hover:bg-paper-200 transition"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border bg-paper-100 dark:bg-blueprint-800 border-paper-300 dark:border-blueprint-700 text-ink-700 dark:text-slate-200 hover:bg-paper-200 dark:hover:bg-blueprint-700 transition"
               >
                 <BookmarkPlus className="w-3.5 h-3.5" />
                 {savedFeedback ? "Salvo!" : "Salvar"}
@@ -641,7 +641,7 @@ export function LabStudio({
                 type="button"
                 onClick={addPoint}
                 disabled={points.length >= 6}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-paper-200/80 dark:bg-blueprint-800 hover:bg-paper-300/70 text-xs font-bold text-ink-900 dark:text-slate-100 disabled:opacity-40 transition"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-paper-200/80 dark:bg-blueprint-800 hover:bg-paper-300/70 dark:hover:bg-blueprint-700 text-xs font-bold text-ink-900 dark:text-slate-100 disabled:opacity-40 transition"
               >
                 <Plus className="w-3.5 h-3.5" /> Ponto
               </button>
@@ -703,7 +703,7 @@ export function LabStudio({
                     <button
                       type="button"
                       onClick={() => removePoint(selectedPoint.id)}
-                      className="p-2 rounded-lg text-ink-500 hover:text-pv hover:bg-pv-light/70 transition"
+                      className="p-2 rounded-lg text-ink-500 dark:text-slate-400 hover:text-pv dark:hover:text-red-300 hover:bg-pv-light/70 dark:hover:bg-rose-950/60 transition"
                       title="Remover ponto"
                       aria-label="Remover ponto"
                     >
@@ -764,7 +764,7 @@ export function LabStudio({
                                   [field.key]: Math.max(-5.5, val - 0.5),
                                 })
                               }
-                              className="w-7 h-7 flex items-center justify-center rounded-lg border border-paper-300 dark:border-blueprint-700 bg-paper-100 dark:bg-blueprint-800 hover:bg-paper-200"
+                              className="w-7 h-7 flex items-center justify-center rounded-lg border border-paper-300 dark:border-blueprint-700 bg-paper-100 dark:bg-blueprint-800 hover:bg-paper-200 dark:hover:bg-blueprint-700"
                               aria-label={`Diminuir ${field.name}`}
                             >
                               <Minus className="w-3.5 h-3.5" />
@@ -781,7 +781,7 @@ export function LabStudio({
                                   [field.key]: Math.min(5.5, val + 0.5),
                                 })
                               }
-                              className="w-7 h-7 flex items-center justify-center rounded-lg border border-paper-300 dark:border-blueprint-700 bg-paper-100 dark:bg-blueprint-800 hover:bg-paper-200"
+                              className="w-7 h-7 flex items-center justify-center rounded-lg border border-paper-300 dark:border-blueprint-700 bg-paper-100 dark:bg-blueprint-800 hover:bg-paper-200 dark:hover:bg-blueprint-700"
                               aria-label={`Aumentar ${field.name}`}
                             >
                               <Plus className="w-3.5 h-3.5" />

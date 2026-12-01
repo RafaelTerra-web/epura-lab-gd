@@ -103,6 +103,7 @@
 }
 
 .player[data-fullscreen] .frame {
+  width: min(100vw, calc(100vh * 16 / 9));
   width: min(
     calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right)),
     calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 16 / 9)

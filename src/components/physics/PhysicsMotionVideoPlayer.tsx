@@ -137,14 +137,18 @@ export function PhysicsMotionVideoPlayer({
     onToggleFullscreen: () => void fs.toggleFullscreen(),
   });
 
+  const { bindKeyboardShortcuts, handleAudioPause, handleAudioEnded, handleAudioLoadedMetadata } = engine;
+  const { isFullscreen, toggleFullscreen, exitFullscreen } = fs;
+  const { revealControls } = fsm;
+
   useEffect(() => {
-    return engine.bindKeyboardShortcuts({
-      isFullscreen: fs.isFullscreen,
-      onToggleFullscreen: () => void fs.toggleFullscreen(),
-      onExitCssFullscreen: () => void fs.exitFullscreen(),
-      onRevealControls: () => fsm.revealControls(false),
+    return bindKeyboardShortcuts({
+      isFullscreen,
+      onToggleFullscreen: () => void toggleFullscreen(),
+      onExitCssFullscreen: () => void exitFullscreen(),
+      onRevealControls: () => revealControls(false),
     });
-  }, [engine, fs, fsm]);
+  }, [bindKeyboardShortcuts, exitFullscreen, isFullscreen, revealControls, toggleFullscreen]);
 
   const watchedCount = PHYSICS_VIDEO_EPISODES.filter((e) =>
     watchedEpisodes.includes(e.id)
@@ -177,8 +181,9 @@ export function PhysicsMotionVideoPlayer({
             playsInline
             onCanPlay={() => engine.setAudioFailed(false)}
             onError={() => engine.setAudioFailed(true)}
-            onLoadedMetadata={engine.handleAudioLoadedMetadata}
-            onEnded={engine.handleAudioEnded}
+            onLoadedMetadata={handleAudioLoadedMetadata}
+            onPause={handleAudioPause}
+            onEnded={handleAudioEnded}
           />
 
           {/* 16:9 STAGE */}

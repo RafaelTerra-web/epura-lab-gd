@@ -23,7 +23,7 @@ interface UseVideoControlsFSMParams {
 }
 
 const AUTO_HIDE_MS = 2800;
-const DOUBLE_TAP_WINDOW_MS = 280;
+const DOUBLE_TAP_WINDOW_MS = 250;
 const SEEK_FEEDBACK_MS = 750;
 
 export function useVideoControlsFSM({
@@ -102,6 +102,11 @@ export function useVideoControlsFSM({
     }
     return clearHideTimer;
   }, [pinned, clearHideTimer, scheduleAutoHide]);
+
+  // Reset hover lock when fullscreen state changes
+  useEffect(() => {
+    setHoveringControls(false);
+  }, [isFullscreen]);
 
   // Cleanup all timers on unmount
   useEffect(() => {

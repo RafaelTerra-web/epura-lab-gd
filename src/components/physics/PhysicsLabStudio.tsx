@@ -612,7 +612,7 @@ export function PhysicsLabStudio({
                       polyTerms: [...prev.polyTerms, { coef: 1, exp: 1 }],
                     }))
                   }
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-dashed border-paper-400 dark:border-blueprint-700 text-xs font-bold text-ink-600 dark:text-slate-300 hover:border-emerald-500"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-dashed border-paper-300 dark:border-blueprint-700 text-xs font-bold text-ink-600 dark:text-slate-300 hover:border-emerald-500"
                 >
                   <Plus className="w-3.5 h-3.5" /> Adicionar Termo
                 </button>

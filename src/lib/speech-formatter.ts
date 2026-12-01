@@ -68,6 +68,70 @@ function speakSignedNumber(raw: string): string {
   return trimmed;
 }
 
+function readBalancedGroup(src: string, openBraceIdx: number): { content: string; endIdx: number } | null {
+  if (src[openBraceIdx] !== "{") return null;
+  let depth = 0;
+  for (let i = openBraceIdx; i < src.length; i++) {
+    if (src[i] === "{" && src[i - 1] !== "\\") depth++;
+    else if (src[i] === "}" && src[i - 1] !== "\\") {
+      depth--;
+      if (depth === 0) {
+        return { content: src.slice(openBraceIdx + 1, i), endIdx: i };
+      }
+    }
+  }
+  return null;
+}
+
+function replaceBalancedCommand(
+  src: string,
+  cmd: string,
+  argCount: 1 | 2,
+  replacer: (...args: string[]) => string
+): string {
+  let out = src;
+  for (let pass = 0; pass < 4; pass++) {
+    let changed = false;
+    let idx = 0;
+    let rebuilt = "";
+    while (idx < out.length) {
+      const hit = out.indexOf(cmd, idx);
+      if (hit === -1) {
+        rebuilt += out.slice(idx);
+        break;
+      }
+      let cursor = hit + cmd.length;
+      while (cursor < out.length && out[cursor] === " ") cursor++;
+      const g1 = readBalancedGroup(out, cursor);
+      if (!g1) {
+        rebuilt += out.slice(idx, hit + cmd.length);
+        idx = hit + cmd.length;
+        continue;
+      }
+      if (argCount === 1) {
+        rebuilt += out.slice(idx, hit) + replacer(g1.content);
+        idx = g1.endIdx + 1;
+        changed = true;
+        continue;
+      }
+      let nextCursor = g1.endIdx + 1;
+      while (nextCursor < out.length && out[nextCursor] === " ") nextCursor++;
+      const g2 = readBalancedGroup(out, nextCursor);
+      if (!g2) {
+        rebuilt += out.slice(idx, hit + cmd.length);
+        idx = hit + cmd.length;
+        continue;
+      }
+      rebuilt += out.slice(idx, hit) + replacer(g1.content, g2.content);
+      idx = g2.endIdx + 1;
+      changed = true;
+    }
+    out = rebuilt;
+    if (!changed) break;
+  }
+  return out;
+}
+
 /**
  * Converts pedagogical Markdown, LaTeX, math/physics formulas, and GD notation
  * into natural, human-sounding Brazilian Portuguese for neural TTS & Web Speech.
@@ -97,7 +161,7 @@ export function formatTextForSpeech(
     .replace(/^\s*[-*•]\s+/gm, "")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/__([^_]+)__/g, "$1")
-    .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, "$1$2")
+    .replace(/(^|[\s(])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?=[\s).,!?:;]|$)/g, "$1$2")
     .replace(/`([^`]+)`/g, "$1");
 
   // Strip LaTeX math delimiters while keeping inner expressions
@@ -107,21 +171,24 @@ export function formatTextForSpeech(
     .replace(/\\\[([\s\S]+?)\\\]/g, " $1 ")
     .replace(/\\\(([\s\S]+?)\\\)/g, " $1 ");
 
-  // GD coordinates like (A)(+2; -3; +4) or A(+2; +5; +3)
+  // GD coordinates like (A)(+2; -3; +4) or A(+2; +5; +3) without duplicating "ponto"
   text = text.replace(
-    /\(?([A-Z])\)?\s*\(\s*([+-−]?\d+(?:[.,]\d+)?)\s*;\s*([+-−]?\d+(?:[.,]\d+)?)\s*;\s*([+-−]?\d+(?:[.,]\d+)?)\s*\)/g,
+    /(?:\bponto\s+)?\(?([A-Z])\)?\s*\(\s*([+−-]?\d+(?:[.,]\d+)?)\s*;\s*([+−-]?\d+(?:[.,]\d+)?)\s*;\s*([+−-]?\d+(?:[.,]\d+)?)\s*\)/gi,
     (_, lbl: string, x: string, y: string, z: string) =>
-      `ponto ${lbl} de coordenadas ${speakSignedNumber(x)}, ${speakSignedNumber(y)} e ${speakSignedNumber(z)}`
+      `ponto ${lbl.toUpperCase()} de coordenadas ${speakSignedNumber(x)}, ${speakSignedNumber(y)} e ${speakSignedNumber(z)}`
   );
 
-  // Common LaTeX commands
+  // Balanced-brace LaTeX commands (handles nested expressions like \frac{x^{2}+1}{x-1} and \sqrt{x^{2}+1})
+  text = replaceBalancedCommand(text, "\\text", 1, (a) => a);
+  text = replaceBalancedCommand(text, "\\mathrm", 1, (a) => a);
+  text = replaceBalancedCommand(text, "\\mathbf", 1, (a) => a);
+  text = replaceBalancedCommand(text, "\\vec", 1, (a) => `vetor ${a}`);
+  text = replaceBalancedCommand(text, "\\frac", 2, (num, den) => `${num} sobre ${den}`);
+  text = replaceBalancedCommand(text, "\\sqrt", 1, (rad) => `raiz quadrada de ${rad}`);
+
+  // Remaining LaTeX commands
   text = text
-    .replace(/\\text\{([^}]+)\}/g, "$1")
-    .replace(/\\mathrm\{([^}]+)\}/g, "$1")
-    .replace(/\\mathbf\{([^}]+)\}/g, "$1")
-    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "$1 sobre $2")
     .replace(/\\sqrt\[3\]\{([^}]+)\}/g, "raiz cúbica de $1")
-    .replace(/\\sqrt\{([^}]+)\}/g, "raiz quadrada de $1")
     .replace(/\\lim_\{([^}]+)\}/g, "limite quando $1")
     .replace(/\\lim\b/g, "limite")
     .replace(/\\int_\{([^}]+)\}\^\{([^}]+)\}/g, "integral de $1 até $2 de ")
@@ -130,6 +197,7 @@ export function formatTextForSpeech(
     .replace(/\\beta_\{?13\}?/g, "primeiro bissetor")
     .replace(/\\beta_\{?24\}?/g, "segundo bissetor")
     .replace(/\\Delta\b/g, "delta ")
+    .replace(/\\pi'/g, "pi linha")
     .replace(/\\pi\b/g, "pi ")
     .replace(/\\alpha\b/g, "alfa ")
     .replace(/\\theta\b/g, "teta ")
@@ -157,8 +225,11 @@ export function formatTextForSpeech(
     .replace(/\bm\/s²/gi, "metros por segundo ao quadrado")
     .replace(/\bm\/s\b/gi, "metros por segundo")
     .replace(/\bkm\/h\b/gi, "quilômetros por hora")
-    .replace(/\bv_m[eé]d\b/gi, "velocidade média")
-    .replace(/\ba_m[eé]d\b/gi, "aceleração média")
+    .replace(/\bv_\{?m[eé]d\}?\b/gi, "velocidade média")
+    .replace(/\ba_\{?m[eé]d\}?\b/gi, "aceleração média")
+    .replace(/\bD_f\b/g, "domínio de f")
+    .replace(/\bIm_f\b/g, "imagem de f")
+    .replace(/\b([a-zA-Z])_\{?([0-9]+|[a-zA-Z])\}?\b/g, "$1 $2")
     .replace(/\by_?max\b/gi, "y máximo")
     .replace(/\b0\/0\b/g, "zero sobre zero")
     .replace(/\bdx\/dt\b/g, "derivada de x em relação a t")
@@ -179,16 +250,16 @@ export function formatTextForSpeech(
     .replace(/π/g, "pi")
     .replace(/≡/g, " coincide com ")
     .replace(/\bLT\b/g, "Linha de Terra")
-    .replace(/\b1º\b/g, "primeiro")
-    .replace(/\b2º\b/g, "segundo")
-    .replace(/\b3º\b/g, "terceiro")
-    .replace(/\b4º\b/g, "quarto");
+    .replace(/\b1º(?![A-Za-z0-9])/g, "primeiro")
+    .replace(/\b2º(?![A-Za-z0-9])/g, "segundo")
+    .replace(/\b3º(?![A-Za-z0-9])/g, "terceiro")
+    .replace(/\b4º(?![A-Za-z0-9])/g, "quarto");
 
-  // Derivatives f''(x), f'(x), A', B', r'
+  // Derivatives f''(x), f'(x), g'(x), A', B', r'
   text = text
-    .replace(/\bf''\(/g, "f duas linhas de (")
-    .replace(/\bf'\(/g, "f linha de (")
-    .replace(/\b([A-Zrs])'(?![A-Za-z])/g, "$1 linha");
+    .replace(/\b([a-zA-Z])''\(/g, "$1 duas linhas de (")
+    .replace(/\b([a-zA-Z])'\(/g, "$1 linha de (")
+    .replace(/\b([A-Za-z])'(?![A-Za-z])/g, "$1 linha");
 
   // Limits and roots
   text = text
@@ -200,7 +271,7 @@ export function formatTextForSpeech(
   // Exponents (ASCII ^ and Unicode superscripts)
   text = text
     .replace(
-      /([A-Za-z0-9)])\^(\{[^}]+\}|\([^)]+\)|[+-−]?\d+|[a-zA-Z])/g,
+      /([A-Za-z0-9)])\^(\{[^}]+\}|\([^)]+\)|[+−-]?\d+|[a-zA-Z])/g,
       (_, base: string, exp: string) => `${base}${speakExponent(exp)}`
     )
     .replace(
@@ -246,7 +317,7 @@ export function formatTextForSpeech(
   text = text
     .replace(/\bp\.\s*ex\./gi, "por exemplo")
     .replace(/\bex\.\s*(\d+)/gi, "exercício $1")
-    .replace(/\bex\./gi, "por exemplo")
+    .replace(/(?:\bpor\s+)?\bex\./gi, "por exemplo")
     .replace(/\bProfa\./g, "Professora")
     .replace(/\bProf\./g, "Professor")
     .replace(/\bObs\./gi, "Observação:")
@@ -262,6 +333,7 @@ export function formatTextForSpeech(
     .replace(/\\[a-zA-Z]+/g, " ")
     .replace(/[{}]/g, " ")
     .replace(/\s+([,.;:!?])/g, "$1")
+    .replace(/([.!?:])\s*\n+/g, "$1 ")
     .replace(/\n+/g, ". ")
     .replace(/\.{2,}/g, ".")
     .replace(/\s+/g, " ")
@@ -271,9 +343,13 @@ export function formatTextForSpeech(
 }
 
 const PROTECTED_ABBR_RE =
-  /(?:^|[\s(])(prof|profa|ex|p\.ex|obs|eq|fig|ep|q|vol|pag|pág|art|cap|sr|sra|dr|dra|etc|approx|min|máx|max|nº)\.$/i;
+  /(?:^|[\s(])(prof|profa|ex|p|p\.ex|obs|eq|fig|ep|q|vol|pag|pág|art|cap|sr|sra|dr|dra|etc|approx|min|máx|max|nº)\.$/i;
 
-function isSafeSentenceBoundary(text: string, endIdx: number): boolean {
+function isSafeSentenceBoundary(
+  text: string,
+  endIdx: number,
+  precomputedDepth?: { parenDepth: number; dollarCount: number }
+): boolean {
   const ch = text[endIdx];
   if (ch !== "." && ch !== "!" && ch !== "?") return false;
 
@@ -295,20 +371,25 @@ function isSafeSentenceBoundary(text: string, endIdx: number): boolean {
   }
 
   // Don't break inside unclosed parentheses or LaTeX $...$
-  const prefix = text.slice(0, endIdx + 1);
-  let parenDepth = 0;
-  let dollarCount = 0;
-  for (let i = 0; i < prefix.length; i++) {
-    const c = prefix[i];
-    if (c === "(") parenDepth++;
-    else if (c === ")" && parenDepth > 0) parenDepth--;
-    else if (c === "$" && prefix[i - 1] !== "\\") dollarCount++;
+  if (precomputedDepth) {
+    if (precomputedDepth.parenDepth > 0 || precomputedDepth.dollarCount % 2 === 1) {
+      return false;
+    }
+  } else {
+    let parenDepth = 0;
+    let dollarCount = 0;
+    for (let i = 0; i <= endIdx; i++) {
+      const c = text[i];
+      if (c === "(") parenDepth++;
+      else if (c === ")" && parenDepth > 0) parenDepth--;
+      else if (c === "$" && text[i - 1] !== "\\") dollarCount++;
+    }
+    if (parenDepth > 0 || dollarCount % 2 === 1) return false;
   }
-  if (parenDepth > 0 || dollarCount % 2 === 1) return false;
 
-  // Protect common abbreviations like "Prof.", "Ex.", "Q.", "p.ex."
+  // Protect common abbreviations like "Prof.", "Ex.", "Q.", "p. ex."
   if (ch === ".") {
-    const tail = prefix.slice(Math.max(0, prefix.length - 16));
+    const tail = text.slice(Math.max(0, endIdx - 15), endIdx + 1);
     if (PROTECTED_ABBR_RE.test(tail)) return false;
   }
 
@@ -360,27 +441,39 @@ export function segmentTextForTts(
     firstChunkMaxChars?: number;
     maxChars?: number;
     subject?: SpeechSubject;
+    eagerFirstFlush?: boolean;
   }
 ): SpeechSegment[] {
   const firstMax = Math.max(120, Math.min(800, opts?.firstChunkMaxChars ?? 240));
   const maxChars = Math.max(200, Math.min(1000, opts?.maxChars ?? 540));
+  const eagerFirstFlush = opts?.eagerFirstFlush !== false;
   const cleaned = raw.trim();
   if (!cleaned) return [];
 
-  // Extract raw sentences first
+  // Extract raw sentences in O(N) single pass
   const rawSentences: string[] = [];
   let start = 0;
+  let parenDepth = 0;
+  let dollarCount = 0;
   for (let i = 0; i < cleaned.length; i++) {
-    if (cleaned[i] === "\n" && cleaned[i + 1] === "\n") {
+    const c = cleaned[i];
+    if (c === "(") parenDepth++;
+    else if (c === ")" && parenDepth > 0) parenDepth--;
+    else if (c === "$" && cleaned[i - 1] !== "\\") dollarCount++;
+
+    if (c === "\n" && cleaned[i + 1] === "\n") {
       const part = cleaned.slice(start, i).trim();
       if (part) rawSentences.push(part);
       start = i + 2;
       i++;
+      parenDepth = 0;
+      dollarCount = 0;
       continue;
     }
-    if (isSafeSentenceBoundary(cleaned, i)) {
+    if (isSafeSentenceBoundary(cleaned, i, { parenDepth, dollarCount })) {
       let end = i + 1;
       while (end < cleaned.length && /[)"'»”\]]/.test(cleaned[end])) {
+        if (cleaned[end] === ")" && parenDepth > 0) parenDepth--;
         end++;
       }
       const part = cleaned.slice(start, end).trim();
@@ -430,7 +523,7 @@ export function segmentTextForTts(
     } else {
       bucket = candidate;
       // Flush first segment eagerly once it has a solid complete sentence
-      if (segments.length === 0 && candidateSpoken.length >= 60) {
+      if (eagerFirstFlush && segments.length === 0 && candidateSpoken.length >= 60) {
         pushBucket();
       }
     }

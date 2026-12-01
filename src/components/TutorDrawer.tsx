@@ -406,6 +406,7 @@ export function TutorDrawer({
               </div>
               <input
                 type="range"
+                aria-label="Velocidade da voz do professor"
                 min={0.8}
                 max={1.5}
                 step={0.05}

@@ -159,14 +159,18 @@ export function CalcListVideoPlayer({
     onToggleFullscreen: () => void fs.toggleFullscreen(),
   });
 
+  const { bindKeyboardShortcuts, handleAudioPause, handleAudioEnded, handleAudioLoadedMetadata } = engine;
+  const { isFullscreen, toggleFullscreen, exitFullscreen } = fs;
+  const { revealControls } = fsm;
+
   useEffect(() => {
-    return engine.bindKeyboardShortcuts({
-      isFullscreen: fs.isFullscreen,
-      onToggleFullscreen: () => void fs.toggleFullscreen(),
-      onExitCssFullscreen: () => void fs.exitFullscreen(),
-      onRevealControls: () => fsm.revealControls(false),
+    return bindKeyboardShortcuts({
+      isFullscreen,
+      onToggleFullscreen: () => void toggleFullscreen(),
+      onExitCssFullscreen: () => void exitFullscreen(),
+      onRevealControls: () => revealControls(false),
     });
-  }, [engine, fs, fsm]);
+  }, [bindKeyboardShortcuts, exitFullscreen, isFullscreen, revealControls, toggleFullscreen]);
 
   const listWatchedCount = CALC_LIST_EPISODES.filter((ep) =>
     watchedEpisodes.includes(ep.id)
@@ -304,8 +308,9 @@ export function CalcListVideoPlayer({
               src={engine.audioSrc}
               preload="metadata"
               playsInline
-              onLoadedMetadata={engine.handleAudioLoadedMetadata}
-              onEnded={engine.handleAudioEnded}
+              onLoadedMetadata={handleAudioLoadedMetadata}
+              onPause={handleAudioPause}
+              onEnded={handleAudioEnded}
             />
 
             {/* 16:9 STAGE */}

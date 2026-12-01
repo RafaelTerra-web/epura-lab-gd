@@ -1742,7 +1742,7 @@ export function EpuraLabApp() {
                   className={`relative inline-flex items-center gap-2 p-1 2xl:pl-1 2xl:pr-3 rounded-full border text-xs font-bold whitespace-nowrap shrink-0 transition ${
                     liveChatOpen
                       ? "border-ph bg-ph text-white shadow-sm"
-                      : "border-ph/30 bg-ph-light/80 dark:bg-sky-950/60 hover:bg-ph-light text-ph dark:text-sky-300"
+                      : "border-ph/30 bg-ph-light/80 dark:bg-sky-950/60 hover:bg-ph-light dark:hover:bg-sky-900/70 text-ph dark:text-sky-300"
                   }`}
                   title="Abrir/minimizar Professor IA"
                   aria-label="Abrir ou minimizar Professor IA"

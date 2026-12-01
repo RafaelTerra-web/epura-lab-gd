@@ -211,8 +211,8 @@ export function LoginScreen({
     <div className="min-h-screen drafting-bg relative flex flex-col overflow-hidden bg-paper-50 dark:bg-[#0B1324] text-ink-900 dark:text-slate-100">
       {/* Ambient Stitch blueprint radial glows */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-36 -left-32 w-[28rem] h-[28rem] rounded-full bg-sky-400/15 dark:bg-sky-500/12 blur-3xl" />
-        <div className="absolute -bottom-36 -right-32 w-[28rem] h-[28rem] rounded-full bg-orange-400/12 dark:bg-teal-400/10 blur-3xl" />
+        <div className="absolute -top-36 -left-32 w-[28rem] h-[28rem] rounded-full bg-sky-400/15 dark:bg-sky-500/15 blur-3xl" />
+        <div className="absolute -bottom-36 -right-32 w-[28rem] h-[28rem] rounded-full bg-orange-400/15 dark:bg-teal-400/10 blur-3xl" />
       </div>
 
       {/* Top bar */}

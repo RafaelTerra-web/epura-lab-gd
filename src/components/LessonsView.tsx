@@ -727,7 +727,7 @@ export function LessonsView({
                   className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition ${
                     isDone
                       ? "bg-lt text-white border-lt"
-                      : "bg-paper-100 dark:bg-blueprint-800 border-paper-300 dark:border-blueprint-700 text-ink-900 dark:text-white hover:bg-paper-200"
+                      : "bg-paper-100 dark:bg-blueprint-800 border-paper-300 dark:border-blueprint-700 text-ink-900 dark:text-white hover:bg-paper-200 dark:hover:bg-blueprint-700"
                   }`}
                 >
                   <CheckCircle2 className="w-4 h-4" />
