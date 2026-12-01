@@ -51,12 +51,12 @@ export function useVideoControlsFSM({
   const seqRef = useRef(0);
 
   const pinned =
-    !isPlaying ||
-    isScrubbing ||
-    menuOpen ||
-    checkpointActive ||
-    upNextVisible ||
-    hoveringControls;
+    !checkpointActive &&
+    (!isPlaying ||
+      isScrubbing ||
+      menuOpen ||
+      upNextVisible ||
+      hoveringControls);
 
   const clearHideTimer = useCallback(() => {
     if (hideTimerRef.current !== null) {
@@ -74,6 +74,11 @@ export function useVideoControlsFSM({
 
   const revealControls = useCallback(
     (forcePin = false) => {
+      if (checkpointActive) {
+        clearHideTimer();
+        setControlsState("hidden");
+        return;
+      }
       if (pinned || forcePin) {
         clearHideTimer();
         setControlsState("visible_pinned");
@@ -82,7 +87,7 @@ export function useVideoControlsFSM({
         scheduleAutoHide();
       }
     },
-    [clearHideTimer, pinned, scheduleAutoHide]
+    [checkpointActive, clearHideTimer, pinned, scheduleAutoHide]
   );
 
   const hideControls = useCallback(() => {
@@ -91,8 +96,13 @@ export function useVideoControlsFSM({
     setControlsState("hidden");
   }, [clearHideTimer, pinned]);
 
-  // Synchronize state when pinned / playing changes
+  // Synchronize state when checkpoint / pinned / playing changes
   useEffect(() => {
+    if (checkpointActive) {
+      clearHideTimer();
+      setControlsState("hidden");
+      return clearHideTimer;
+    }
     if (pinned) {
       clearHideTimer();
       setControlsState("visible_pinned");
@@ -101,7 +111,7 @@ export function useVideoControlsFSM({
       scheduleAutoHide();
     }
     return clearHideTimer;
-  }, [pinned, clearHideTimer, scheduleAutoHide]);
+  }, [checkpointActive, pinned, clearHideTimer, scheduleAutoHide]);
 
   // Reset hover lock when fullscreen state changes
   useEffect(() => {
@@ -257,8 +267,8 @@ export function useVideoControlsFSM({
     ]
   );
 
-  const controlsVisible = controlsState !== "hidden";
-  const idleCursor = isFullscreen && isPlaying && !controlsVisible;
+  const controlsVisible = !checkpointActive && controlsState !== "hidden";
+  const idleCursor = isFullscreen && isPlaying && !controlsVisible && !checkpointActive;
 
   return {
     controlsState,

@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import type { LessonCheckpoint } from "@/lib/video-checkpoints";
+import {
+  DEFAULT_CHECKPOINT_COUNTDOWN_SEC,
+  type LessonCheckpoint,
+} from "@/lib/video-checkpoints";
 import { sfx } from "@/lib/sfx";
 import {
   CheckCircle2,
@@ -22,8 +25,8 @@ interface InteractivePauseCardProps {
 
 /**
  * Floating mid-lesson interactive challenge card inspired by Stitch Screen 3:
- * - Pauses the lesson automatically at key professor questions
- * - Depleting countdown bar (default 6.0s) using smooth requestAnimationFrame
+ * - Pauses the lesson automatically at key professor rhetorical questions / doubts
+ * - Depleting countdown bar (default 18.0s) using smooth requestAnimationFrame
  * - Immediate feedback + explanation + auto-resume or instant manual continue
  */
 export function InteractivePauseCard({
@@ -33,7 +36,7 @@ export function InteractivePauseCard({
   onResume,
   onSkip,
 }: InteractivePauseCardProps) {
-  const totalSec = checkpoint.countdownSec ?? 6;
+  const totalSec = checkpoint.countdownSec ?? DEFAULT_CHECKPOINT_COUNTDOWN_SEC;
   const totalMs = totalSec * 1000;
   const [remainingMs, setRemainingMs] = useState(totalMs);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -82,7 +85,7 @@ export function InteractivePauseCard({
       setResumePct(0);
       return;
     }
-    const resumeDelayMs = timedOut ? 2200 : 1850;
+    const resumeDelayMs = timedOut ? 3200 : 2400;
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
@@ -120,7 +123,7 @@ export function InteractivePauseCard({
 
   const ratio = Math.max(0, Math.min(1, remainingMs / totalMs));
   const secondsLeft = Math.max(0, Math.ceil(remainingMs / 1000));
-  const urgent = ratio < 0.34;
+  const urgent = remainingMs <= 4500;
   const barGradient = urgent
     ? "linear-gradient(90deg, #FB7185, #F59E0B)"
     : `linear-gradient(90deg, ${accentColor}, #F59E0B)`;
@@ -129,12 +132,15 @@ export function InteractivePauseCard({
     <div
       data-interactive-pause-card
       data-checkpoint-id={checkpoint.id}
+      data-no-stage-tap
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
-      className="absolute inset-0 z-20 flex items-center justify-center p-1.5 sm:p-2.5 bg-slate-950/75 backdrop-blur-md animate-fade-up"
+      onPointerUp={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
+      className="absolute inset-0 z-40 flex items-center justify-center p-2 sm:p-3.5 bg-slate-950/82 backdrop-blur-md animate-fade-up"
     >
       <div className="relative w-full max-w-xl max-h-full flex flex-col rounded-xl sm:rounded-2xl border border-sky-400/25 bg-[#081224]/95 text-slate-100 shadow-[0_24px_64px_rgba(2,6,23,0.85),0_0_0_1px_rgba(56,189,248,0.12)] overflow-hidden">
-        {/* 6-second Depleting Progress Bar ("barrinha caindo") */}
+        {/* 18-second Depleting Progress Bar ("barrinha caindo") */}
         <div className="h-1.5 shrink-0 w-full bg-slate-800/90 overflow-hidden">
           <div
             data-countdown-bar
@@ -150,7 +156,7 @@ export function InteractivePauseCard({
           />
         </div>
 
-        <div className="p-2.5 sm:p-3.5 space-y-2 overflow-y-auto flex-1 min-h-0">
+        <div className="p-2.5 sm:p-4 space-y-2 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0">
           {/* Header Row */}
           <div className="flex items-center justify-between gap-1.5 flex-nowrap">
             <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[10px] font-mono font-extrabold tracking-wide uppercase truncate max-w-[62%]">

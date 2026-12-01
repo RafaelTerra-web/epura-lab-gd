@@ -145,6 +145,12 @@
   pointer-events: auto;
 }
 
+.player[data-checkpoint-active="true"] .transport {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
 .player[data-fullscreen] .chapters {
   display: none;
 }

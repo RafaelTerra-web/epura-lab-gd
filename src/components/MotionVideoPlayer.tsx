@@ -163,6 +163,7 @@ export function MotionVideoPlayer({
           data-fullscreen={fs.isFullscreen ? "true" : undefined}
           data-expanded={fs.isCssFullscreen ? "true" : undefined}
           data-idle-cursor={fsm.idleCursor ? "true" : undefined}
+          data-checkpoint-active={cpCtrl.activeCheckpoint ? "true" : undefined}
         >
           <audio
             ref={engine.audioRef}
@@ -218,15 +219,6 @@ export function MotionVideoPlayer({
               onCancelUpNext={() => engine.setUpNextVisible(false)}
               onAskProfessor={onAskProfessorAboutMoment ? handleAskProfessor : undefined}
             />
-
-            {cpCtrl.activeCheckpoint && (
-              <InteractivePauseCard
-                checkpoint={cpCtrl.activeCheckpoint}
-                accentColor={baseEp.themeAccent}
-                onAnswer={cpCtrl.handleAnswer}
-                onResume={cpCtrl.handleResume}
-              />
-            )}
           </div>
 
           <VideoPlayerControls
@@ -238,6 +230,7 @@ export function MotionVideoPlayer({
             isPlaying={engine.isPlaying}
             isFullscreen={fs.isFullscreen}
             controlsVisible={fsm.controlsVisible}
+            checkpointActive={Boolean(cpCtrl.activeCheckpoint)}
             playbackRate={engine.playbackRate}
             volume={engine.volume}
             isMuted={engine.isMuted}
@@ -263,6 +256,15 @@ export function MotionVideoPlayer({
             onControlsHoverChange={fsm.setHoveringControls}
             onUserInteraction={() => fsm.revealControls(false)}
           />
+
+          {cpCtrl.activeCheckpoint && (
+            <InteractivePauseCard
+              checkpoint={cpCtrl.activeCheckpoint}
+              accentColor={baseEp.themeAccent}
+              onAnswer={cpCtrl.handleAnswer}
+              onResume={cpCtrl.handleResume}
+            />
+          )}
         </div>
 
         {/* Episode Info Card + Moment-Synced Lab 3D Presets */}

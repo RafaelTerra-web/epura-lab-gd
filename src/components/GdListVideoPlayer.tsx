@@ -328,6 +328,7 @@ export function GdListVideoPlayer({
           data-fullscreen={fs.isFullscreen ? "true" : undefined}
           data-expanded={fs.isCssFullscreen ? "true" : undefined}
           data-idle-cursor={fsm.idleCursor ? "true" : undefined}
+          data-checkpoint-active={cpCtrl.activeCheckpoint ? "true" : undefined}
           className={`${styles.player} text-white`}
         >
           <audio
@@ -413,15 +414,6 @@ export function GdListVideoPlayer({
               onCancelUpNext={() => engine.setUpNextVisible(false)}
               onAskProfessor={onAskProfessorAboutMoment ? handleAskProfessor : undefined}
             />
-
-            {cpCtrl.activeCheckpoint && (
-              <InteractivePauseCard
-                checkpoint={cpCtrl.activeCheckpoint}
-                accentColor={block.themeAccent}
-                onAnswer={cpCtrl.handleAnswer}
-                onResume={cpCtrl.handleResume}
-              />
-            )}
           </div>
 
           <VideoPlayerControls
@@ -433,6 +425,7 @@ export function GdListVideoPlayer({
             isPlaying={engine.isPlaying}
             isFullscreen={fs.isFullscreen}
             controlsVisible={fsm.controlsVisible}
+            checkpointActive={Boolean(cpCtrl.activeCheckpoint)}
             playbackRate={engine.playbackRate}
             volume={engine.volume}
             isMuted={engine.isMuted}
@@ -458,6 +451,15 @@ export function GdListVideoPlayer({
             onControlsHoverChange={fsm.setHoveringControls}
             onUserInteraction={() => fsm.revealControls(false)}
           />
+
+          {cpCtrl.activeCheckpoint && (
+            <InteractivePauseCard
+              checkpoint={cpCtrl.activeCheckpoint}
+              accentColor={block.themeAccent}
+              onAnswer={cpCtrl.handleAnswer}
+              onResume={cpCtrl.handleResume}
+            />
+          )}
         </div>
 
         <div className="rounded-2xl border border-paper-300 dark:border-blueprint-700 bg-paper-50 dark:bg-blueprint-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-draft">

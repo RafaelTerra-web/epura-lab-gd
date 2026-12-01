@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 
 import {
   formatTextForSpeech,
@@ -27,6 +29,11 @@ import {
   getProjectionLabels,
 } from "../src/lib/gd-math.ts";
 import { getSceneLink, readSharedScene } from "../src/lib/scene-link.ts";
+import {
+  DEFAULT_CHECKPOINT_COUNTDOWN_SEC,
+  resolveCheckpointTimeSec,
+  VIDEO_CHECKPOINTS,
+} from "../src/lib/video-checkpoints.ts";
 
 test("speech-formatter: LaTeX nested braces, GD notations, calculus & physics", () => {
   const frac = formatTextForSpeech(String.raw`$\frac{x^{2}+1}{x-1}$`);
@@ -276,4 +283,50 @@ test("gd-math & scene-link: Triedro (π'') labels, classification, speech, and s
   const decodedTriedro = readSharedScene(triedroUrl.hash);
   assert.ok(decodedTriedro);
   assert.equal(decodedTriedro.showLateralPlane, true);
+});
+
+test("video-checkpoints: 18s countdown, rhetorical/doubt anchors, and valid audio timings", () => {
+  assert.equal(DEFAULT_CHECKPOINT_COUNTDOWN_SEC, 18);
+  assert.ok(VIDEO_CHECKPOINTS.length >= 15);
+
+  const timingsFiles = [
+    "public/audio/video/timings.json",
+    "public/audio/gd-list/timings.json",
+    "public/audio/calc-video/timings.json",
+    "public/audio/calc-list/timings.json",
+    "public/audio/physics/timings.json",
+  ];
+  const timingsByEp = {};
+  for (const relPath of timingsFiles) {
+    const abs = path.resolve(process.cwd(), relPath);
+    if (!fs.existsSync(abs)) continue;
+    Object.assign(timingsByEp, JSON.parse(fs.readFileSync(abs, "utf8")));
+  }
+
+  const seenIds = new Set();
+  for (const cp of VIDEO_CHECKPOINTS) {
+    assert.equal(seenIds.has(cp.id), false, `Duplicate checkpoint id: ${cp.id}`);
+    seenIds.add(cp.id);
+    assert.equal(cp.countdownSec, 18, `Expected 18s countdown on ${cp.id}`);
+    assert.ok(
+      cp.triggerKind === "rhetorical_question" || cp.triggerKind === "common_doubt",
+      `Invalid triggerKind on ${cp.id}`
+    );
+    assert.ok(cp.anchorPhrase && cp.anchorPhrase.trim().length >= 8, `Missing anchorPhrase on ${cp.id}`);
+    assert.equal(
+      cp.options.filter((o) => o.correct).length,
+      1,
+      `Expected exactly 1 correct option on ${cp.id}`
+    );
+
+    const epTiming = timingsByEp[cp.episodeId];
+    assert.ok(epTiming, `Missing timings.json entry for episode ${cp.episodeId}`);
+    const sc = epTiming.scenes.find((s) => s.id === cp.sceneId);
+    assert.ok(sc, `Missing scene ${cp.sceneId} in ${cp.episodeId}`);
+    const resolved = resolveCheckpointTimeSec(cp, epTiming.scenes);
+    assert.ok(
+      resolved >= sc.startSec && resolved <= sc.endSec,
+      `${cp.id}: trigger ${resolved}s outside [${sc.startSec}, ${sc.endSec}]`
+    );
+  }
 });

@@ -39,13 +39,18 @@ function resolveEpisodeAudio(episodeId) {
 
 function parseCheckpointsFromTs(tsPath) {
   const src = fs.readFileSync(tsPath, "utf8");
-  const blocks = [...src.matchAll(/\{\s*id:\s*"(cp-[^"]+)"[\s\S]*?episodeId:\s*"([^"]+)"[\s\S]*?sceneId:\s*"([^"]+)"[\s\S]*?triggerSceneRatio:\s*([0-9.]+)[\s\S]*?prompt:\s*"([^"]+)"/g)];
+  const blocks = [
+    ...src.matchAll(
+      /\{\s*id:\s*"(cp-[^"]+)"[\s\S]*?episodeId:\s*"([^"]+)"[\s\S]*?sceneId:\s*"([^"]+)"[\s\S]*?anchorPhrase:\s*"([^"]+)"[\s\S]*?triggerSceneRatio:\s*([0-9.]+)[\s\S]*?prompt:\s*"([^"]+)"/g
+    ),
+  ];
   return blocks.map((m) => ({
     id: m[1],
     episodeId: m[2],
     sceneId: m[3],
-    triggerSceneRatio: Number(m[4]),
-    prompt: m[5],
+    anchorPhrase: m[4],
+    triggerSceneRatio: Number(m[5]),
+    prompt: m[6],
   }));
 }
 
@@ -76,13 +81,13 @@ async function calibrateEpisode(apiKey, episodeId, cps) {
     .map((cp) => {
       const sc = timings?.scenes?.find((s) => s.id === cp.sceneId);
       const range = sc ? `[${sc.startSec.toFixed(1)}s .. ${sc.endSec.toFixed(1)}s]` : "[unknown]";
-      return `- id: "${cp.id}" | cena: "${cp.sceneId}" ${range} | pergunta-alvo: "${cp.prompt}"`;
+      return `- id: "${cp.id}" | cena: "${cp.sceneId}" ${range} | frase-âncora falada: "${cp.anchorPhrase}" | pergunta do card: "${cp.prompt}"`;
     })
     .join("\n");
 
   const instruction = [
     "Ouça este áudio de aula e encontre o instante EXATO em segundos (número decimal com 1 casa, ex.: 18.4) para pausar o vídeo em cada checkpoint abaixo.",
-    "REGRA CRÍTICA: o timestamp deve cair EXATAMENTE LOGO APÓS o professor terminar de fazer a pergunta correspondente (ou apresentar o problema) e ANTES de ele pronunciar a resposta ou explicação!",
+    "REGRA CRÍTICA: o timestamp deve cair EXATAMENTE 0.1s–0.3s APÓS o locutor TERMINAR de pronunciar a 'frase-âncora falada' (a pergunta retórica ou dúvida), e STRICTAMENTE ANTES de pronunciar a próxima frase (a resposta ou explicação)!",
     "Use as janelas de cena fornecidas como referência obrigatória (triggerSec precisa estar dentro da janela [startSec .. endSec] daquela cena!).",
     "",
     "Checkpoints para localizar:",
@@ -147,8 +152,8 @@ async function calibrateEpisode(apiKey, episodeId, cps) {
           val = sc.startSec + (sc.endSec - sc.startSec) * cp.triggerSceneRatio;
         }
         if (sc) {
-          const minSec = sc.startSec + 1.2;
-          const maxSec = Math.max(minSec, sc.endSec - 1.5);
+          const minSec = sc.startSec + 0.8;
+          const maxSec = Math.max(minSec, sc.endSec - 0.15);
           val = Math.max(minSec, Math.min(maxSec, val));
         }
         if (Number.isFinite(val)) {
@@ -189,7 +194,7 @@ async function main() {
   let tsText = fs.readFileSync(tsPath, "utf8");
   for (const [cpId, sec] of Object.entries(allCalibrated)) {
     const pattern = new RegExp(
-      `(id:\\s*"${cpId}",[\\s\\S]*?sceneId:\\s*"[^"]+",\\s*)(?:triggerSec:\\s*[0-9.]+,\\s*)?(triggerSceneRatio:)`,
+      `(id:\\s*"${cpId}",[\\s\\S]*?anchorPhrase:\\s*"[^"]+",\\s*)(?:triggerSec:\\s*[0-9.]+,\\s*)?(triggerSceneRatio:)`,
       "m"
     );
     tsText = tsText.replace(pattern, `$1triggerSec: ${sec},\n    $2`);

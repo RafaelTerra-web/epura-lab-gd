@@ -34,6 +34,7 @@ interface VideoPlayerControlsProps {
   isPlaying: boolean;
   isFullscreen: boolean;
   controlsVisible: boolean;
+  checkpointActive?: boolean;
   playbackRate: number;
   volume: number;
   isMuted: boolean;
@@ -70,6 +71,7 @@ export function VideoPlayerControls({
   isPlaying,
   isFullscreen,
   controlsVisible,
+  checkpointActive = false,
   playbackRate,
   volume,
   isMuted,
@@ -182,17 +184,33 @@ export function VideoPlayerControls({
     };
   }, [onMenuOpenChange, speedMenuOpen]);
 
+  // Immediately dismiss open speed menu / scrub preview when an interactive card appears
+  useEffect(() => {
+    if (!checkpointActive) return;
+    setSpeedMenuOpen(false);
+    onMenuOpenChange(false);
+    if (scrubbingRef.current) {
+      scrubbingRef.current = false;
+      onScrubStateChange(false);
+    }
+    setScrubPreview(null);
+  }, [checkpointActive, onMenuOpenChange, onScrubStateChange]);
+
   return (
     <div
       data-video-controls
-      data-visible={controlsVisible || !isPlaying ? "true" : undefined}
+      data-visible={!checkpointActive && (controlsVisible || !isPlaying) ? "true" : undefined}
+      aria-hidden={checkpointActive || undefined}
       onPointerEnter={(e) => {
+        if (checkpointActive) return;
         if (e.pointerType === "mouse") onControlsHoverChange(true);
       }}
       onPointerLeave={(e) => {
         if (e.pointerType === "mouse") onControlsHoverChange(false);
       }}
-      onPointerDown={() => onUserInteraction()}
+      onPointerDown={() => {
+        if (!checkpointActive) onUserInteraction();
+      }}
       className={`${styles.transport} border-t border-white/10 px-3 py-2 sm:px-4 space-y-1.5`}
     >
       {/* Segmented Timeline + Scene Preview Tooltip + Checkpoint Diamonds */}
