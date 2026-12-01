@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { neon } from "@neondatabase/serverless";
 
@@ -45,8 +46,8 @@ export class DatabaseNotConfiguredError extends Error {
 
 export const PRIMARY_OWNER_SEED = {
   id: "usr-rafael-owner",
-  username: "Rafael",
-  email: "rafaelmodiecai@gmail.com",
+  username: process.env.EXATASLAB_OWNER_USERNAME?.trim() || "Rafael",
+  email: process.env.EXATASLAB_OWNER_EMAIL?.trim() || "rafaelmodiecai@gmail.com",
   role: "admin" as UserRole,
   status: "pending_first_access" as UserStatus,
   isPrimaryOwner: 1,
@@ -101,8 +102,7 @@ let schemaTargetKey: string | null = null;
 
 function createSqliteDriver(dbPath: string): SqlDriver {
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  // Dynamic native require prevents webpack/Next bundler from choking on node:sqlite at build time
-  const reqFn = eval("require") as (id: string) => {
+  const reqFn = createRequire(import.meta.url) as (id: string) => {
     DatabaseSync: new (path: string) => SqliteDatabase;
   };
   const { DatabaseSync } = reqFn("node:sqlite");
@@ -201,12 +201,16 @@ async function initSchemaAndSeed(driver: SqlDriver): Promise<void> {
     )
   `);
 
-  await driver.execute(`
-    CREATE INDEX IF NOT EXISTS idx_users_lower_email ON users (LOWER(email))
-  `);
-  await driver.execute(`
-    CREATE INDEX IF NOT EXISTS idx_users_lower_username ON users (LOWER(username))
-  `);
+  await driver
+    .execute(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_lower_email_uniq ON users (LOWER(email))`)
+    .catch(() =>
+      driver.execute(`CREATE INDEX IF NOT EXISTS idx_users_lower_email ON users (LOWER(email))`)
+    );
+  await driver
+    .execute(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_lower_username_uniq ON users (LOWER(username))`)
+    .catch(() =>
+      driver.execute(`CREATE INDEX IF NOT EXISTS idx_users_lower_username ON users (LOWER(username))`)
+    );
 
   await driver.execute(`
     CREATE TABLE IF NOT EXISTS sessions (
@@ -218,6 +222,8 @@ async function initSchemaAndSeed(driver: SqlDriver): Promise<void> {
       user_agent TEXT
     )
   `);
+  await driver.execute(`CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions (user_id)`);
+  await driver.execute(`CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions (expires_at)`);
 
   await driver.execute(`
     CREATE TABLE IF NOT EXISTS user_progress (
@@ -342,18 +348,19 @@ export async function completeUserFirstAccess(params: {
       ? user.username
       : params.username?.trim() || user.username;
 
-  await driver.execute(
+  const updatedRows = await driver.query<DbUserRow>(
     `UPDATE users
      SET password_hash = $1,
          username = $2,
          status = 'active',
          activated_at = COALESCE(activated_at, $3),
          last_login_at = $3
-     WHERE id = $4 AND status = 'pending_first_access'`,
+     WHERE id = $4 AND status = 'pending_first_access'
+     RETURNING *`,
     [params.passwordHash, nextUsername, now, user.id]
   );
-  const updated = await findUserById(user.id);
-  if (!updated) throw new Error("USER_NOT_FOUND_AFTER_UPDATE");
+  const updated = updatedRows[0];
+  if (!updated) throw new Error("ALREADY_ACTIVATED");
   return updated;
 }
 
@@ -372,6 +379,10 @@ export async function createDbSession(params: {
   const driver = await ensureSchema();
   const id = `ses_${crypto.randomUUID()}`;
   const now = new Date().toISOString();
+  await driver.execute(
+    `DELETE FROM sessions WHERE expires_at <= $1`,
+    [now]
+  ).catch(() => {});
   await driver.execute(
     `INSERT INTO sessions (id, token_hash, user_id, expires_at, created_at, user_agent)
      VALUES ($1, $2, $3, $4, $5, $6)`,

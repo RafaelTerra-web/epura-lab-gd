@@ -3,11 +3,54 @@ import { TtsModelTier } from "./voice";
 
 export type SubjectKey = "gd" | "calc1" | "fis1";
 
+export type VideoPlayerId =
+  | "gd_motion"
+  | "gd_list"
+  | "calc_motion"
+  | "calc_list"
+  | "fis_motion";
+
 export interface LastVisitInfo {
   subject: SubjectKey;
   section: string;
   label: string;
   updatedAt: string;
+}
+
+export interface VideoEpisodeProgress {
+  currentTimeSec: number;
+  durationSec: number;
+  maxReachedSec: number;
+  percentWatched: number;
+  completed: boolean;
+  updatedAt: string;
+}
+
+export interface LastWatchedInfo {
+  subject: SubjectKey;
+  section: string;
+  subTab?: string;
+  playerId: VideoPlayerId;
+  episodeId: string;
+  title: string;
+  timestampSec: number;
+  durationSec: number;
+  percentWatched: number;
+  updatedAt: string;
+}
+
+export interface CompletedCheckpointEntry {
+  answeredAt: string;
+  correct: boolean;
+  xpAwarded: boolean;
+}
+
+export interface RecentMistake {
+  subject: SubjectKey;
+  topicKey: string;
+  itemId: string;
+  summary: string;
+  at: string;
 }
 
 export interface UserProgress {
@@ -29,6 +72,11 @@ export interface UserProgress {
   fisChecklist: Record<string, boolean>;
   fisExamChecklist: Record<string, boolean>;
   lastVisit?: LastVisitInfo;
+  lastWatched?: LastWatchedInfo;
+  videoProgress: Record<string, VideoEpisodeProgress>;
+  completedCheckpoints: Record<string, CompletedCheckpointEntry>;
+  rewardedItems: Record<string, boolean>;
+  recentMistakes: RecentMistake[];
   topicStats: Record<
     string,
     {
@@ -51,6 +99,15 @@ export interface UserProgress {
     voiceRate: number;
     ttsModelTier: TtsModelTier;
     soundEffects: boolean;
+    videoPlaybackRate: number;
+    showCaptions: boolean;
+    videoVolume: number;
+    videoMuted: boolean;
+    autoAdvanceNext: boolean;
+    checkpointsEnabled: boolean;
+    professorAutoVoice: boolean;
+    dismissedIntroTip?: boolean;
+    /** Kept in-memory only — stripped before persisting to localStorage/DB/backup */
     customGeminiKey?: string;
   };
   updatedAt: string;
@@ -60,6 +117,10 @@ const LEGACY_STORAGE_KEY = "epuralab_uerj_progress_v1";
 
 function getStorageKey(userId?: string | null): string {
   return userId ? `exataslab_progress_${userId}` : LEGACY_STORAGE_KEY;
+}
+
+export function getCopilotStorageKey(userId?: string | null): string {
+  return userId ? `exataslab_copilot_${userId}` : "exataslab_copilot_guest";
 }
 
 export const DEFAULT_PROGRESS: UserProgress = {
@@ -80,6 +141,10 @@ export const DEFAULT_PROGRESS: UserProgress = {
   fisWatchedEpisodes: [],
   fisChecklist: {},
   fisExamChecklist: {},
+  videoProgress: {},
+  completedCheckpoints: {},
+  rewardedItems: {},
+  recentMistakes: [],
   topicStats: {
     diedros: { attempts: 0, correct: 0 },
     desenhar_epura: { attempts: 0, correct: 0 },
@@ -106,6 +171,13 @@ export const DEFAULT_PROGRESS: UserProgress = {
     voiceRate: 1.0,
     ttsModelTier: "gemini-3.8-flash-tts",
     soundEffects: true,
+    videoPlaybackRate: 1.0,
+    showCaptions: true,
+    videoVolume: 0.9,
+    videoMuted: false,
+    autoAdvanceNext: true,
+    checkpointsEnabled: true,
+    professorAutoVoice: true,
   },
   updatedAt: new Date().toISOString(),
 };
@@ -117,65 +189,95 @@ export function withDefaultTheme(p: UserProgress): UserProgress {
   return { ...p, preferences: { ...p.preferences, theme: "blueprint" } };
 }
 
+/** Strips sensitive in-memory-only credentials before persisting to localStorage, DB, or JSON export. */
+export function stripSensitiveFields(p: UserProgress): UserProgress {
+  if (!p.preferences?.customGeminiKey) return p;
+  const { customGeminiKey: _omitted, ...safePrefs } = p.preferences;
+  void _omitted;
+  return {
+    ...p,
+    preferences: safePrefs,
+  };
+}
+
+function normalizeProgress(parsed: Partial<UserProgress>): UserProgress {
+  const safeObj = <T extends Record<string, unknown>>(val: unknown): T =>
+    val && typeof val === "object" && !Array.isArray(val) ? (val as T) : ({} as T);
+
+  const safeStrArr = (val: unknown): string[] =>
+    Array.isArray(val) ? val.filter((v): v is string => typeof v === "string") : [];
+
+  const mergedPrefs = {
+    ...DEFAULT_PROGRESS.preferences,
+    ...safeObj<Partial<UserProgress["preferences"]>>(parsed.preferences),
+  };
+  delete mergedPrefs.customGeminiKey;
+
+  return withDefaultTheme({
+    ...DEFAULT_PROGRESS,
+    ...parsed,
+    xp: typeof parsed.xp === "number" && Number.isFinite(parsed.xp) ? parsed.xp : 0,
+    streak: typeof parsed.streak === "number" && Number.isFinite(parsed.streak) ? parsed.streak : 0,
+    bestStreak:
+      typeof parsed.bestStreak === "number" && Number.isFinite(parsed.bestStreak)
+        ? parsed.bestStreak
+        : 0,
+    totalAnswered:
+      typeof parsed.totalAnswered === "number" && Number.isFinite(parsed.totalAnswered)
+        ? parsed.totalAnswered
+        : 0,
+    totalCorrect:
+      typeof parsed.totalCorrect === "number" && Number.isFinite(parsed.totalCorrect)
+        ? parsed.totalCorrect
+        : 0,
+    completedLessons: safeStrArr(parsed.completedLessons),
+    watchedEpisodes: safeStrArr(parsed.watchedEpisodes),
+    gdListWatchedEpisodes: safeStrArr(parsed.gdListWatchedEpisodes),
+    gdEpuraChecklist: safeObj<Record<string, boolean>>(parsed.gdEpuraChecklist),
+    uerjChecklist: safeObj<Record<string, boolean>>(parsed.uerjChecklist),
+    calcCompletedLessons: safeStrArr(parsed.calcCompletedLessons),
+    calcWatchedEpisodes: safeStrArr(parsed.calcWatchedEpisodes),
+    calcChecklist: safeObj<Record<string, boolean>>(parsed.calcChecklist),
+    fisCompletedLessons: safeStrArr(parsed.fisCompletedLessons),
+    fisWatchedEpisodes: safeStrArr(parsed.fisWatchedEpisodes),
+    fisChecklist: safeObj<Record<string, boolean>>(parsed.fisChecklist),
+    fisExamChecklist: safeObj<Record<string, boolean>>(parsed.fisExamChecklist),
+    videoProgress: safeObj<Record<string, VideoEpisodeProgress>>(parsed.videoProgress),
+    completedCheckpoints: safeObj<Record<string, CompletedCheckpointEntry>>(
+      parsed.completedCheckpoints
+    ),
+    rewardedItems: safeObj<Record<string, boolean>>(parsed.rewardedItems),
+    recentMistakes: Array.isArray(parsed.recentMistakes)
+      ? parsed.recentMistakes.slice(0, 8)
+      : [],
+    savedSnapshots: Array.isArray(parsed.savedSnapshots)
+      ? parsed.savedSnapshots.slice(0, 15)
+      : [],
+    lastVisit:
+      parsed.lastVisit && typeof parsed.lastVisit === "object"
+        ? parsed.lastVisit
+        : undefined,
+    lastWatched:
+      parsed.lastWatched && typeof parsed.lastWatched === "object"
+        ? parsed.lastWatched
+        : undefined,
+    topicStats: {
+      ...DEFAULT_PROGRESS.topicStats,
+      ...safeObj<UserProgress["topicStats"]>(parsed.topicStats),
+    },
+    preferences: mergedPrefs,
+  });
+}
+
 export function loadProgress(userId?: string | null): UserProgress {
   if (typeof window === "undefined") return DEFAULT_PROGRESS;
   try {
     const key = getStorageKey(userId);
-    const raw =
-      window.localStorage.getItem(key) ??
-      (userId ? window.localStorage.getItem(LEGACY_STORAGE_KEY) : null);
+    // Strict user isolation: authenticated users NEVER inherit LEGACY_STORAGE_KEY guest data
+    const raw = window.localStorage.getItem(key);
     if (!raw) return DEFAULT_PROGRESS;
     const parsed = JSON.parse(raw) as Partial<UserProgress>;
-    return withDefaultTheme({
-      ...DEFAULT_PROGRESS,
-      ...parsed,
-      watchedEpisodes: Array.isArray(parsed.watchedEpisodes)
-        ? parsed.watchedEpisodes
-        : [],
-      gdListWatchedEpisodes: Array.isArray(parsed.gdListWatchedEpisodes)
-        ? parsed.gdListWatchedEpisodes
-        : [],
-      gdEpuraChecklist:
-        parsed.gdEpuraChecklist && typeof parsed.gdEpuraChecklist === "object"
-          ? parsed.gdEpuraChecklist
-          : {},
-      calcCompletedLessons: Array.isArray(parsed.calcCompletedLessons)
-        ? parsed.calcCompletedLessons
-        : [],
-      calcWatchedEpisodes: Array.isArray(parsed.calcWatchedEpisodes)
-        ? parsed.calcWatchedEpisodes
-        : [],
-      calcChecklist:
-        parsed.calcChecklist && typeof parsed.calcChecklist === "object"
-          ? parsed.calcChecklist
-          : {},
-      fisCompletedLessons: Array.isArray(parsed.fisCompletedLessons)
-        ? parsed.fisCompletedLessons
-        : [],
-      fisWatchedEpisodes: Array.isArray(parsed.fisWatchedEpisodes)
-        ? parsed.fisWatchedEpisodes
-        : [],
-      fisChecklist:
-        parsed.fisChecklist && typeof parsed.fisChecklist === "object"
-          ? parsed.fisChecklist
-          : {},
-      fisExamChecklist:
-        parsed.fisExamChecklist && typeof parsed.fisExamChecklist === "object"
-          ? parsed.fisExamChecklist
-          : {},
-      lastVisit:
-        parsed.lastVisit && typeof parsed.lastVisit === "object"
-          ? parsed.lastVisit
-          : undefined,
-      topicStats: {
-        ...DEFAULT_PROGRESS.topicStats,
-        ...(parsed.topicStats ?? {}),
-      },
-      preferences: {
-        ...DEFAULT_PROGRESS.preferences,
-        ...(parsed.preferences ?? {}),
-      },
-    });
+    return normalizeProgress(parsed);
   } catch {
     return DEFAULT_PROGRESS;
   }
@@ -184,7 +286,7 @@ export function loadProgress(userId?: string | null): UserProgress {
 export function saveProgress(next: UserProgress, userId?: string | null): void {
   if (typeof window === "undefined") return;
   const payload: UserProgress = {
-    ...next,
+    ...stripSensitiveFields(next),
     updatedAt: new Date().toISOString(),
   };
   try {
@@ -192,6 +294,158 @@ export function saveProgress(next: UserProgress, userId?: string | null): void {
   } catch {
     // ignore quota errors
   }
+}
+
+export function clearUserLocalData(userId?: string | null): void {
+  if (typeof window === "undefined" || !userId) return;
+  try {
+    window.localStorage.removeItem(getStorageKey(userId));
+    window.localStorage.removeItem(getCopilotStorageKey(userId));
+  } catch {
+    // ignore
+  }
+}
+
+function unionStrings(a: string[], b: string[]): string[] {
+  return Array.from(new Set([...a, ...b]));
+}
+
+function unionBoolMap(
+  a: Record<string, boolean>,
+  b: Record<string, boolean>
+): Record<string, boolean> {
+  const out: Record<string, boolean> = { ...a };
+  for (const [k, v] of Object.entries(b)) {
+    out[k] = Boolean(out[k] || v);
+  }
+  return out;
+}
+
+function pickNewer<T extends { updatedAt?: string }>(
+  a?: T,
+  b?: T
+): T | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  return (b.updatedAt ?? "") >= (a.updatedAt ?? "") ? b : a;
+}
+
+/**
+ * Union-merges local and server progress so neither device loses watched episodes,
+ * checklists, timestamps, completed checkpoints, or XP.
+ */
+export function mergeUserProgress(
+  localRaw: UserProgress,
+  remoteRaw: Partial<UserProgress>
+): UserProgress {
+  const local = normalizeProgress(localRaw);
+  const remote = normalizeProgress(remoteRaw);
+
+  const videoProgress: Record<string, VideoEpisodeProgress> = { ...local.videoProgress };
+  for (const [epId, rProg] of Object.entries(remote.videoProgress)) {
+    const lProg = videoProgress[epId];
+    if (!lProg) {
+      videoProgress[epId] = rProg;
+    } else {
+      const newer = (rProg.updatedAt ?? "") >= (lProg.updatedAt ?? "") ? rProg : lProg;
+      const maxReachedSec = Math.max(lProg.maxReachedSec || 0, rProg.maxReachedSec || 0);
+      const durationSec = Math.max(lProg.durationSec || 0, rProg.durationSec || 0, 1);
+      videoProgress[epId] = {
+        ...newer,
+        durationSec,
+        maxReachedSec,
+        percentWatched: Math.min(
+          100,
+          Math.max(
+            lProg.percentWatched || 0,
+            rProg.percentWatched || 0,
+            Math.round((maxReachedSec / durationSec) * 100)
+          )
+        ),
+        completed: Boolean(lProg.completed || rProg.completed),
+      };
+    }
+  }
+
+  const completedCheckpoints: Record<string, CompletedCheckpointEntry> = {
+    ...local.completedCheckpoints,
+  };
+  for (const [cpId, rCp] of Object.entries(remote.completedCheckpoints)) {
+    const lCp = completedCheckpoints[cpId];
+    if (!lCp) {
+      completedCheckpoints[cpId] = rCp;
+    } else {
+      completedCheckpoints[cpId] = {
+        answeredAt: (rCp.answeredAt ?? "") >= (lCp.answeredAt ?? "") ? rCp.answeredAt : lCp.answeredAt,
+        correct: Boolean(lCp.correct || rCp.correct),
+        xpAwarded: Boolean(lCp.xpAwarded || rCp.xpAwarded),
+      };
+    }
+  }
+
+  const topicStats: UserProgress["topicStats"] = { ...local.topicStats };
+  for (const [k, rStat] of Object.entries(remote.topicStats)) {
+    const lStat = topicStats[k];
+    if (!lStat) {
+      topicStats[k] = rStat;
+    } else {
+      topicStats[k] = {
+        attempts: Math.max(lStat.attempts, rStat.attempts),
+        correct: Math.max(lStat.correct, rStat.correct),
+      };
+    }
+  }
+
+  const remoteIsNewer = (remote.updatedAt ?? "") >= (local.updatedAt ?? "");
+  const mergedPrefs = remoteIsNewer
+    ? { ...local.preferences, ...remote.preferences }
+    : { ...remote.preferences, ...local.preferences };
+
+  return withDefaultTheme({
+    ...DEFAULT_PROGRESS,
+    xp: Math.max(local.xp, remote.xp),
+    streak: remoteIsNewer ? remote.streak : local.streak,
+    bestStreak: Math.max(local.bestStreak, remote.bestStreak),
+    totalAnswered: Math.max(local.totalAnswered, remote.totalAnswered),
+    totalCorrect: Math.max(local.totalCorrect, remote.totalCorrect),
+    completedLessons: unionStrings(local.completedLessons, remote.completedLessons),
+    watchedEpisodes: unionStrings(local.watchedEpisodes, remote.watchedEpisodes),
+    gdListWatchedEpisodes: unionStrings(
+      local.gdListWatchedEpisodes,
+      remote.gdListWatchedEpisodes
+    ),
+    gdEpuraChecklist: unionBoolMap(local.gdEpuraChecklist, remote.gdEpuraChecklist),
+    uerjChecklist: unionBoolMap(local.uerjChecklist, remote.uerjChecklist),
+    calcCompletedLessons: unionStrings(
+      local.calcCompletedLessons,
+      remote.calcCompletedLessons
+    ),
+    calcWatchedEpisodes: unionStrings(
+      local.calcWatchedEpisodes,
+      remote.calcWatchedEpisodes
+    ),
+    calcChecklist: unionBoolMap(local.calcChecklist, remote.calcChecklist),
+    fisCompletedLessons: unionStrings(
+      local.fisCompletedLessons,
+      remote.fisCompletedLessons
+    ),
+    fisWatchedEpisodes: unionStrings(
+      local.fisWatchedEpisodes,
+      remote.fisWatchedEpisodes
+    ),
+    fisChecklist: unionBoolMap(local.fisChecklist, remote.fisChecklist),
+    fisExamChecklist: unionBoolMap(local.fisExamChecklist, remote.fisExamChecklist),
+    videoProgress,
+    completedCheckpoints,
+    rewardedItems: unionBoolMap(local.rewardedItems, remote.rewardedItems),
+    recentMistakes: (remoteIsNewer ? remote.recentMistakes : local.recentMistakes).slice(0, 8),
+    lastVisit: pickNewer(local.lastVisit, remote.lastVisit),
+    lastWatched: pickNewer(local.lastWatched, remote.lastWatched),
+    topicStats,
+    savedSnapshots: (remoteIsNewer ? remote.savedSnapshots : local.savedSnapshots).slice(0, 15),
+    preferences: mergedPrefs,
+    updatedAt: remoteIsNewer ? remote.updatedAt : local.updatedAt,
+  });
 }
 
 export function getMasteryRank(xp: number): {

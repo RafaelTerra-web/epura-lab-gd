@@ -1,5 +1,9 @@
 import crypto from "node:crypto";
+import { promisify } from "node:util";
 import type { NextRequest, NextResponse } from "next/server";
+
+const scryptAsync = promisify(crypto.scrypt);
+const DUMMY_SALT = "00112233445566778899aabbccddeeff";
 import {
   createDbSession,
   deleteSessionByHash,
@@ -45,30 +49,44 @@ export function getRequestOrigin(req: Request): string {
 }
 
 /**
- * Generates a salted scrypt password hash: `scrypt$<saltHex>$<hashHex>`.
+ * Generates a salted async scrypt password hash: `scrypt$<saltHex>$<hashHex>`.
  */
-export function hashPassword(plainPassword: string): string {
+export async function hashPassword(plainPassword: string): Promise<string> {
   const salt = crypto.randomBytes(16).toString("hex");
-  const derived = crypto.scryptSync(plainPassword, salt, 64).toString("hex");
-  return `scrypt$${salt}$${derived}`;
+  const derived = (await scryptAsync(plainPassword, salt, 64)) as Buffer;
+  return `scrypt$${salt}$${derived.toString("hex")}`;
 }
 
 /**
- * Constant-time scrypt password verification.
+ * Constant-time async scrypt password verification.
  */
-export function verifyPassword(plainPassword: string, storedHash: string | null): boolean {
+export async function verifyPassword(
+  plainPassword: string,
+  storedHash: string | null
+): Promise<boolean> {
   if (!storedHash || !storedHash.startsWith("scrypt$")) return false;
   const parts = storedHash.split("$");
   if (parts.length !== 3) return false;
   const [, salt, expectedHex] = parts;
   if (!salt || !expectedHex) return false;
   try {
-    const derived = crypto.scryptSync(plainPassword, salt, 64);
+    const derived = (await scryptAsync(plainPassword, salt, 64)) as Buffer;
     const expected = Buffer.from(expectedHex, "hex");
     if (derived.length !== expected.length) return false;
     return crypto.timingSafeEqual(derived, expected);
   } catch {
     return false;
+  }
+}
+
+/**
+ * Constant-time dummy scrypt work to neutralize user-existence timing oracles.
+ */
+export async function verifyDummyPassword(plainPassword: string): Promise<void> {
+  try {
+    await scryptAsync(plainPassword.slice(0, 128), DUMMY_SALT, 64);
+  } catch {
+    // ignore
   }
 }
 
@@ -104,10 +122,16 @@ export async function issueSessionCookie(params: {
   });
 
   const origin = getRequestOrigin(params.req);
+  const isLocalHttp =
+    origin.startsWith("http://localhost") ||
+    origin.startsWith("http://127.0.0.1");
+  const isSecureCookie =
+    process.env.VERCEL === "1" || (origin.startsWith("https://") && !isLocalHttp);
+
   params.res.cookies.set(SESSION_COOKIE_NAME, rawToken, {
     httpOnly: true,
     sameSite: "lax",
-    secure: origin.startsWith("https://"),
+    secure: isSecureCookie,
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
   });
