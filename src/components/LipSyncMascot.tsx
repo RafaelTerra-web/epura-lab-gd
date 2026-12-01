@@ -19,7 +19,7 @@ const SPRITE_FRAMES = [
   { id: "blink", src: "/avatars/chibi/blink.png" },
 ] as const;
 
-export function LipSyncMascot({
+export const LipSyncMascot = React.memo(function LipSyncMascot({
   mouth,
   energy,
   isPlaying,
@@ -72,9 +72,9 @@ export function LipSyncMascot({
           ))}
         </div>
       </div>
-      <span aria-hidden="true" className="mt-[0.3cqw] whitespace-nowrap rounded-full border border-white/15 bg-slate-950/85 px-[0.55cqw] py-[0.12cqw] font-mono text-[0.78cqw] leading-tight font-bold text-amber-200">
+      <span aria-hidden="true" className="mt-[0.3cqw] whitespace-nowrap rounded-full border border-white/15 bg-slate-950/85 px-1.5 py-0.5 font-mono text-[clamp(9px,1.05cqw,12px)] leading-tight font-bold text-amber-200">
         {label}
       </span>
     </div>
   );
-}
+});

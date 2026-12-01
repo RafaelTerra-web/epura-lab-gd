@@ -6,6 +6,7 @@ import {
   type LessonCheckpoint,
   resolveCheckpointTimeSec,
 } from "@/lib/video-checkpoints";
+import type { CompletedCheckpointEntry } from "@/lib/storage";
 import { Sparkles } from "lucide-react";
 
 export interface ResolvedLessonCheckpoint extends LessonCheckpoint {
@@ -19,6 +20,9 @@ interface UseCheckpointControllerParams {
   isPlaying: boolean;
   pausePlayback: () => void;
   resumePlayback: () => void;
+  initialEnabled?: boolean;
+  onToggleEnabled?: (enabled: boolean) => void;
+  completedCheckpoints?: Record<string, CompletedCheckpointEntry>;
   onCheckpointAnswer?: (cp: LessonCheckpoint, isCorrect: boolean, xpEarned: number) => void;
 }
 
@@ -29,9 +33,12 @@ export function useCheckpointController({
   isPlaying,
   pausePlayback,
   resumePlayback,
+  initialEnabled = true,
+  onToggleEnabled,
+  completedCheckpoints,
   onCheckpointAnswer,
 }: UseCheckpointControllerParams) {
-  const [checkpointsEnabled, setCheckpointsEnabled] = useState(true);
+  const [checkpointsEnabled, setCheckpointsEnabledState] = useState(initialEnabled);
   const [activeCheckpoint, setActiveCheckpoint] = useState<ResolvedLessonCheckpoint | null>(null);
   const [answeredCount, setAnsweredCount] = useState(0);
 
@@ -45,6 +52,31 @@ export function useCheckpointController({
   pauseRef.current = pausePlayback;
   resumeRef.current = resumePlayback;
   onAnswerRef.current = onCheckpointAnswer;
+
+  useEffect(() => {
+    setCheckpointsEnabledState(initialEnabled);
+  }, [initialEnabled]);
+
+  // Seed already-rewarded checkpoint IDs from persisted UserProgress so XP can NEVER duplicate!
+  useEffect(() => {
+    if (!completedCheckpoints) return;
+    for (const [id, entry] of Object.entries(completedCheckpoints)) {
+      if (entry?.xpAwarded) {
+        rewardedIdsRef.current.add(id);
+      }
+    }
+  }, [completedCheckpoints]);
+
+  const setCheckpointsEnabled = useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      setCheckpointsEnabledState((prev) => {
+        const val = typeof next === "function" ? next(prev) : next;
+        onToggleEnabled?.(val);
+        return val;
+      });
+    },
+    [onToggleEnabled]
+  );
 
   const resolvedCheckpoints: ResolvedLessonCheckpoint[] = useMemo(() => {
     return getEpisodeCheckpoints(episodeId)
@@ -100,7 +132,8 @@ export function useCheckpointController({
 
   const handleAnswer = useCallback(
     (cp: LessonCheckpoint, isCorrect: boolean, xpEarned: number) => {
-      const firstReward = !rewardedIdsRef.current.has(cp.id);
+      const alreadyPersisted = Boolean(completedCheckpoints?.[cp.id]?.xpAwarded);
+      const firstReward = !alreadyPersisted && !rewardedIdsRef.current.has(cp.id);
       if (isCorrect && firstReward) {
         rewardedIdsRef.current.add(cp.id);
       }
@@ -108,7 +141,7 @@ export function useCheckpointController({
       const awarded = isCorrect && firstReward ? xpEarned : 0;
       onAnswerRef.current?.(cp, isCorrect, awarded);
     },
-    []
+    [completedCheckpoints]
   );
 
   const handleResume = useCallback(() => {
@@ -163,6 +196,7 @@ export function CheckpointToggleButton({
   count: number;
   onToggle: () => void;
 }) {
+  if (count <= 0) return null;
   return (
     <button
       type="button"
@@ -171,7 +205,7 @@ export function CheckpointToggleButton({
         e.stopPropagation();
         onToggle();
       }}
-      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg font-mono text-[10.5px] font-extrabold transition ${
+      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-mono text-[11px] font-extrabold transition ${
         enabled
           ? "bg-amber-400/20 text-amber-300 border border-amber-400/35"
           : "bg-white/5 text-slate-400 hover:bg-white/10"
@@ -182,7 +216,7 @@ export function CheckpointToggleButton({
           : `Ativar Cards Inteligentes (${count} nesta aula)`
       }
     >
-      <Sparkles className="w-3 h-3" />
+      <Sparkles className="w-3.5 h-3.5" />
       <span className="hidden sm:inline">Cards:</span>
       <span>{enabled ? "ON" : "OFF"}</span>
     </button>
