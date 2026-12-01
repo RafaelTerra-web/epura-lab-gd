@@ -163,7 +163,7 @@ export function ConceptAnatomyStage({
   useEffect(() => {
     if (!autoFolding) return;
     let raf = 0;
-    let dir = foldDeg >= 85 ? -1 : 1;
+    const dir = foldDeg >= 85 ? -1 : 1;
     let last = performance.now();
     const step = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);

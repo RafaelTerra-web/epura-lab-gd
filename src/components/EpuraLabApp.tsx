@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   GDPoint,
   GDSegment,
@@ -11,44 +12,43 @@ import {
 import { LabSpotlight, TutorDirectorCommand } from "@/lib/director";
 import { readSharedScene } from "@/lib/scene-link";
 import {
+  clearUserLocalData,
   DEFAULT_PROGRESS,
   getMasteryRank,
   loadProgress,
+  mergeUserProgress,
   saveProgress,
+  stripSensitiveFields,
+  SubjectKey,
   UserProgress,
-  withDefaultTheme,
+  VideoPlayerId,
 } from "@/lib/storage";
 import { useProfessorVoice } from "@/lib/voice";
+import { audioCoordinator } from "@/lib/audio-coordinator";
+import { professorSpeechQueue } from "@/lib/professor-speech-queue";
 import type { AuthUser } from "@/lib/auth";
 import { CalcLabState, DEFAULT_CALC_LAB_STATE } from "@/lib/calc-math";
 import {
   DEFAULT_PHYSICS_LAB_STATE,
   PhysicsLabState,
 } from "@/lib/physics-math";
+import type {
+  ActiveExerciseContext,
+  ActiveVideoContext,
+  TutorAction,
+  TutorContextPacket,
+  VideoSeekCommand,
+} from "@/lib/tutor-types";
+import type { SharedPlayerPrefsProps } from "@/components/video/useUnifiedVideoEngine";
+import type { PracticeTab } from "./PracticeArena";
+import type { LessonSubTab } from "./LessonsView";
 import { sfx } from "@/lib/sfx";
-import { LabStudio } from "./LabStudio";
-import { LessonsView } from "./LessonsView";
-import { GdEpuraListView } from "./GdEpuraListView";
-import { PracticeArena, PracticeTab } from "./PracticeArena";
-import { DrawingKitView } from "./DrawingKitView";
-import { TutorDrawer } from "./TutorDrawer";
-import { LiveProfessorSidebar } from "./LiveProfessorSidebar";
 import { ProfessorAvatar } from "./ProfessorAvatar";
+import { ProfessorCopilot } from "./ProfessorCopilot";
 import { SubjectPortal } from "./SubjectPortal";
 import { ExatasLabMark } from "./ExatasLabMark";
 import { LoginScreen } from "./auth/LoginScreen";
 import { UserAccountMenu } from "./auth/UserAccountMenu";
-import { WhitelistManagerModal } from "./auth/WhitelistManagerModal";
-import { CalcLabStudio } from "./calc/CalcLabStudio";
-import { CalcListVideoPlayer } from "./calc/CalcListVideoPlayer";
-import { CalcLessonsView } from "./calc/CalcLessonsView";
-import { CalcPracticeArena } from "./calc/CalcPracticeArena";
-import { CalcSyllabusView } from "./calc/CalcSyllabusView";
-import { PhysicsMotionVideoPlayer } from "./physics/PhysicsMotionVideoPlayer";
-import { PhysicsExamListsView } from "./physics/PhysicsExamListsView";
-import { PhysicsLabStudio } from "./physics/PhysicsLabStudio";
-import { PhysicsPracticeArena } from "./physics/PhysicsPracticeArena";
-import { PhysicsGuideView } from "./physics/PhysicsGuideView";
 import {
   Award,
   BookOpen,
@@ -69,6 +69,86 @@ import {
   X,
 } from "lucide-react";
 
+function ViewLoadingSkeleton({ label = "Carregando módulo..." }: { label?: string }) {
+  return (
+    <div className="rounded-3xl border border-paper-300 dark:border-blueprint-700 bg-paper-50/80 dark:bg-blueprint-900/80 p-8 sm:p-12 flex flex-col items-center justify-center gap-3 min-h-[320px] animate-pulse">
+      <div className="w-10 h-10 rounded-2xl bg-ph/15 dark:bg-sky-500/20" />
+      <div className="text-xs font-mono font-bold text-ink-500 dark:text-slate-400">
+        {label}
+      </div>
+    </div>
+  );
+}
+
+const LabStudio = dynamic(
+  () => import("./LabStudio").then((m) => m.LabStudio),
+  { ssr: false, loading: () => <ViewLoadingSkeleton label="Carregando Lab 3D ↔ 2D..." /> }
+);
+const LessonsView = dynamic(
+  () => import("./LessonsView").then((m) => m.LessonsView),
+  { loading: () => <ViewLoadingSkeleton label="Carregando Aulas de GD..." /> }
+);
+const GdEpuraListView = dynamic(
+  () => import("./GdEpuraListView").then((m) => m.GdEpuraListView),
+  { loading: () => <ViewLoadingSkeleton label="Carregando Lista de Épura..." /> }
+);
+const PracticeArena = dynamic(
+  () => import("./PracticeArena").then((m) => m.PracticeArena),
+  { ssr: false, loading: () => <ViewLoadingSkeleton label="Carregando Arena de Prática..." /> }
+);
+const DrawingKitView = dynamic(
+  () => import("./DrawingKitView").then((m) => m.DrawingKitView),
+  { loading: () => <ViewLoadingSkeleton label="Carregando Kit de Desenho..." /> }
+);
+const TutorDrawer = dynamic(
+  () => import("./TutorDrawer").then((m) => m.TutorDrawer),
+  { ssr: false }
+);
+const WhitelistManagerModal = dynamic(
+  () => import("./auth/WhitelistManagerModal").then((m) => m.WhitelistManagerModal),
+  { ssr: false }
+);
+const CalcLabStudio = dynamic(
+  () => import("./calc/CalcLabStudio").then((m) => m.CalcLabStudio),
+  { loading: () => <ViewLoadingSkeleton label="Carregando Lab de Funções..." /> }
+);
+const CalcListVideoPlayer = dynamic(
+  () => import("./calc/CalcListVideoPlayer").then((m) => m.CalcListVideoPlayer),
+  { loading: () => <ViewLoadingSkeleton label="Carregando Lista 1 de Cálculo..." /> }
+);
+const CalcLessonsView = dynamic(
+  () => import("./calc/CalcLessonsView").then((m) => m.CalcLessonsView),
+  { loading: () => <ViewLoadingSkeleton label="Carregando Aulas de Cálculo..." /> }
+);
+const CalcPracticeArena = dynamic(
+  () => import("./calc/CalcPracticeArena").then((m) => m.CalcPracticeArena),
+  { loading: () => <ViewLoadingSkeleton label="Carregando Prática de Cálculo..." /> }
+);
+const CalcSyllabusView = dynamic(
+  () => import("./calc/CalcSyllabusView").then((m) => m.CalcSyllabusView),
+  { loading: () => <ViewLoadingSkeleton label="Carregando Ementa de Cálculo..." /> }
+);
+const PhysicsMotionVideoPlayer = dynamic(
+  () => import("./physics/PhysicsMotionVideoPlayer").then((m) => m.PhysicsMotionVideoPlayer),
+  { loading: () => <ViewLoadingSkeleton label="Carregando Aulas de Física..." /> }
+);
+const PhysicsExamListsView = dynamic(
+  () => import("./physics/PhysicsExamListsView").then((m) => m.PhysicsExamListsView),
+  { loading: () => <ViewLoadingSkeleton label="Carregando Listas P1 & P2..." /> }
+);
+const PhysicsLabStudio = dynamic(
+  () => import("./physics/PhysicsLabStudio").then((m) => m.PhysicsLabStudio),
+  { loading: () => <ViewLoadingSkeleton label="Carregando Lab de Física..." /> }
+);
+const PhysicsPracticeArena = dynamic(
+  () => import("./physics/PhysicsPracticeArena").then((m) => m.PhysicsPracticeArena),
+  { loading: () => <ViewLoadingSkeleton label="Carregando Prática de Física..." /> }
+);
+const PhysicsGuideView = dynamic(
+  () => import("./physics/PhysicsGuideView").then((m) => m.PhysicsGuideView),
+  { loading: () => <ViewLoadingSkeleton label="Carregando Guia de Física..." /> }
+);
+
 type SubjectId = "hub" | "gd" | "calc1" | "fis1";
 type SectionId = "lab" | "epura_list" | "lessons" | "practice" | "kit";
 type CalcSectionId = "list" | "lab" | "lessons" | "practice" | "syllabus";
@@ -78,10 +158,7 @@ const GD_SECTIONS: SectionId[] = ["lab", "epura_list", "lessons", "practice", "k
 const CALC_SECTIONS: CalcSectionId[] = ["list", "lab", "lessons", "practice", "syllabus"];
 const FIS_SECTIONS: FisSectionId[] = ["videos", "exam_lists", "lab", "practice", "guide"];
 
-const SECTION_LABELS: Record<
-  "gd" | "calc1" | "fis1",
-  Record<string, string>
-> = {
+const SECTION_LABELS: Record<SubjectKey, Record<string, string>> = {
   gd: {
     lab: "Lab 3D ↔ 2D",
     epura_list: "Lista de Épura (12 Pontos · Blocos 1–3)",
@@ -105,15 +182,41 @@ const SECTION_LABELS: Record<
   },
 };
 
+function playerMetaRoute(playerId: VideoPlayerId): {
+  subject: SubjectKey;
+  section: string;
+  subTab?: string;
+} {
+  switch (playerId) {
+    case "gd_motion":
+      return { subject: "gd", section: "lessons", subTab: "video" };
+    case "gd_list":
+      return { subject: "gd", section: "epura_list" };
+    case "calc_motion":
+      return { subject: "calc1", section: "lessons", subTab: "videos" };
+    case "calc_list":
+      return { subject: "calc1", section: "list" };
+    case "fis_motion":
+      return { subject: "fis1", section: "videos" };
+  }
+}
+
 export function EpuraLabApp() {
   const [activeSubject, setActiveSubject] = useState<SubjectId>("hub");
   const [section, setSection] = useState<SectionId>("lab");
   const [gdPracticeInitialTab, setGdPracticeInitialTab] =
     useState<PracticeTab>("uerj_sheet");
+  const [gdLessonsInitialSubTab, setGdLessonsInitialSubTab] =
+    useState<LessonSubTab | undefined>(undefined);
+  const [gdMotionInitialEpId, setGdMotionInitialEpId] = useState<string | null>(null);
+  const [gdListInitialEpId, setGdListInitialEpId] = useState<string | null>(null);
+
   const [calcSection, setCalcSection] = useState<CalcSectionId>("list");
   const [calcLessonsTab, setCalcLessonsTab] = useState<"videos" | "list" | "guide">("videos");
   const [calcListInitialEpId, setCalcListInitialEpId] = useState<string | null>(null);
+  const [calcMotionInitialEpId, setCalcMotionInitialEpId] = useState<string | null>(null);
   const [calcLabState, setCalcLabState] = useState<CalcLabState>(DEFAULT_CALC_LAB_STATE);
+
   const [fisSection, setFisSection] = useState<FisSectionId>("videos");
   const [fisLabState, setFisLabState] = useState<PhysicsLabState>(
     DEFAULT_PHYSICS_LAB_STATE
@@ -131,13 +234,10 @@ export function EpuraLabApp() {
 
   const [activePresetId, setActivePresetId] = useState<string | null>("uerj-ex1");
   const [points, setPoints] = useState<GDPoint[]>(SCENE_PRESETS[0].points);
-  const [segments, setSegments] = useState<GDSegment[]>(
-    SCENE_PRESETS[0].segments
-  );
+  const [segments, setSegments] = useState<GDSegment[]>(SCENE_PRESETS[0].segments);
   const [foldAngle, setFoldAngle] = useState<number>(0);
   const [showBisectors, setShowBisectors] = useState<boolean>(false);
 
-  const [showIntroTip, setShowIntroTip] = useState(true);
   const [liveChatOpen, setLiveChatOpen] = useState(false);
   const [spotlight, setSpotlight] = useState<LabSpotlight | null>(null);
   const [cameraCommand, setCameraCommand] = useState<{
@@ -145,11 +245,55 @@ export function EpuraLabApp() {
     seq: number;
   } | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [drawerTab, setDrawerTab] = useState<"tutor" | "profile" | "settings">(
-    "settings"
-  );
+  const [drawerTab, setDrawerTab] = useState<"profile" | "settings">("settings");
+
+  // Live pedagogical context reported by active video, exercise, or reading chapter
+  const [activeVideoContext, setActiveVideoContext] =
+    useState<ActiveVideoContext | null>(null);
+  const [activeExerciseContext, setActiveExerciseContext] =
+    useState<ActiveExerciseContext | null>(null);
+  const [activeReadingContext, setActiveReadingContext] = useState<{
+    chapterId: string;
+    title?: string;
+  } | null>(null);
+  const [videoSeekCommand, setVideoSeekCommand] =
+    useState<VideoSeekCommand | null>(null);
+
+  const progressLoadedFromServerRef = useRef(false);
+  const latestProgressRef = useRef(progress);
+  latestProgressRef.current = progress;
+  const authUserRef = useRef(authUser);
+  authUserRef.current = authUser;
+  const mountedSubjectRef = useRef(false);
 
   const voice = useProfessorVoice();
+  const voiceStopRef = useRef(voice.stop);
+  voiceStopRef.current = voice.stop;
+
+  // Bind global browser audio unlock on first gesture
+  useEffect(() => {
+    return audioCoordinator.bindAutoUnlock();
+  }, []);
+
+  // Stop all audio on subject switch (skip initial mount)
+  useEffect(() => {
+    if (!mountedSubjectRef.current) {
+      mountedSubjectRef.current = true;
+      return;
+    }
+    audioCoordinator.stopAll("subject_change");
+    setActiveVideoContext(null);
+    setActiveExerciseContext(null);
+    setActiveReadingContext(null);
+  }, [activeSubject]);
+
+  // Clear stale context & stop loose TTS on section change
+  useEffect(() => {
+    voiceStopRef.current();
+    setActiveVideoContext(null);
+    setActiveExerciseContext(null);
+    setActiveReadingContext(null);
+  }, [section, calcSection, fisSection]);
 
   // Hydrate user progress, URL deep-linking, and shared GD hash scene
   useEffect(() => {
@@ -208,7 +352,6 @@ export function EpuraLabApp() {
 
     setProgress(loadProgress(null));
     openSharedScene();
-    if (window.innerWidth >= 1280) setLiveChatOpen(true);
     setHydrated(true);
 
     const hydrateSession = async () => {
@@ -229,24 +372,17 @@ export function EpuraLabApp() {
           try {
             const pr = await fetch("/api/progress");
             if (pr.ok) {
-              const pJson = (await pr.json()) as { data?: UserProgress | null };
-              if (pJson.data && typeof pJson.data.xp === "number" && pJson.data.xp >= local.xp) {
-                const merged = withDefaultTheme({
-                  ...DEFAULT_PROGRESS,
-                  ...local,
-                  ...pJson.data,
-                  preferences: {
-                    ...DEFAULT_PROGRESS.preferences,
-                    ...local.preferences,
-                    ...(pJson.data.preferences ?? {}),
-                  },
-                });
+              const pJson = (await pr.json()) as { data?: Partial<UserProgress> | null };
+              if (pJson.data && typeof pJson.data === "object") {
+                const merged = mergeUserProgress(local, pJson.data);
                 setProgress(merged);
                 saveProgress(merged, data.user.sub);
               }
             }
           } catch {
             // keep local progress silently if network hiccups
+          } finally {
+            progressLoadedFromServerRef.current = true;
           }
         }
       } catch {
@@ -263,16 +399,44 @@ export function EpuraLabApp() {
 
   // Debounced sync of authenticated student/admin progress to ExatasLab database
   useEffect(() => {
-    if (!hydrated || authLoading || !authUser?.id) return;
+    if (!hydrated || authLoading || !authUser?.id || !progressLoadedFromServerRef.current) {
+      return;
+    }
     const timer = window.setTimeout(() => {
       void fetch("/api/progress", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(progress),
+        body: JSON.stringify(stripSensitiveFields(progress)),
       }).catch(() => {});
     }, 1100);
     return () => window.clearTimeout(timer);
   }, [authLoading, authUser?.id, hydrated, progress]);
+
+  // Flush latest progress on tab hide / pagehide with keepalive
+  useEffect(() => {
+    const flushProgress = () => {
+      if (!authUserRef.current?.id || !progressLoadedFromServerRef.current) return;
+      try {
+        void fetch("/api/progress", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(stripSensitiveFields(latestProgressRef.current)),
+          keepalive: true,
+        }).catch(() => {});
+      } catch {
+        // ignore
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flushProgress();
+    };
+    window.addEventListener("pagehide", flushProgress);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flushProgress);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
 
   // Sync URL query params (?disciplina=...&aba=...) and persist lastVisit
   useEffect(() => {
@@ -338,52 +502,85 @@ export function EpuraLabApp() {
   }, [dark, hydrated, progress.preferences.soundEffects]);
 
   // Persist progress changes
-  const updateProgress = (updater: (prev: UserProgress) => UserProgress) => {
-    setProgress((prev) => {
-      const next = updater(prev);
-      if (next !== prev) saveProgress(next, authUser?.sub);
-      return next;
-    });
-  };
+  const updateProgress = useCallback(
+    (updater: (prev: UserProgress) => UserProgress) => {
+      setProgress((prev) => {
+        const next = updater(prev);
+        if (next !== prev) saveProgress(next, authUserRef.current?.sub);
+        return next;
+      });
+    },
+    []
+  );
+
+  const updatePrefs = useCallback(
+    (patch: Partial<UserProgress["preferences"]>) => {
+      updateProgress((prev) => ({
+        ...prev,
+        preferences: {
+          ...prev.preferences,
+          ...patch,
+          ...(patch.theme ? { themeUserSet: true } : {}),
+        },
+      }));
+    },
+    [updateProgress]
+  );
 
   const handleLogout = async () => {
+    const prevSub = authUser?.sub;
+    audioCoordinator.stopAll("logout");
+    professorSpeechQueue.stop();
+    voice.stop();
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    clearUserLocalData(prevSub);
+    progressLoadedFromServerRef.current = false;
     setWhitelistModalOpen(false);
+    setDrawerOpen(false);
+    setLiveChatOpen(false);
     setAuthUser(null);
     setActiveSubject("hub");
-    setProgress(loadProgress(null));
+    setProgress(DEFAULT_PROGRESS);
     setAuthNotice(null);
   };
 
   const handleAuthenticated = async (user: AuthUser) => {
+    progressLoadedFromServerRef.current = false;
     setAuthUser(user);
     const local = loadProgress(user.sub);
     setProgress(local);
     try {
       const pr = await fetch("/api/progress");
       if (pr.ok) {
-        const pJson = (await pr.json()) as { data?: UserProgress | null };
-        if (pJson.data && typeof pJson.data.xp === "number" && pJson.data.xp >= local.xp) {
-          const merged = { ...DEFAULT_PROGRESS, ...local, ...pJson.data };
+        const pJson = (await pr.json()) as { data?: Partial<UserProgress> | null };
+        if (pJson.data && typeof pJson.data === "object") {
+          const merged = mergeUserProgress(local, pJson.data);
           setProgress(merged);
           saveProgress(merged, user.sub);
         }
       }
     } catch {
       // local progress preserved
+    } finally {
+      progressLoadedFromServerRef.current = true;
     }
   };
 
-  /* ---- Cálculo 1 Handlers ---- */
+  /* ---- Cálculo 1 Handlers (XP Anti-Duplication via rewardedItems) ---- */
   const handleToggleCalcLesson = (id: string) => {
     updateProgress((prev) => {
       const exists = prev.calcCompletedLessons.includes(id);
+      const rewardKey = `calc-lesson:${id}`;
+      const shouldAward = !exists && !prev.rewardedItems[rewardKey];
       return {
         ...prev,
         calcCompletedLessons: exists
           ? prev.calcCompletedLessons.filter((l) => l !== id)
           : [...prev.calcCompletedLessons, id],
-        xp: exists ? prev.xp : prev.xp + 25,
+        xp: shouldAward ? prev.xp + 25 : prev.xp,
+        rewardedItems: shouldAward
+          ? { ...prev.rewardedItems, [rewardKey]: true }
+          : prev.rewardedItems,
       };
     });
   };
@@ -391,30 +588,40 @@ export function EpuraLabApp() {
   const handleToggleCalcTopic = (id: string) => {
     updateProgress((prev) => {
       const nextVal = !prev.calcChecklist[id];
+      const rewardKey = `calc-topic:${id}`;
+      const shouldAward = nextVal && !prev.rewardedItems[rewardKey];
       return {
         ...prev,
         calcChecklist: { ...prev.calcChecklist, [id]: nextVal },
-        xp: nextVal ? prev.xp + 10 : prev.xp,
+        xp: shouldAward ? prev.xp + 10 : prev.xp,
+        rewardedItems: shouldAward
+          ? { ...prev.rewardedItems, [rewardKey]: true }
+          : prev.rewardedItems,
       };
     });
   };
 
-  const handleOpenInCalcLab = (nextState: CalcLabState) => {
+  const handleOpenInCalcLab = useCallback((nextState: CalcLabState) => {
     setCalcLabState({ ...nextState });
     setActiveSubject("calc1");
     setCalcSection("lab");
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-  };
+  }, []);
 
   const handleCalcEpisodeWatched = (episodeId: string) => {
     updateProgress((prev) => {
       if (prev.calcWatchedEpisodes.includes(episodeId)) return prev;
+      const rewardKey = `calc-ep:${episodeId}`;
+      const shouldAward = !prev.rewardedItems[rewardKey];
       return {
         ...prev,
         calcWatchedEpisodes: [...prev.calcWatchedEpisodes, episodeId],
-        xp: prev.xp + 30,
+        xp: shouldAward ? prev.xp + 30 : prev.xp,
+        rewardedItems: shouldAward
+          ? { ...prev.rewardedItems, [rewardKey]: true }
+          : prev.rewardedItems,
       };
     });
   };
@@ -422,12 +629,17 @@ export function EpuraLabApp() {
   const handleToggleCalcWatched = (episodeId: string) => {
     updateProgress((prev) => {
       const exists = prev.calcWatchedEpisodes.includes(episodeId);
+      const rewardKey = `calc-ep:${episodeId}`;
+      const shouldAward = !exists && !prev.rewardedItems[rewardKey];
       return {
         ...prev,
         calcWatchedEpisodes: exists
           ? prev.calcWatchedEpisodes.filter((id) => id !== episodeId)
           : [...prev.calcWatchedEpisodes, episodeId],
-        xp: exists ? prev.xp : prev.xp + 30,
+        xp: shouldAward ? prev.xp + 30 : prev.xp,
+        rewardedItems: shouldAward
+          ? { ...prev.rewardedItems, [rewardKey]: true }
+          : prev.rewardedItems,
       };
     });
   };
@@ -436,10 +648,15 @@ export function EpuraLabApp() {
   const handleFisEpisodeWatched = (episodeId: string) => {
     updateProgress((prev) => {
       if (prev.fisWatchedEpisodes.includes(episodeId)) return prev;
+      const rewardKey = `fis-ep:${episodeId}`;
+      const shouldAward = !prev.rewardedItems[rewardKey];
       return {
         ...prev,
         fisWatchedEpisodes: [...prev.fisWatchedEpisodes, episodeId],
-        xp: prev.xp + 30,
+        xp: shouldAward ? prev.xp + 30 : prev.xp,
+        rewardedItems: shouldAward
+          ? { ...prev.rewardedItems, [rewardKey]: true }
+          : prev.rewardedItems,
       };
     });
   };
@@ -447,10 +664,15 @@ export function EpuraLabApp() {
   const handleToggleFisTopic = (id: string) => {
     updateProgress((prev) => {
       const nextVal = !prev.fisChecklist[id];
+      const rewardKey = `fis-topic:${id}`;
+      const shouldAward = nextVal && !prev.rewardedItems[rewardKey];
       return {
         ...prev,
         fisChecklist: { ...prev.fisChecklist, [id]: nextVal },
-        xp: nextVal ? prev.xp + 10 : prev.xp,
+        xp: shouldAward ? prev.xp + 10 : prev.xp,
+        rewardedItems: shouldAward
+          ? { ...prev.rewardedItems, [rewardKey]: true }
+          : prev.rewardedItems,
       };
     });
   };
@@ -458,22 +680,27 @@ export function EpuraLabApp() {
   const handleToggleFisExamQuestion = (qId: string) => {
     updateProgress((prev) => {
       const nextVal = !prev.fisExamChecklist[qId];
+      const rewardKey = `fis-exam:${qId}`;
+      const shouldAward = nextVal && !prev.rewardedItems[rewardKey];
       return {
         ...prev,
         fisExamChecklist: { ...prev.fisExamChecklist, [qId]: nextVal },
-        xp: nextVal ? prev.xp + 20 : prev.xp,
+        xp: shouldAward ? prev.xp + 20 : prev.xp,
+        rewardedItems: shouldAward
+          ? { ...prev.rewardedItems, [rewardKey]: true }
+          : prev.rewardedItems,
       };
     });
   };
 
-  const handleOpenInPhysicsLab = (nextState: PhysicsLabState) => {
+  const handleOpenInPhysicsLab = useCallback((nextState: PhysicsLabState) => {
     setFisLabState({ ...nextState });
     setActiveSubject("fis1");
     setFisSection("lab");
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-  };
+  }, []);
 
   const handleJumpToPhysicsEpisode = (episodeId: string) => {
     setFisInitialEpisodeId(episodeId);
@@ -494,17 +721,6 @@ export function EpuraLabApp() {
   };
 
   /* ---- Geometria Descritiva Handlers ---- */
-  const updatePrefs = (patch: Partial<UserProgress["preferences"]>) => {
-    updateProgress((prev) => ({
-      ...prev,
-      preferences: {
-        ...prev.preferences,
-        ...patch,
-        ...(patch.theme ? { themeUserSet: true } : {}),
-      },
-    }));
-  };
-
   const handleLoadPreset = (preset: ScenePreset) => {
     sfx.click();
     setActivePresetId(preset.id);
@@ -515,62 +731,66 @@ export function EpuraLabApp() {
     setSpotlight(null);
   };
 
-  const handleExecuteDirector = (cmd: TutorDirectorCommand) => {
-    setSection("lab");
+  const handleExecuteDirector = useCallback(
+    (cmd: TutorDirectorCommand) => {
+      setActiveSubject("gd");
+      setSection("lab");
 
-    if (cmd.presetId) {
-      const preset = SCENE_PRESETS.find((p) => p.id === cmd.presetId);
-      if (preset) {
-        setActivePresetId(preset.id);
-        setPoints(preset.points.map((p) => ({ ...p })));
-        setSegments(preset.segments.map((s) => ({ ...s })));
-        setShowBisectors(Boolean(preset.showBisectors));
+      if (cmd.presetId) {
+        const preset = SCENE_PRESETS.find((p) => p.id === cmd.presetId);
+        if (preset) {
+          setActivePresetId(preset.id);
+          setPoints(preset.points.map((p) => ({ ...p })));
+          setSegments(preset.segments.map((s) => ({ ...s })));
+          setShowBisectors(Boolean(preset.showBisectors));
+        }
+      } else if (cmd.points && cmd.points.length > 0) {
+        setActivePresetId(null);
+        const nextPts: GDPoint[] = cmd.points.slice(0, 5).map((p, idx) => ({
+          id: `dir-${idx}-${p.label || idx}`,
+          label: p.label || String.fromCharCode(65 + idx),
+          x: Math.max(-5, Math.min(5, Number.isFinite(p.x) ? p.x : 0)),
+          y: Math.max(-5, Math.min(5, Number.isFinite(p.y) ? p.y : 0)),
+          z: Math.max(-5, Math.min(5, Number.isFinite(p.z) ? p.z : 0)),
+          color: POINT_COLORS[idx % POINT_COLORS.length],
+        }));
+        setPoints(nextPts);
+        if (cmd.connectLine && nextPts.length >= 2) {
+          setSegments([
+            {
+              id: "dir-r",
+              fromId: nextPts[0].id,
+              toId: nextPts[1].id,
+              label: "r",
+              extendLine: true,
+            },
+          ]);
+        } else {
+          setSegments([]);
+        }
       }
-    } else if (cmd.points && cmd.points.length > 0) {
-      setActivePresetId(null);
-      const nextPts: GDPoint[] = cmd.points.slice(0, 5).map((p, idx) => ({
-        id: `dir-${idx}-${p.label}`,
-        label: p.label || String.fromCharCode(65 + idx),
-        x: Math.max(-5, Math.min(5, p.x)),
-        y: Math.max(-5, Math.min(5, p.y)),
-        z: Math.max(-5, Math.min(5, p.z)),
-        color: POINT_COLORS[idx % POINT_COLORS.length],
-      }));
-      setPoints(nextPts);
-      if (cmd.connectLine && nextPts.length >= 2) {
-        setSegments([
-          {
-            id: "dir-r",
-            fromId: nextPts[0].id,
-            toId: nextPts[1].id,
-            label: "r",
-            extendLine: true,
-          },
-        ]);
-      } else {
-        setSegments([]);
-      }
-    }
 
-    if (typeof cmd.showBisectors === "boolean") {
-      setShowBisectors(cmd.showBisectors);
-    }
-    if (typeof cmd.showXYZ === "boolean") {
-      updatePrefs({ showXYZ: cmd.showXYZ });
-    }
-    if (typeof cmd.foldAngle === "number") {
-      setFoldAngle(Math.max(0, Math.min(90, cmd.foldAngle)));
-    }
-    if (cmd.cameraPreset) {
-      setCameraCommand((prev) => ({
-        preset: cmd.cameraPreset!,
-        seq: (prev?.seq ?? 0) + 1,
-      }));
-    }
-    if (cmd.spotlight) {
-      setSpotlight({ ...cmd.spotlight });
-    }
-  };
+      if (typeof cmd.showBisectors === "boolean") {
+        setShowBisectors(cmd.showBisectors);
+      }
+      if (typeof cmd.showXYZ === "boolean") {
+        updatePrefs({ showXYZ: cmd.showXYZ });
+      }
+      if (typeof cmd.foldAngle === "number" && Number.isFinite(cmd.foldAngle)) {
+        setFoldAngle(Math.max(0, Math.min(90, cmd.foldAngle)));
+      }
+      if (cmd.cameraPreset) {
+        setCameraCommand((prev) => ({
+          preset: cmd.cameraPreset!,
+          seq: (prev?.seq ?? 0) + 1,
+        }));
+      }
+      if (cmd.spotlight) {
+        setSpotlight({ ...cmd.spotlight });
+      }
+    },
+    [updatePrefs]
+  );
 
   const handleOpenInLab = (payload: {
     points: GDPoint[];
@@ -607,12 +827,17 @@ export function EpuraLabApp() {
   const handleToggleLesson = (id: string) => {
     updateProgress((prev) => {
       const exists = prev.completedLessons.includes(id);
+      const rewardKey = `gd-lesson:${id}`;
+      const shouldAward = !exists && !prev.rewardedItems[rewardKey];
       return {
         ...prev,
         completedLessons: exists
           ? prev.completedLessons.filter((l) => l !== id)
           : [...prev.completedLessons, id],
-        xp: exists ? prev.xp : prev.xp + 25,
+        xp: shouldAward ? prev.xp + 25 : prev.xp,
+        rewardedItems: shouldAward
+          ? { ...prev.rewardedItems, [rewardKey]: true }
+          : prev.rewardedItems,
       };
     });
   };
@@ -620,10 +845,15 @@ export function EpuraLabApp() {
   const handleEpisodeWatched = (id: string) => {
     updateProgress((prev) => {
       if (prev.watchedEpisodes.includes(id)) return prev;
+      const rewardKey = `gd-ep:${id}`;
+      const shouldAward = !prev.rewardedItems[rewardKey];
       return {
         ...prev,
         watchedEpisodes: [...prev.watchedEpisodes, id],
-        xp: prev.xp + 25,
+        xp: shouldAward ? prev.xp + 25 : prev.xp,
+        rewardedItems: shouldAward
+          ? { ...prev.rewardedItems, [rewardKey]: true }
+          : prev.rewardedItems,
       };
     });
   };
@@ -631,10 +861,15 @@ export function EpuraLabApp() {
   const handleGdListEpisodeWatched = (episodeId: string) => {
     updateProgress((prev) => {
       if (prev.gdListWatchedEpisodes.includes(episodeId)) return prev;
+      const rewardKey = `gd-list-ep:${episodeId}`;
+      const shouldAward = !prev.rewardedItems[rewardKey];
       return {
         ...prev,
         gdListWatchedEpisodes: [...prev.gdListWatchedEpisodes, episodeId],
-        xp: prev.xp + 25,
+        xp: shouldAward ? prev.xp + 25 : prev.xp,
+        rewardedItems: shouldAward
+          ? { ...prev.rewardedItems, [rewardKey]: true }
+          : prev.rewardedItems,
       };
     });
   };
@@ -642,10 +877,15 @@ export function EpuraLabApp() {
   const handleToggleGdEpuraPoint = (ptId: string) => {
     updateProgress((prev) => {
       const nextVal = !prev.gdEpuraChecklist[ptId];
+      const rewardKey = `gd-epura:${ptId}`;
+      const shouldAward = nextVal && !prev.rewardedItems[rewardKey];
       return {
         ...prev,
         gdEpuraChecklist: { ...prev.gdEpuraChecklist, [ptId]: nextVal },
-        xp: nextVal ? prev.xp + 15 : prev.xp,
+        xp: shouldAward ? prev.xp + 15 : prev.xp,
+        rewardedItems: shouldAward
+          ? { ...prev.rewardedItems, [rewardKey]: true }
+          : prev.rewardedItems,
       };
     });
   };
@@ -653,10 +893,15 @@ export function EpuraLabApp() {
   const handleToggleUerjItem = (key: string) => {
     updateProgress((prev) => {
       const nextVal = !prev.uerjChecklist[key];
+      const rewardKey = `gd-uerj:${key}`;
+      const shouldAward = nextVal && !prev.rewardedItems[rewardKey];
       return {
         ...prev,
         uerjChecklist: { ...prev.uerjChecklist, [key]: nextVal },
-        xp: nextVal ? prev.xp + 15 : prev.xp,
+        xp: shouldAward ? prev.xp + 15 : prev.xp,
+        rewardedItems: shouldAward
+          ? { ...prev.rewardedItems, [rewardKey]: true }
+          : prev.rewardedItems,
       };
     });
   };
@@ -669,6 +914,19 @@ export function EpuraLabApp() {
     updateProgress((prev) => {
       const nextStreak = correct ? prev.streak + 1 : 0;
       const prevStat = prev.topicStats[topicKey] || { attempts: 0, correct: 0 };
+      const subj: SubjectKey = activeSubject === "hub" ? "gd" : activeSubject;
+      const nextMistakes = !correct
+        ? [
+            {
+              subject: subj,
+              topicKey,
+              itemId: activeExerciseContext?.itemId ?? topicKey,
+              summary: (activeExerciseContext?.prompt ?? topicKey).slice(0, 120),
+              at: new Date().toISOString(),
+            },
+            ...(prev.recentMistakes ?? []),
+          ].slice(0, 8)
+        : prev.recentMistakes;
       return {
         ...prev,
         xp: prev.xp + xpEarned,
@@ -676,6 +934,7 @@ export function EpuraLabApp() {
         bestStreak: Math.max(prev.bestStreak, nextStreak),
         totalAnswered: prev.totalAnswered + 1,
         totalCorrect: prev.totalCorrect + (correct ? 1 : 0),
+        recentMistakes: nextMistakes,
         topicStats: {
           ...prev.topicStats,
           [topicKey]: {
@@ -686,6 +945,265 @@ export function EpuraLabApp() {
       };
     });
   };
+
+  // Checkpoint answers: deduplicated XP + preserves practice streak!
+  const handleCheckpointXp = useCallback(
+    (xpEarned: number, topicKey: string, isCorrect: boolean, checkpointId?: string) => {
+      updateProgress((prev) => {
+        const alreadyRewarded = Boolean(
+          checkpointId && prev.completedCheckpoints[checkpointId]?.xpAwarded
+        );
+        const awarded = alreadyRewarded ? 0 : Math.max(0, xpEarned);
+        const prevStat = prev.topicStats[topicKey] || { attempts: 0, correct: 0 };
+        return {
+          ...prev,
+          xp: prev.xp + awarded,
+          totalAnswered: prev.totalAnswered + 1,
+          totalCorrect: prev.totalCorrect + (isCorrect ? 1 : 0),
+          completedCheckpoints: checkpointId
+            ? {
+                ...prev.completedCheckpoints,
+                [checkpointId]: {
+                  answeredAt: new Date().toISOString(),
+                  correct: Boolean(
+                    isCorrect || prev.completedCheckpoints[checkpointId]?.correct
+                  ),
+                  xpAwarded: true,
+                },
+              }
+            : prev.completedCheckpoints,
+          topicStats: {
+            ...prev.topicStats,
+            [topicKey]: {
+              attempts: prevStat.attempts + 1,
+              correct: prevStat.correct + (isCorrect ? 1 : 0),
+            },
+          },
+        };
+      });
+    },
+    [updateProgress]
+  );
+
+  const handleVideoProgressSave = useCallback(
+    (
+      playerId: VideoPlayerId,
+      episodeId: string,
+      episodeTitle: string,
+      currentTimeSec: number,
+      durationSec: number,
+      completed = false
+    ) => {
+      const safeDuration = Math.max(1, Number.isFinite(durationSec) ? durationSec : 1);
+      const safeTime = Math.max(0, Math.min(safeDuration, currentTimeSec));
+      const route = playerMetaRoute(playerId);
+      const now = new Date().toISOString();
+
+      updateProgress((prev) => {
+        const existing = prev.videoProgress[episodeId];
+        const maxReachedSec = Math.max(existing?.maxReachedSec ?? 0, safeTime);
+        const percentWatched = Math.min(
+          100,
+          Math.max(
+            existing?.percentWatched ?? 0,
+            Math.round((maxReachedSec / safeDuration) * 100)
+          )
+        );
+        const isCompleted = Boolean(completed || existing?.completed || percentWatched >= 92);
+
+        return {
+          ...prev,
+          videoProgress: {
+            ...prev.videoProgress,
+            [episodeId]: {
+              currentTimeSec: safeTime,
+              durationSec: safeDuration,
+              maxReachedSec,
+              percentWatched,
+              completed: isCompleted,
+              updatedAt: now,
+            },
+          },
+          lastWatched: {
+            subject: route.subject,
+            section: route.section,
+            subTab: route.subTab,
+            playerId,
+            episodeId,
+            title: episodeTitle,
+            timestampSec: safeTime,
+            durationSec: safeDuration,
+            percentWatched,
+            updatedAt: now,
+          },
+        };
+      });
+    },
+    [updateProgress]
+  );
+
+  const handleExecuteAction = useCallback(
+    (action: TutorAction) => {
+      if (action.type === "jump_video_time") {
+        if (action.playerId === "gd_motion") {
+          setActiveSubject("gd");
+          setSection("lessons");
+          setGdLessonsInitialSubTab("video");
+          setGdMotionInitialEpId(action.episodeId);
+        } else if (action.playerId === "gd_list") {
+          setActiveSubject("gd");
+          setSection("epura_list");
+          setGdListInitialEpId(action.episodeId);
+        } else if (action.playerId === "calc_motion") {
+          setActiveSubject("calc1");
+          setCalcSection("lessons");
+          setCalcLessonsTab("videos");
+          setCalcMotionInitialEpId(action.episodeId);
+        } else if (action.playerId === "calc_list") {
+          setActiveSubject("calc1");
+          setCalcSection("list");
+          setCalcListInitialEpId(action.episodeId);
+        } else if (action.playerId === "fis_motion") {
+          setActiveSubject("fis1");
+          setFisSection("videos");
+          setFisInitialEpisodeId(action.episodeId);
+        }
+        setVideoSeekCommand({
+          playerId: action.playerId,
+          episodeId: action.episodeId,
+          timeSec: Math.max(0, action.timeSec),
+          autoPlay: true,
+          seq: Date.now(),
+        });
+        return;
+      }
+
+      if (action.type === "open_gd_lab") {
+        handleExecuteDirector(action.command);
+        return;
+      }
+
+      if (action.type === "open_calc_lab") {
+        handleOpenInCalcLab({
+          ...DEFAULT_CALC_LAB_STATE,
+          ...(action.state ?? {}),
+        });
+        return;
+      }
+
+      if (action.type === "open_physics_lab") {
+        handleOpenInPhysicsLab({
+          ...DEFAULT_PHYSICS_LAB_STATE,
+          ...action.state,
+        });
+      }
+    },
+    [handleExecuteDirector, handleOpenInCalcLab, handleOpenInPhysicsLab]
+  );
+
+  const handleSeekCommandConsumed = useCallback((seq: number) => {
+    setVideoSeekCommand((prev) => (prev?.seq === seq ? null : prev));
+  }, []);
+
+  const sharedPlayerProps: SharedPlayerPrefsProps = useMemo(
+    () => ({
+      videoPrefs: progress.preferences,
+      onUpdateVideoPrefs: updatePrefs,
+      savedVideoProgress: progress.videoProgress,
+      onVideoProgressSave: handleVideoProgressSave,
+      completedCheckpoints: progress.completedCheckpoints,
+      onPlaybackContextChange: setActiveVideoContext,
+      seekCommand: videoSeekCommand,
+      onSeekCommandConsumed: handleSeekCommandConsumed,
+      onAskProfessorAboutMoment: () => setLiveChatOpen(true),
+    }),
+    [
+      handleSeekCommandConsumed,
+      handleVideoProgressSave,
+      progress.completedCheckpoints,
+      progress.preferences,
+      progress.videoProgress,
+      updatePrefs,
+      videoSeekCommand,
+    ]
+  );
+
+  const tutorContextPacket: TutorContextPacket = useMemo(() => {
+    const subj: SubjectKey =
+      activeSubject === "fis1" ? "fis1" : activeSubject === "calc1" ? "calc1" : "gd";
+    const sec =
+      activeSubject === "hub"
+        ? "hub"
+        : activeSubject === "gd"
+          ? section
+          : activeSubject === "calc1"
+            ? calcSection
+            : fisSection;
+
+    const weakTopics = Object.entries(progress.topicStats)
+      .filter(([, s]) => s.attempts >= 1 && s.correct / s.attempts < 0.7)
+      .map(([topicKey, s]) => ({
+        topicKey,
+        correct: s.correct,
+        attempts: s.attempts,
+      }))
+      .slice(0, 5);
+
+    const recentMistakes = (progress.recentMistakes ?? [])
+      .slice(0, 5)
+      .map(({ topicKey, itemId, summary }) => ({ topicKey, itemId, summary }));
+
+    return {
+      subject: subj,
+      section: sec,
+      notation: progress.preferences.notation,
+      video: activeVideoContext ?? undefined,
+      lab: {
+        gd:
+          subj === "gd"
+            ? {
+                activePresetId,
+                points: points.map((p) => ({ label: p.label, x: p.x, y: p.y, z: p.z })),
+                hasLine: segments.length > 0,
+                foldAngle,
+                showBisectors,
+                showXYZ: progress.preferences.showXYZ,
+              }
+            : undefined,
+        calc1: subj === "calc1" ? calcLabState : undefined,
+        fis1: subj === "fis1" ? fisLabState : undefined,
+      },
+      exercise: activeExerciseContext ?? undefined,
+      reading: activeReadingContext ?? undefined,
+      studentProfile: {
+        xp: progress.xp,
+        streak: progress.streak,
+        weakTopics,
+        recentMistakes,
+      },
+    };
+  }, [
+    activeExerciseContext,
+    activePresetId,
+    activeReadingContext,
+    activeSubject,
+    activeVideoContext,
+    calcLabState,
+    calcSection,
+    fisLabState,
+    fisSection,
+    foldAngle,
+    points,
+    progress.preferences.notation,
+    progress.preferences.showXYZ,
+    progress.recentMistakes,
+    progress.streak,
+    progress.topicStats,
+    progress.xp,
+    section,
+    segments.length,
+    showBisectors,
+  ]);
 
   const handleSaveSnapshot = (name: string, pts: GDPoint[]) => {
     updateProgress((prev) => ({
@@ -710,6 +1228,41 @@ export function EpuraLabApp() {
   };
 
   const handleResumeLastVisit = () => {
+    const lw = progress.lastWatched;
+    if (lw) {
+      if (lw.playerId === "gd_motion") {
+        setActiveSubject("gd");
+        setSection("lessons");
+        setGdLessonsInitialSubTab("video");
+        setGdMotionInitialEpId(lw.episodeId);
+      } else if (lw.playerId === "gd_list") {
+        setActiveSubject("gd");
+        setSection("epura_list");
+        setGdListInitialEpId(lw.episodeId);
+      } else if (lw.playerId === "calc_motion") {
+        setActiveSubject("calc1");
+        setCalcSection("lessons");
+        setCalcLessonsTab("videos");
+        setCalcMotionInitialEpId(lw.episodeId);
+      } else if (lw.playerId === "calc_list") {
+        setActiveSubject("calc1");
+        setCalcSection("list");
+        setCalcListInitialEpId(lw.episodeId);
+      } else if (lw.playerId === "fis_motion") {
+        setActiveSubject("fis1");
+        setFisSection("videos");
+        setFisInitialEpisodeId(lw.episodeId);
+      }
+      setVideoSeekCommand({
+        playerId: lw.playerId,
+        episodeId: lw.episodeId,
+        timeSec: lw.timestampSec,
+        autoPlay: false,
+        seq: Date.now(),
+      });
+      return;
+    }
+
     const lv = progress.lastVisit;
     if (!lv) return;
     if (lv.subject === "gd") {
@@ -730,12 +1283,13 @@ export function EpuraLabApp() {
     }
   };
 
-  const openDrawer = (tab: "tutor" | "profile" | "settings") => {
+  const openDrawer = (tab: "profile" | "settings") => {
     setDrawerTab(tab);
     setDrawerOpen(true);
   };
 
   const rank = getMasteryRank(progress.xp);
+  const showIntroTip = !progress.preferences.dismissedIntroTip;
 
   const navItems: Array<{
     id: SectionId;
@@ -806,9 +1360,19 @@ export function EpuraLabApp() {
     );
   }
 
-  if (activeSubject === "hub") {
-    return (
-      <>
+  const headerBadgeClass =
+    activeSubject === "fis1"
+      ? "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
+      : activeSubject === "calc1"
+        ? "bg-lt/15 text-lt dark:bg-teal-950 dark:text-teal-300"
+        : "bg-ph-light text-ph dark:bg-sky-950 dark:text-sky-300";
+
+  const copilotSubject: SubjectKey =
+    activeSubject === "fis1" ? "fis1" : activeSubject === "calc1" ? "calc1" : "gd";
+
+  return (
+    <>
+      {activeSubject === "hub" ? (
         <SubjectPortal
           dark={dark}
           onToggleTheme={() => updatePrefs({ theme: dark ? "atelier" : "blueprint" })}
@@ -817,6 +1381,8 @@ export function EpuraLabApp() {
           authNotice={authNotice}
           onDismissAuthNotice={() => setAuthNotice(null)}
           onOpenWhitelistModal={() => setWhitelistModalOpen(true)}
+          onOpenProfile={() => openDrawer("profile")}
+          onOpenSettings={() => openDrawer("settings")}
           onLogout={handleLogout}
           onResumeLastVisit={handleResumeLastVisit}
           onSelectGD={(sec = "lab") => {
@@ -835,727 +1401,718 @@ export function EpuraLabApp() {
             if (episodeId) setFisInitialEpisodeId(episodeId);
           }}
         />
-        {authUser.role === "admin" && (
-          <WhitelistManagerModal
-            open={whitelistModalOpen}
-            onClose={() => setWhitelistModalOpen(false)}
-          />
-        )}
-      </>
-    );
-  }
+      ) : (
+        <div className="min-h-screen drafting-bg flex flex-col">
+          {/* ---- TOP STUDIO HEADER (Adapted for Desktop & Compact Mobile) ---- */}
+          <header className="sticky top-0 z-30 border-b border-paper-300/90 dark:border-blueprint-800 bg-paper-50/90 dark:bg-blueprint-950/90 backdrop-blur-md">
+            <div className="max-w-[1440px] mx-auto px-3 sm:px-4 2xl:px-6 h-14 lg:h-16 flex items-center justify-between gap-2 sm:gap-2.5">
+              {/* Brand Emblem + Hub / Subject Switcher */}
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfx.click();
+                    setActiveSubject("hub");
+                  }}
+                  className="flex items-center gap-2 text-left shrink-0"
+                  title="Voltar ao Menu de Disciplinas"
+                >
+                  <ExatasLabMark />
+                  <div className="shrink-0">
+                    <div className="flex items-center gap-1.5 whitespace-nowrap">
+                      <span className="font-display text-lg font-bold leading-none tracking-tight text-ink-900 dark:text-white">
+                        ExatasLab
+                      </span>
+                      <span className={`hidden 2xl:inline-flex px-1.5 py-0.5 rounded-md text-[10px] font-mono font-extrabold ${headerBadgeClass}`}>
+                        {activeSubject === "fis1"
+                          ? "Física I"
+                          : activeSubject === "calc1"
+                            ? "Cálculo I"
+                            : "GD · UERJ"}
+                      </span>
+                    </div>
+                    <div className="hidden 2xl:block text-[11px] text-ink-500 dark:text-slate-400 leading-tight whitespace-nowrap">
+                      {activeSubject === "fis1"
+                        ? "Bolt · Derivação · Movimento 2D"
+                        : activeSubject === "calc1"
+                          ? "Lista 1 · Funções · Derivadas"
+                          : "Geometria Descritiva 3D ⇄ Épura 2D"}
+                    </div>
+                  </div>
+                </button>
 
-  const headerBadgeClass =
-    activeSubject === "fis1"
-      ? "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
-      : activeSubject === "calc1"
-        ? "bg-lt/15 text-lt dark:bg-teal-950 dark:text-teal-300"
-        : "bg-ph-light text-ph dark:bg-sky-950 dark:text-sky-300";
-
-  return (
-    <div className="min-h-screen drafting-bg flex flex-col">
-      {/* ---- TOP STUDIO HEADER (Adapted for Desktop & Compact Mobile) ---- */}
-      <header className="sticky top-0 z-30 border-b border-paper-300/90 dark:border-blueprint-800 bg-paper-50/90 dark:bg-blueprint-950/90 backdrop-blur-md">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-4 2xl:px-6 h-14 lg:h-16 flex items-center justify-between gap-2 sm:gap-2.5">
-          {/* Brand Emblem + Hub / Subject Switcher */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                sfx.click();
-                setActiveSubject("hub");
-              }}
-              className="flex items-center gap-2 text-left shrink-0"
-              title="Voltar ao Menu de Disciplinas"
-            >
-              <ExatasLabMark />
-              <div className="shrink-0">
-                <div className="flex items-center gap-1.5 whitespace-nowrap">
-                  <span className="font-display text-lg font-bold leading-none tracking-tight text-ink-900 dark:text-white">
-                    ExatasLab
-                  </span>
-                  <span className={`hidden 2xl:inline-flex px-1.5 py-0.5 rounded-md text-[10px] font-mono font-extrabold ${headerBadgeClass}`}>
-                    {activeSubject === "fis1"
-                      ? "Física I"
-                      : activeSubject === "calc1"
-                        ? "Cálculo I"
-                        : "GD · UERJ"}
-                  </span>
-                </div>
-                <div className="hidden 2xl:block text-[11px] text-ink-500 dark:text-slate-400 leading-tight whitespace-nowrap">
-                  {activeSubject === "fis1"
-                    ? "Bolt · Derivação · Movimento 2D"
-                    : activeSubject === "calc1"
-                      ? "Lista 1 · Funções · Derivadas"
-                      : "Geometria Descritiva 3D ⇄ Épura 2D"}
+                {/* Quick Subject Switcher (Desktop/Tablet) */}
+                <div className="hidden md:flex items-center gap-0.5 p-0.5 rounded-xl bg-paper-200/80 dark:bg-blueprint-900 border border-paper-300/80 dark:border-blueprint-800 ml-1 shrink-0 whitespace-nowrap">
+                  <button
+                    type="button"
+                    data-switcher-hub
+                    onClick={() => {
+                      sfx.click();
+                      setActiveSubject("hub");
+                    }}
+                    className="p-1.5 rounded-lg text-ink-600 dark:text-slate-400 hover:text-ink-900 dark:hover:text-white transition shrink-0"
+                    title="Menu de Disciplinas"
+                    aria-label="Menu de Disciplinas"
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    data-switcher-gd
+                    onClick={() => {
+                      sfx.click();
+                      setActiveSubject("gd");
+                    }}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap shrink-0 transition ${
+                      activeSubject === "gd"
+                        ? "bg-paper-50 dark:bg-blueprint-700 text-ink-900 dark:text-white shadow-sm"
+                        : "text-ink-500 dark:text-slate-400 hover:text-ink-900 dark:hover:text-white"
+                    }`}
+                  >
+                    GD
+                  </button>
+                  <button
+                    type="button"
+                    data-switcher-calc1
+                    onClick={() => {
+                      sfx.click();
+                      setActiveSubject("calc1");
+                    }}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap shrink-0 transition ${
+                      activeSubject === "calc1"
+                        ? "bg-paper-50 dark:bg-blueprint-700 text-lt dark:text-teal-300 shadow-sm"
+                        : "text-ink-500 dark:text-slate-400 hover:text-ink-900 dark:hover:text-white"
+                    }`}
+                  >
+                    Cálculo 1
+                  </button>
+                  <button
+                    type="button"
+                    data-switcher-fis1
+                    onClick={() => {
+                      sfx.click();
+                      setActiveSubject("fis1");
+                    }}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap shrink-0 transition ${
+                      activeSubject === "fis1"
+                        ? "bg-orange-500 text-white shadow-sm"
+                        : "text-ink-500 dark:text-slate-400 hover:text-ink-900 dark:hover:text-white"
+                    }`}
+                  >
+                    Física 1
+                  </button>
                 </div>
               </div>
-            </button>
 
-            {/* Quick Subject Switcher (Desktop/Tablet) */}
-            <div className="hidden md:flex items-center gap-0.5 p-0.5 rounded-xl bg-paper-200/80 dark:bg-blueprint-900 border border-paper-300/80 dark:border-blueprint-800 ml-1 shrink-0 whitespace-nowrap">
+              {/* DESKTOP Primary Navigation Tabs */}
+              <nav className="hidden lg:flex items-center gap-1 bg-paper-200/75 dark:bg-blueprint-900 p-1 rounded-2xl border border-paper-300/80 dark:border-blueprint-800 shrink-0 whitespace-nowrap">
+                {activeSubject === "gd"
+                  ? navItems.map((item) => {
+                      const Icon = item.icon;
+                      const active = section === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          data-gd-tab={item.id}
+                          onClick={() => {
+                            sfx.click();
+                            setSection(item.id);
+                          }}
+                          className={`inline-flex items-center gap-1.5 px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition ${
+                            active
+                              ? "bg-paper-50 dark:bg-blueprint-700 text-ink-900 dark:text-white shadow-sm"
+                              : "text-ink-600 dark:text-slate-400 hover:text-ink-900 dark:hover:text-white"
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5 shrink-0" />
+                          {item.label}
+                        </button>
+                      );
+                    })
+                  : activeSubject === "calc1"
+                    ? calcNavItems.map((item) => {
+                        const Icon = item.icon;
+                        const active = calcSection === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            data-calc-tab={item.id}
+                            onClick={() => {
+                              sfx.click();
+                              setCalcSection(item.id);
+                            }}
+                            className={`inline-flex items-center gap-1.5 px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition ${
+                              active
+                                ? "bg-paper-50 dark:bg-blueprint-700 text-ink-900 dark:text-white shadow-sm"
+                                : "text-ink-600 dark:text-slate-400 hover:text-ink-900 dark:hover:text-white"
+                            }`}
+                          >
+                            <Icon className="w-3.5 h-3.5 shrink-0" />
+                            {item.label}
+                          </button>
+                        );
+                      })
+                    : fisNavItems.map((item) => {
+                        const Icon = item.icon;
+                        const active = fisSection === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            data-fis-tab={item.id}
+                            onClick={() => {
+                              sfx.click();
+                              setFisSection(item.id);
+                            }}
+                            className={`inline-flex items-center gap-1.5 px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition ${
+                              active
+                                ? "bg-orange-500 text-white shadow-sm"
+                                : "text-ink-600 dark:text-slate-400 hover:text-ink-900 dark:hover:text-white"
+                            }`}
+                          >
+                            <Icon className="w-3.5 h-3.5 shrink-0" />
+                            {item.label}
+                          </button>
+                        );
+                      })}
+              </nav>
+
+              {/* Right Action Cluster */}
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                {/* XP / Progress Pill */}
+                <button
+                  type="button"
+                  onClick={() => openDrawer("profile")}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-100/80 dark:bg-amber-950/50 border border-amber-300/60 dark:border-amber-800 text-bisector dark:text-amber-300 text-xs font-mono font-extrabold whitespace-nowrap shrink-0 hover:opacity-90 transition"
+                  title={`${rank.title} (${progress.xp} XP)`}
+                >
+                  <Award className="w-3.5 h-3.5" />
+                  <span>{progress.xp}</span>
+                  <span className="hidden md:inline text-[10px] font-sans font-bold opacity-80">
+                    XP
+                  </span>
+                </button>
+
+                {/* Theme Switcher */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    updatePrefs({ theme: dark ? "atelier" : "blueprint" })
+                  }
+                  className="p-2 rounded-xl border border-paper-300 dark:border-blueprint-700 bg-paper-100 dark:bg-blueprint-900 text-ink-700 dark:text-slate-200 hover:bg-paper-200 dark:hover:bg-blueprint-800 transition"
+                  title={dark ? "Mudar para tema claro" : "Mudar para tema escuro"}
+                  aria-label="Alternar tema"
+                >
+                  {dark ? (
+                    <Sun className="w-4 h-4 text-amber-300" />
+                  ) : (
+                    <Moon className="w-4 h-4" />
+                  )}
+                </button>
+
+                {/* Settings Button (Desktop) */}
+                <button
+                  type="button"
+                  onClick={() => openDrawer("settings")}
+                  className="hidden sm:inline-flex p-2 rounded-xl border border-paper-300 dark:border-blueprint-700 bg-paper-100 dark:bg-blueprint-900 text-ink-700 dark:text-slate-200 hover:bg-paper-200 dark:hover:bg-blueprint-800 transition"
+                  title="Ajustes de Notação, Voz e Vídeo"
+                  aria-label="Ajustes"
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                </button>
+
+                {/* ExatasLab User Account Menu + Mobile Progress/Settings + Whitelist Admin */}
+                <UserAccountMenu
+                  user={authUser}
+                  compact
+                  xp={progress.xp}
+                  onOpenProfile={() => openDrawer("profile")}
+                  onOpenSettings={() => openDrawer("settings")}
+                  onOpenWhitelistModal={() => setWhitelistModalOpen(true)}
+                  onLogout={handleLogout}
+                />
+
+                {/* Professor Copilot Toggle */}
+                <button
+                  type="button"
+                  data-live-chat-toggle
+                  onClick={() => setLiveChatOpen((v) => !v)}
+                  className={`relative inline-flex items-center gap-2 p-1 2xl:pl-1 2xl:pr-3 rounded-full border text-xs font-bold whitespace-nowrap shrink-0 transition ${
+                    liveChatOpen
+                      ? "border-ph bg-ph text-white shadow-sm"
+                      : "border-ph/30 bg-ph-light/80 dark:bg-sky-950/60 hover:bg-ph-light text-ph dark:text-sky-300"
+                  }`}
+                  title="Abrir/minimizar Professor IA"
+                  aria-label="Abrir ou minimizar Professor IA"
+                >
+                  <ProfessorAvatar professor="monge" size="sm" className="w-7 h-7 shrink-0" />
+                  <span className="hidden 2xl:inline whitespace-nowrap">
+                    {liveChatOpen ? "Professor IA ●" : "Professor IA"}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Mobile Quick Subject Switcher Strip */}
+            <div className="md:hidden border-t border-paper-200 dark:border-blueprint-800 px-3 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar">
               <button
                 type="button"
-                data-switcher-hub
                 onClick={() => {
                   sfx.click();
                   setActiveSubject("hub");
                 }}
-                className="p-1.5 rounded-lg text-ink-600 dark:text-slate-400 hover:text-ink-900 dark:hover:text-white transition shrink-0"
-                title="Menu de Disciplinas"
-                aria-label="Menu de Disciplinas"
+                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-paper-200/80 dark:bg-blueprint-900 text-[11px] font-bold text-ink-700 dark:text-slate-300"
               >
-                <LayoutGrid className="w-3.5 h-3.5" />
+                <LayoutGrid className="w-3 h-3" /> Hub
               </button>
               <button
                 type="button"
-                data-switcher-gd
                 onClick={() => {
                   sfx.click();
                   setActiveSubject("gd");
                 }}
-                className={`px-2 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap shrink-0 transition ${
+                className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${
                   activeSubject === "gd"
-                    ? "bg-paper-50 dark:bg-blueprint-700 text-ink-900 dark:text-white shadow-xs"
-                    : "text-ink-500 dark:text-slate-400 hover:text-ink-900"
+                    ? "bg-ph text-white"
+                    : "bg-paper-100 dark:bg-blueprint-900 text-ink-600 dark:text-slate-300"
                 }`}
               >
                 GD
               </button>
               <button
                 type="button"
-                data-switcher-calc1
                 onClick={() => {
                   sfx.click();
                   setActiveSubject("calc1");
                 }}
-                className={`px-2 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap shrink-0 transition ${
+                className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${
                   activeSubject === "calc1"
-                    ? "bg-paper-50 dark:bg-blueprint-700 text-lt dark:text-teal-300 shadow-xs"
-                    : "text-ink-500 dark:text-slate-400 hover:text-ink-900"
+                    ? "bg-lt text-white"
+                    : "bg-paper-100 dark:bg-blueprint-900 text-ink-600 dark:text-slate-300"
                 }`}
               >
                 Cálculo 1
               </button>
               <button
                 type="button"
-                data-switcher-fis1
                 onClick={() => {
                   sfx.click();
                   setActiveSubject("fis1");
                 }}
-                className={`px-2 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap shrink-0 transition ${
+                className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${
                   activeSubject === "fis1"
-                    ? "bg-orange-500 text-white shadow-xs"
-                    : "text-ink-500 dark:text-slate-400 hover:text-ink-900"
+                    ? "bg-orange-500 text-white"
+                    : "bg-paper-100 dark:bg-blueprint-900 text-ink-600 dark:text-slate-300"
                 }`}
               >
                 Física 1
               </button>
             </div>
+          </header>
+
+          {/* ---- MAIN CONTENT WORKSPACE ---- */}
+          <div className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 pt-4 pb-24 lg:pb-10">
+            <main className="min-w-0 space-y-4">
+              {/* Welcome / Quick-Start Banner (Dismissible & Persisted, GD Lab only) */}
+              {activeSubject === "gd" && showIntroTip && section === "lab" && (
+                <div className="rounded-2xl border border-ph/25 bg-gradient-to-r from-paper-50 via-ph-light/50 to-paper-50 dark:from-blueprint-900 dark:via-sky-950/40 dark:to-blueprint-900 p-3.5 sm:p-4 shadow-draft flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-ph/15 text-ph dark:text-sky-300 flex items-center justify-center shrink-0 mt-0.5">
+                      <Layers className="w-4 h-4" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <div className="text-xs sm:text-sm font-extrabold text-ink-900 dark:text-white">
+                        Sua Aula 1 da UERJ em 3D + Épura ao vivo!
+                      </div>
+                      <p className="text-xs text-ink-600 dark:text-slate-300 leading-relaxed">
+                        Arraste <strong className="text-pv dark:text-red-300">A&apos;</strong> ou{" "}
+                        <strong className="text-ph dark:text-sky-300">A</strong> na Épura 2D, gire o espaço 3D ou abra a{" "}
+                        <strong>Lista de Épura</strong> com os 12 pontos oficiais (Blocos 1, 2 e 3).
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setSection("epura_list")}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-ph hover:bg-ph-dark text-white text-xs font-bold transition"
+                    >
+                      <Ruler className="w-3.5 h-3.5" /> Lista de Épura (12 pts)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSection("lessons")}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-ink-900 dark:bg-sky-500 text-paper-50 dark:text-blueprint-950 text-xs font-bold"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" /> Aulas Motion
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updatePrefs({ dismissedIntroTip: true })}
+                      className="p-1.5 rounded-lg text-ink-500 dark:text-slate-400 hover:bg-paper-200 dark:hover:bg-blueprint-800"
+                      aria-label="Dispensar aviso"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* ==== GEOMETRIA DESCRITIVA ==== */}
+              {activeSubject === "gd" && section === "lab" && (
+                <LabStudio
+                  points={points}
+                  segments={segments}
+                  setPoints={(updater) => {
+                    setActivePresetId(null);
+                    setPoints(updater);
+                  }}
+                  setSegments={setSegments}
+                  foldAngle={foldAngle}
+                  setFoldAngle={setFoldAngle}
+                  notation={progress.preferences.notation}
+                  onToggleNotation={() =>
+                    updatePrefs({
+                      notation:
+                        progress.preferences.notation === "uerj" ? "iso" : "uerj",
+                    })
+                  }
+                  showXYZ={progress.preferences.showXYZ}
+                  onToggleXYZ={() =>
+                    updatePrefs({ showXYZ: !progress.preferences.showXYZ })
+                  }
+                  showBisectors={showBisectors}
+                  setShowBisectors={setShowBisectors}
+                  dark={dark}
+                  voice={voice}
+                  voiceRate={progress.preferences.voiceRate}
+                  customApiKey={progress.preferences.customGeminiKey}
+                  ttsModelTier={progress.preferences.ttsModelTier}
+                  spotlight={spotlight}
+                  onClearSpotlight={() => setSpotlight(null)}
+                  cameraCommand={cameraCommand}
+                  sidebarOpen={false}
+                  onSaveSnapshot={handleSaveSnapshot}
+                  activePresetId={activePresetId}
+                  onLoadPreset={handleLoadPreset}
+                />
+              )}
+
+              {activeSubject === "gd" && section === "epura_list" && (
+                <GdEpuraListView
+                  watchedEpisodes={progress.gdListWatchedEpisodes}
+                  initialEpisodeId={gdListInitialEpId}
+                  epuraChecklist={progress.gdEpuraChecklist}
+                  onEpisodeWatched={handleGdListEpisodeWatched}
+                  onCheckpointXp={handleCheckpointXp}
+                  onTogglePoint={handleToggleGdEpuraPoint}
+                  onOpenInLab={handleOpenInLab}
+                  onJumpToPracticeList={() => {
+                    setGdPracticeInitialTab("epura_list");
+                    setSection("practice");
+                  }}
+                  voice={voice}
+                  voiceRate={progress.preferences.voiceRate}
+                  customApiKey={progress.preferences.customGeminiKey}
+                  ttsModelTier={progress.preferences.ttsModelTier}
+                  {...sharedPlayerProps}
+                />
+              )}
+
+              {activeSubject === "gd" && section === "lessons" && (
+                <LessonsView
+                  dark={dark}
+                  completedLessons={progress.completedLessons}
+                  watchedEpisodes={progress.watchedEpisodes}
+                  initialSubTab={gdLessonsInitialSubTab}
+                  initialEpisodeId={gdMotionInitialEpId}
+                  onEpisodeWatched={handleEpisodeWatched}
+                  onCheckpointXp={handleCheckpointXp}
+                  onToggleComplete={handleToggleLesson}
+                  onOpenInLab={handleOpenInLab}
+                  onReadingContextChange={setActiveReadingContext}
+                  voice={voice}
+                  voiceRate={progress.preferences.voiceRate}
+                  customApiKey={progress.preferences.customGeminiKey}
+                  ttsModelTier={progress.preferences.ttsModelTier}
+                  {...sharedPlayerProps}
+                />
+              )}
+
+              {activeSubject === "gd" && section === "practice" && (
+                <PracticeArena
+                  notation={progress.preferences.notation}
+                  dark={dark}
+                  xp={progress.xp}
+                  streak={progress.streak}
+                  uerjChecklist={progress.uerjChecklist}
+                  onToggleUerjItem={handleToggleUerjItem}
+                  onRecordAnswer={handleRecordAnswer}
+                  initialTab={gdPracticeInitialTab}
+                  onOpenInLab={handleOpenInLab}
+                  onExerciseContextChange={setActiveExerciseContext}
+                  voice={voice}
+                  voiceRate={progress.preferences.voiceRate}
+                  customApiKey={progress.preferences.customGeminiKey}
+                  ttsModelTier={progress.preferences.ttsModelTier}
+                />
+              )}
+
+              {activeSubject === "gd" && section === "kit" && (
+                <DrawingKitView
+                  dark={dark}
+                  voice={voice}
+                  voiceRate={progress.preferences.voiceRate}
+                  customApiKey={progress.preferences.customGeminiKey}
+                  ttsModelTier={progress.preferences.ttsModelTier}
+                />
+              )}
+
+              {/* ==== CÁLCULO 1 ==== */}
+              {activeSubject === "calc1" && calcSection === "list" && (
+                <CalcListVideoPlayer
+                  watchedEpisodes={progress.calcWatchedEpisodes}
+                  initialEpisodeId={calcListInitialEpId}
+                  onEpisodeWatched={handleCalcEpisodeWatched}
+                  onToggleWatched={handleToggleCalcWatched}
+                  onCheckpointXp={handleCheckpointXp}
+                  onOpenInCalcLab={handleOpenInCalcLab}
+                  onJumpToPhysicsEpisode={handleJumpToPhysicsEpisode}
+                  {...sharedPlayerProps}
+                />
+              )}
+
+              {activeSubject === "calc1" && calcSection === "lab" && (
+                <CalcLabStudio
+                  state={calcLabState}
+                  setState={setCalcLabState}
+                  dark={dark}
+                  voice={voice}
+                  voiceRate={progress.preferences.voiceRate}
+                  customApiKey={progress.preferences.customGeminiKey}
+                  ttsModelTier={progress.preferences.ttsModelTier}
+                />
+              )}
+
+              {activeSubject === "calc1" && calcSection === "lessons" && (
+                <CalcLessonsView
+                  completedLessons={progress.calcCompletedLessons}
+                  watchedEpisodes={progress.calcWatchedEpisodes}
+                  initialTab={calcLessonsTab}
+                  initialEpisodeId={calcMotionInitialEpId}
+                  onToggleComplete={handleToggleCalcLesson}
+                  onEpisodeWatched={handleCalcEpisodeWatched}
+                  onToggleEpisodeWatched={handleToggleCalcWatched}
+                  onCheckpointXp={handleCheckpointXp}
+                  onOpenInCalcLab={handleOpenInCalcLab}
+                  onJumpToPhysicsEpisode={handleJumpToPhysicsEpisode}
+                  onReadingContextChange={setActiveReadingContext}
+                  voice={voice}
+                  voiceRate={progress.preferences.voiceRate}
+                  customApiKey={progress.preferences.customGeminiKey}
+                  ttsModelTier={progress.preferences.ttsModelTier}
+                  {...sharedPlayerProps}
+                />
+              )}
+
+              {activeSubject === "calc1" && calcSection === "practice" && (
+                <CalcPracticeArena
+                  xp={progress.xp}
+                  streak={progress.streak}
+                  onRecordAnswer={handleRecordAnswer}
+                  onOpenInCalcLab={handleOpenInCalcLab}
+                  onExerciseContextChange={setActiveExerciseContext}
+                />
+              )}
+
+              {activeSubject === "calc1" && calcSection === "syllabus" && (
+                <CalcSyllabusView
+                  checklist={progress.calcChecklist}
+                  onToggleTopic={handleToggleCalcTopic}
+                />
+              )}
+
+              {/* ==== FÍSICA TEÓRICA 1 ==== */}
+              {activeSubject === "fis1" && fisSection === "videos" && (
+                <PhysicsMotionVideoPlayer
+                  watchedEpisodes={progress.fisWatchedEpisodes}
+                  initialEpisodeId={fisInitialEpisodeId}
+                  onEpisodeWatched={handleFisEpisodeWatched}
+                  onCheckpointXp={handleCheckpointXp}
+                  onOpenInPhysicsLab={handleOpenInPhysicsLab}
+                  onJumpToCalcQ05={handleJumpToCalcQ05}
+                  voice={voice}
+                  voiceRate={progress.preferences.voiceRate}
+                  customApiKey={progress.preferences.customGeminiKey}
+                  ttsModelTier={progress.preferences.ttsModelTier}
+                  {...sharedPlayerProps}
+                />
+              )}
+
+              {activeSubject === "fis1" && fisSection === "exam_lists" && (
+                <PhysicsExamListsView
+                  checklist={progress.fisExamChecklist}
+                  onToggleQuestion={handleToggleFisExamQuestion}
+                  onOpenInPhysicsLab={handleOpenInPhysicsLab}
+                  onExerciseContextChange={setActiveExerciseContext}
+                />
+              )}
+
+              {activeSubject === "fis1" && fisSection === "lab" && (
+                <PhysicsLabStudio
+                  state={fisLabState}
+                  setState={setFisLabState}
+                  voice={voice}
+                  voiceRate={progress.preferences.voiceRate}
+                  customApiKey={progress.preferences.customGeminiKey}
+                  ttsModelTier={progress.preferences.ttsModelTier}
+                />
+              )}
+
+              {activeSubject === "fis1" && fisSection === "practice" && (
+                <PhysicsPracticeArena
+                  xp={progress.xp}
+                  streak={progress.streak}
+                  onRecordAnswer={handleRecordAnswer}
+                  onOpenInPhysicsLab={handleOpenInPhysicsLab}
+                  onExerciseContextChange={setActiveExerciseContext}
+                />
+              )}
+
+              {activeSubject === "fis1" && fisSection === "guide" && (
+                <PhysicsGuideView
+                  checklist={progress.fisChecklist}
+                  onToggleTopic={handleToggleFisTopic}
+                />
+              )}
+            </main>
           </div>
 
-          {/* DESKTOP Primary Navigation Tabs */}
-          <nav className="hidden lg:flex items-center gap-1 bg-paper-200/75 dark:bg-blueprint-900 p-1 rounded-2xl border border-paper-300/80 dark:border-blueprint-800 shrink-0 whitespace-nowrap">
-            {activeSubject === "gd"
-              ? navItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = section === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      data-gd-tab={item.id}
-                      onClick={() => {
-                        sfx.click();
-                        setSection(item.id);
-                      }}
-                      className={`inline-flex items-center gap-1.5 px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition ${
-                        active
-                          ? "bg-paper-50 dark:bg-blueprint-700 text-ink-900 dark:text-white shadow-sm"
-                          : "text-ink-600 dark:text-slate-400 hover:text-ink-900 dark:hover:text-white"
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5 shrink-0" />
-                      {item.label}
-                    </button>
-                  );
-                })
-              : activeSubject === "calc1"
-                ? calcNavItems.map((item) => {
+          {/* ---- MOBILE-ONLY NATIVE BOTTOM TAB BAR (5 SLOTS PER DISCIPLINE) ---- */}
+          <nav
+            aria-label="Navegação principal mobile"
+            className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-paper-300 dark:border-blueprint-800 bg-paper-50/95 dark:bg-blueprint-950/95 backdrop-blur-md shadow-sheet safe-pb"
+          >
+            <div className="grid grid-cols-5 px-1 pt-1.5 pb-1">
+              {activeSubject === "gd"
+                ? navItems.map((item) => {
                     const Icon = item.icon;
-                    const active = calcSection === item.id;
+                    const active = section === item.id;
                     return (
                       <button
                         key={item.id}
                         type="button"
-                        data-calc-tab={item.id}
                         onClick={() => {
                           sfx.click();
-                          setCalcSection(item.id);
+                          setSection(item.id);
                         }}
-                        className={`inline-flex items-center gap-1.5 px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition ${
+                        className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition ${
                           active
-                            ? "bg-paper-50 dark:bg-blueprint-700 text-ink-900 dark:text-white shadow-sm"
-                            : "text-ink-600 dark:text-slate-400 hover:text-ink-900 dark:hover:text-white"
+                            ? "text-ph dark:text-sky-400 font-extrabold"
+                            : "text-ink-500 dark:text-slate-400 font-semibold"
                         }`}
                       >
-                        <Icon className="w-3.5 h-3.5 shrink-0" />
-                        {item.label}
+                        <span
+                          className={`px-3 py-1 rounded-full transition ${
+                            active ? "bg-ph-light dark:bg-sky-950" : ""
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </span>
+                        <span className="text-[10px] leading-none">
+                          {item.shortLabel}
+                        </span>
                       </button>
                     );
                   })
-                : fisNavItems.map((item) => {
-                    const Icon = item.icon;
-                    const active = fisSection === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        data-fis-tab={item.id}
-                        onClick={() => {
-                          sfx.click();
-                          setFisSection(item.id);
-                        }}
-                        className={`inline-flex items-center gap-1.5 px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition ${
-                          active
-                            ? "bg-orange-500 text-white shadow-sm"
-                            : "text-ink-600 dark:text-slate-400 hover:text-ink-900 dark:hover:text-white"
-                        }`}
-                      >
-                        <Icon className="w-3.5 h-3.5 shrink-0" />
-                        {item.label}
-                      </button>
-                    );
-                  })}
-          </nav>
-
-          {/* Right Action Cluster */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* XP / Progress Pill */}
-            <button
-              type="button"
-              onClick={() => openDrawer("profile")}
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-100/80 dark:bg-amber-950/50 border border-amber-300/60 dark:border-amber-800 text-bisector dark:text-amber-300 text-xs font-mono font-extrabold whitespace-nowrap shrink-0 hover:opacity-90 transition"
-              title={`${rank.title} (${progress.xp} XP)`}
-            >
-              <Award className="w-3.5 h-3.5" />
-              <span>{progress.xp}</span>
-              <span className="hidden md:inline text-[10px] font-sans font-bold opacity-80">
-                XP
-              </span>
-            </button>
-
-            {/* Theme Switcher */}
-            <button
-              type="button"
-              onClick={() =>
-                updatePrefs({ theme: dark ? "atelier" : "blueprint" })
-              }
-              className="p-2 rounded-xl border border-paper-300 dark:border-blueprint-700 bg-paper-100 dark:bg-blueprint-900 text-ink-700 dark:text-slate-200 hover:bg-paper-200 dark:hover:bg-blueprint-800 transition"
-              title={
-                dark ? "Mudar para tema claro" : "Mudar para tema escuro"
-              }
-              aria-label="Alternar tema"
-            >
-              {dark ? (
-                <Sun className="w-4 h-4 text-amber-300" />
-              ) : (
-                <Moon className="w-4 h-4" />
-              )}
-            </button>
-
-            {/* Settings Button (Desktop) */}
-            <button
-              type="button"
-              onClick={() => openDrawer("settings")}
-              className="hidden sm:inline-flex p-2 rounded-xl border border-paper-300 dark:border-blueprint-700 bg-paper-100 dark:bg-blueprint-900 text-ink-700 dark:text-slate-200 hover:bg-paper-200 dark:hover:bg-blueprint-800 transition"
-              title="Ajustes de Notação, Voz e API"
-              aria-label="Ajustes"
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-            </button>
-
-            {/* ExatasLab User Account Menu + Whitelist Admin */}
-            <UserAccountMenu
-              user={authUser}
-              compact
-              onOpenWhitelistModal={() => setWhitelistModalOpen(true)}
-              onLogout={handleLogout}
-            />
-
-            {/* Live Professor Chat Sidebar Toggle */}
-            <button
-              type="button"
-              data-live-chat-toggle
-              onClick={() => setLiveChatOpen((v) => !v)}
-              className={`relative inline-flex items-center gap-2 p-1 2xl:pl-1 2xl:pr-3 rounded-full border text-xs font-bold whitespace-nowrap shrink-0 transition ${
-                liveChatOpen
-                  ? "border-ph bg-ph text-white shadow-sm"
-                  : "border-ph/30 bg-ph-light/80 dark:bg-sky-950/60 hover:bg-ph-light text-ph dark:text-sky-300"
-              }`}
-              title="Abrir/fechar Chat ao Vivo com o Professor"
-              aria-label="Abrir ou fechar Chat ao Vivo com o Professor"
-            >
-              <ProfessorAvatar professor="monge" size="sm" className="w-7 h-7 shrink-0" />
-              <span className="hidden 2xl:inline whitespace-nowrap">
-                {liveChatOpen ? "Chat ao Vivo ●" : "Chat ao Vivo"}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Quick Subject Switcher Strip */}
-        <div className="md:hidden border-t border-paper-200 dark:border-blueprint-800 px-3 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar">
-          <button
-            type="button"
-            onClick={() => {
-              sfx.click();
-              setActiveSubject("hub");
-            }}
-            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-paper-200/80 dark:bg-blueprint-900 text-[11px] font-bold text-ink-700 dark:text-slate-300"
-          >
-            <LayoutGrid className="w-3 h-3" /> Hub
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              sfx.click();
-              setActiveSubject("gd");
-            }}
-            className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${
-              activeSubject === "gd"
-                ? "bg-ph text-white"
-                : "bg-paper-100 dark:bg-blueprint-900 text-ink-600 dark:text-slate-300"
-            }`}
-          >
-            GD
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              sfx.click();
-              setActiveSubject("calc1");
-            }}
-            className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${
-              activeSubject === "calc1"
-                ? "bg-lt text-white"
-                : "bg-paper-100 dark:bg-blueprint-900 text-ink-600 dark:text-slate-300"
-            }`}
-          >
-            Cálculo 1
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              sfx.click();
-              setActiveSubject("fis1");
-            }}
-            className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${
-              activeSubject === "fis1"
-                ? "bg-orange-500 text-white"
-                : "bg-paper-100 dark:bg-blueprint-900 text-ink-600 dark:text-slate-300"
-            }`}
-          >
-            Física 1
-          </button>
-        </div>
-      </header>
-
-      {/* ---- MAIN CONTENT WORKSPACE + DOCKED LIVE PROFESSOR SIDEBAR ---- */}
-      <div className="flex-1 max-w-[1620px] w-full mx-auto px-3 sm:px-6 pt-4 pb-24 lg:pb-10 flex items-start gap-4">
-        <main className="flex-1 min-w-0 space-y-4">
-          {/* Welcome / Quick-Start Banner (Dismissible, GD Lab only) */}
-          {activeSubject === "gd" && showIntroTip && section === "lab" && (
-            <div className="rounded-2xl border border-ph/25 bg-gradient-to-r from-paper-50 via-ph-light/50 to-paper-50 dark:from-blueprint-900 dark:via-sky-950/40 dark:to-blueprint-900 p-3.5 sm:p-4 shadow-draft flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-ph/15 text-ph dark:text-sky-300 flex items-center justify-center shrink-0 mt-0.5">
-                  <Layers className="w-4 h-4" />
-                </div>
-                <div className="space-y-0.5">
-                  <div className="text-xs sm:text-sm font-extrabold text-ink-900 dark:text-white">
-                    Sua Aula 1 da UERJ em 3D + Épura ao vivo!
-                  </div>
-                  <p className="text-xs text-ink-600 dark:text-slate-300 leading-relaxed">
-                    Arraste <strong className="text-pv">A&apos;</strong> ou{" "}
-                    <strong className="text-ph">A</strong> na Épura 2D, gire o espaço 3D ou abra a{" "}
-                    <strong>Lista de Épura</strong> com os 12 pontos oficiais (Blocos 1, 2 e 3).
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setSection("epura_list")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-ph hover:bg-ph-dark text-white text-xs font-bold transition"
-                >
-                  <Ruler className="w-3.5 h-3.5" /> Lista de Épura (12 pts)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSection("lessons")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-ink-900 dark:bg-sky-500 text-paper-50 dark:text-blueprint-950 text-xs font-bold"
-                >
-                  <Play className="w-3.5 h-3.5 fill-current" /> Aulas Motion
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowIntroTip(false)}
-                  className="p-1.5 rounded-lg text-ink-500 hover:bg-paper-200 dark:hover:bg-blueprint-800"
-                  aria-label="Dispensar aviso"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+                : activeSubject === "calc1"
+                  ? calcNavItems.map((item) => {
+                      const Icon = item.icon;
+                      const active = calcSection === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            sfx.click();
+                            setCalcSection(item.id);
+                          }}
+                          className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition ${
+                            active
+                              ? "text-lt dark:text-teal-300 font-extrabold"
+                              : "text-ink-500 dark:text-slate-400 font-semibold"
+                          }`}
+                        >
+                          <span
+                            className={`px-3 py-1 rounded-full transition ${
+                              active ? "bg-lt-light dark:bg-teal-950" : ""
+                            }`}
+                          >
+                            <Icon className="w-4 h-4" />
+                          </span>
+                          <span className="text-[10px] leading-none">
+                            {item.shortLabel}
+                          </span>
+                        </button>
+                      );
+                    })
+                  : fisNavItems.map((item) => {
+                      const Icon = item.icon;
+                      const active = fisSection === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            sfx.click();
+                            setFisSection(item.id);
+                          }}
+                          className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition ${
+                            active
+                              ? "text-orange-600 dark:text-orange-300 font-extrabold"
+                              : "text-ink-500 dark:text-slate-400 font-semibold"
+                          }`}
+                        >
+                          <span
+                            className={`px-3 py-1 rounded-full transition ${
+                              active ? "bg-orange-100 dark:bg-orange-950/60" : ""
+                            }`}
+                          >
+                            <Icon className="w-4 h-4" />
+                          </span>
+                          <span className="text-[10px] leading-none">
+                            {item.shortLabel}
+                          </span>
+                        </button>
+                      );
+                    })}
             </div>
-          )}
-
-          {/* ==== GEOMETRIA DESCRITIVA ==== */}
-          {activeSubject === "gd" && section === "lab" && (
-            <LabStudio
-              points={points}
-              segments={segments}
-              setPoints={(updater) => {
-                setActivePresetId(null);
-                setPoints(updater);
-              }}
-              setSegments={setSegments}
-              foldAngle={foldAngle}
-              setFoldAngle={setFoldAngle}
-              notation={progress.preferences.notation}
-              onToggleNotation={() =>
-                updatePrefs({
-                  notation:
-                    progress.preferences.notation === "uerj" ? "iso" : "uerj",
-                })
-              }
-              showXYZ={progress.preferences.showXYZ}
-              onToggleXYZ={() =>
-                updatePrefs({ showXYZ: !progress.preferences.showXYZ })
-              }
-              showBisectors={showBisectors}
-              setShowBisectors={setShowBisectors}
-              dark={dark}
-              voice={voice}
-              voiceRate={progress.preferences.voiceRate}
-              customApiKey={progress.preferences.customGeminiKey}
-              ttsModelTier={progress.preferences.ttsModelTier}
-              spotlight={spotlight}
-              onClearSpotlight={() => setSpotlight(null)}
-              cameraCommand={cameraCommand}
-              sidebarOpen={liveChatOpen}
-              onSaveSnapshot={handleSaveSnapshot}
-              activePresetId={activePresetId}
-              onLoadPreset={handleLoadPreset}
-            />
-          )}
-
-          {activeSubject === "gd" && section === "epura_list" && (
-            <GdEpuraListView
-              watchedEpisodes={progress.gdListWatchedEpisodes}
-              epuraChecklist={progress.gdEpuraChecklist}
-              onEpisodeWatched={handleGdListEpisodeWatched}
-              onCheckpointXp={(xp, topicKey, isCorrect) =>
-                handleRecordAnswer(topicKey, isCorrect, xp)
-              }
-              onTogglePoint={handleToggleGdEpuraPoint}
-              onOpenInLab={handleOpenInLab}
-              onJumpToPracticeList={() => {
-                setGdPracticeInitialTab("epura_list");
-                setSection("practice");
-              }}
-              voice={voice}
-              voiceRate={progress.preferences.voiceRate}
-              customApiKey={progress.preferences.customGeminiKey}
-              ttsModelTier={progress.preferences.ttsModelTier}
-            />
-          )}
-
-          {activeSubject === "gd" && section === "lessons" && (
-            <LessonsView
-              dark={dark}
-              completedLessons={progress.completedLessons}
-              watchedEpisodes={progress.watchedEpisodes}
-              onEpisodeWatched={handleEpisodeWatched}
-              onCheckpointXp={(xp, topicKey, isCorrect) =>
-                handleRecordAnswer(topicKey, isCorrect, xp)
-              }
-              onToggleComplete={handleToggleLesson}
-              onOpenInLab={handleOpenInLab}
-              voice={voice}
-              voiceRate={progress.preferences.voiceRate}
-              customApiKey={progress.preferences.customGeminiKey}
-              ttsModelTier={progress.preferences.ttsModelTier}
-            />
-          )}
-
-          {activeSubject === "gd" && section === "practice" && (
-            <PracticeArena
-              notation={progress.preferences.notation}
-              dark={dark}
-              xp={progress.xp}
-              streak={progress.streak}
-              uerjChecklist={progress.uerjChecklist}
-              onToggleUerjItem={handleToggleUerjItem}
-              onRecordAnswer={handleRecordAnswer}
-              initialTab={gdPracticeInitialTab}
-              onOpenInLab={handleOpenInLab}
-              voice={voice}
-              voiceRate={progress.preferences.voiceRate}
-              customApiKey={progress.preferences.customGeminiKey}
-              ttsModelTier={progress.preferences.ttsModelTier}
-            />
-          )}
-
-          {activeSubject === "gd" && section === "kit" && (
-            <DrawingKitView
-              dark={dark}
-              voice={voice}
-              voiceRate={progress.preferences.voiceRate}
-              customApiKey={progress.preferences.customGeminiKey}
-              ttsModelTier={progress.preferences.ttsModelTier}
-            />
-          )}
-
-          {/* ==== CÁLCULO 1 ==== */}
-          {activeSubject === "calc1" && calcSection === "list" && (
-            <CalcListVideoPlayer
-              watchedEpisodes={progress.calcWatchedEpisodes}
-              initialEpisodeId={calcListInitialEpId}
-              onEpisodeWatched={handleCalcEpisodeWatched}
-              onToggleWatched={handleToggleCalcWatched}
-              onCheckpointXp={(xp, topicKey, isCorrect) =>
-                handleRecordAnswer(topicKey, isCorrect, xp)
-              }
-              onOpenInCalcLab={handleOpenInCalcLab}
-              onJumpToPhysicsEpisode={handleJumpToPhysicsEpisode}
-            />
-          )}
-
-          {activeSubject === "calc1" && calcSection === "lab" && (
-            <CalcLabStudio
-              state={calcLabState}
-              setState={setCalcLabState}
-              dark={dark}
-              voice={voice}
-              voiceRate={progress.preferences.voiceRate}
-              customApiKey={progress.preferences.customGeminiKey}
-              ttsModelTier={progress.preferences.ttsModelTier}
-            />
-          )}
-
-          {activeSubject === "calc1" && calcSection === "lessons" && (
-            <CalcLessonsView
-              completedLessons={progress.calcCompletedLessons}
-              watchedEpisodes={progress.calcWatchedEpisodes}
-              initialTab={calcLessonsTab}
-              onToggleComplete={handleToggleCalcLesson}
-              onEpisodeWatched={handleCalcEpisodeWatched}
-              onToggleEpisodeWatched={handleToggleCalcWatched}
-              onCheckpointXp={(xp, topicKey, isCorrect) =>
-                handleRecordAnswer(topicKey, isCorrect, xp)
-              }
-              onOpenInCalcLab={handleOpenInCalcLab}
-              onJumpToPhysicsEpisode={handleJumpToPhysicsEpisode}
-              voice={voice}
-              voiceRate={progress.preferences.voiceRate}
-              customApiKey={progress.preferences.customGeminiKey}
-              ttsModelTier={progress.preferences.ttsModelTier}
-            />
-          )}
-
-          {activeSubject === "calc1" && calcSection === "practice" && (
-            <CalcPracticeArena
-              xp={progress.xp}
-              streak={progress.streak}
-              onRecordAnswer={handleRecordAnswer}
-              onOpenInCalcLab={handleOpenInCalcLab}
-            />
-          )}
-
-          {activeSubject === "calc1" && calcSection === "syllabus" && (
-            <CalcSyllabusView
-              checklist={progress.calcChecklist}
-              onToggleTopic={handleToggleCalcTopic}
-            />
-          )}
-
-          {/* ==== FÍSICA TEÓRICA 1 ==== */}
-          {activeSubject === "fis1" && fisSection === "videos" && (
-            <PhysicsMotionVideoPlayer
-              watchedEpisodes={progress.fisWatchedEpisodes}
-              initialEpisodeId={fisInitialEpisodeId}
-              onEpisodeWatched={handleFisEpisodeWatched}
-              onCheckpointXp={(xp, topicKey, isCorrect) =>
-                handleRecordAnswer(topicKey, isCorrect, xp)
-              }
-              onOpenInPhysicsLab={handleOpenInPhysicsLab}
-              onJumpToCalcQ05={handleJumpToCalcQ05}
-              voice={voice}
-              voiceRate={progress.preferences.voiceRate}
-              customApiKey={progress.preferences.customGeminiKey}
-              ttsModelTier={progress.preferences.ttsModelTier}
-            />
-          )}
-
-          {activeSubject === "fis1" && fisSection === "exam_lists" && (
-            <PhysicsExamListsView
-              checklist={progress.fisExamChecklist}
-              onToggleQuestion={handleToggleFisExamQuestion}
-              onOpenInPhysicsLab={handleOpenInPhysicsLab}
-            />
-          )}
-
-          {activeSubject === "fis1" && fisSection === "lab" && (
-            <PhysicsLabStudio
-              state={fisLabState}
-              setState={setFisLabState}
-              voice={voice}
-              voiceRate={progress.preferences.voiceRate}
-              customApiKey={progress.preferences.customGeminiKey}
-              ttsModelTier={progress.preferences.ttsModelTier}
-            />
-          )}
-
-          {activeSubject === "fis1" && fisSection === "practice" && (
-            <PhysicsPracticeArena
-              xp={progress.xp}
-              streak={progress.streak}
-              onRecordAnswer={handleRecordAnswer}
-              onOpenInPhysicsLab={handleOpenInPhysicsLab}
-            />
-          )}
-
-          {activeSubject === "fis1" && fisSection === "guide" && (
-            <PhysicsGuideView
-              checklist={progress.fisChecklist}
-              onToggleTopic={handleToggleFisTopic}
-            />
-          )}
-        </main>
-
-        {/* DOCKED LIVE PROFESSOR CHAT SIDEBAR */}
-        <LiveProfessorSidebar
-          open={liveChatOpen}
-          onClose={() => setLiveChatOpen(false)}
-          subject={
-            activeSubject === "fis1"
-              ? "fis1"
-              : activeSubject === "calc1"
-                ? "calc1"
-                : "gd"
-          }
-          contextPoints={points}
-          onExecuteDirector={handleExecuteDirector}
-          voice={voice}
-          voiceRate={progress.preferences.voiceRate}
-          customApiKey={progress.preferences.customGeminiKey}
-          ttsModelTier={progress.preferences.ttsModelTier}
-        />
-      </div>
-
-      {/* ---- MOBILE-ONLY NATIVE BOTTOM TAB BAR (5 SLOTS PER DISCIPLINE) ---- */}
-      <nav
-        aria-label="Navegação principal mobile"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-paper-300 dark:border-blueprint-800 bg-paper-50/95 dark:bg-blueprint-950/95 backdrop-blur-md shadow-sheet safe-pb"
-      >
-        <div className="grid grid-cols-5 px-1 pt-1.5 pb-1">
-          {activeSubject === "gd"
-            ? navItems.map((item) => {
-                const Icon = item.icon;
-                const active = section === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      sfx.click();
-                      setSection(item.id);
-                    }}
-                    className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition ${
-                      active
-                        ? "text-ph dark:text-sky-400 font-extrabold"
-                        : "text-ink-500 dark:text-slate-400 font-semibold"
-                    }`}
-                  >
-                    <span
-                      className={`px-3 py-1 rounded-full transition ${
-                        active ? "bg-ph-light dark:bg-sky-950" : ""
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </span>
-                    <span className="text-[10px] leading-none">
-                      {item.shortLabel}
-                    </span>
-                  </button>
-                );
-              })
-            : activeSubject === "calc1"
-              ? calcNavItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = calcSection === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        sfx.click();
-                        setCalcSection(item.id);
-                      }}
-                      className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition ${
-                        active
-                          ? "text-lt dark:text-teal-300 font-extrabold"
-                          : "text-ink-500 dark:text-slate-400 font-semibold"
-                      }`}
-                    >
-                      <span
-                        className={`px-3 py-1 rounded-full transition ${
-                          active ? "bg-lt-light dark:bg-teal-950" : ""
-                        }`}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </span>
-                      <span className="text-[10px] leading-none">
-                        {item.shortLabel}
-                      </span>
-                    </button>
-                  );
-                })
-              : fisNavItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = fisSection === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        sfx.click();
-                        setFisSection(item.id);
-                      }}
-                      className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition ${
-                        active
-                          ? "text-orange-600 dark:text-orange-300 font-extrabold"
-                          : "text-ink-500 dark:text-slate-400 font-semibold"
-                      }`}
-                    >
-                      <span
-                        className={`px-3 py-1 rounded-full transition ${
-                          active ? "bg-orange-100 dark:bg-orange-950/60" : ""
-                        }`}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </span>
-                      <span className="text-[10px] leading-none">
-                        {item.shortLabel}
-                      </span>
-                    </button>
-                  );
-                })}
+          </nav>
         </div>
-      </nav>
+      )}
 
-      {/* ---- TUTOR, PROGRESS & SETTINGS DRAWER ---- */}
+      {/* ---- FLOATING MINIMIZABLE PROFESSOR COPILOT (SHARED ACROSS HUB & STUDIO) ---- */}
+      <ProfessorCopilot
+        open={liveChatOpen}
+        onOpenChange={setLiveChatOpen}
+        hasBottomNav={activeSubject !== "hub"}
+        userId={authUser.sub}
+        subject={copilotSubject}
+        contextPacket={tutorContextPacket}
+        contextPoints={points}
+        autoVoice={progress.preferences.professorAutoVoice}
+        onToggleAutoVoice={(next) => updatePrefs({ professorAutoVoice: next })}
+        voiceRate={progress.preferences.voiceRate}
+        onChangeVoiceRate={(rate) => updatePrefs({ voiceRate: rate })}
+        customApiKey={progress.preferences.customGeminiKey}
+        ttsModelTier={progress.preferences.ttsModelTier}
+        onExecuteDirector={handleExecuteDirector}
+        onExecuteAction={handleExecuteAction}
+      />
+
+      {/* ---- PROGRESS & SETTINGS DRAWER (SHARED ACROSS HUB & STUDIO) ---- */}
       <TutorDrawer
         open={drawerOpen}
         initialTab={drawerTab}
@@ -1585,6 +2142,6 @@ export function EpuraLabApp() {
           onClose={() => setWhitelistModalOpen(false)}
         />
       )}
-    </div>
+    </>
   );
 }

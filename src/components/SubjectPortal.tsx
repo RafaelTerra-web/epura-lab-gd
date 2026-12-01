@@ -36,6 +36,8 @@ interface SubjectPortalProps {
   authNotice: string | null;
   onDismissAuthNotice: () => void;
   onOpenWhitelistModal: () => void;
+  onOpenProfile?: () => void;
+  onOpenSettings?: () => void;
   onLogout: () => Promise<void>;
   onSelectGD: (section?: "lab" | "lessons" | "epura_list" | "practice" | "kit") => void;
   onSelectCalc1: (
@@ -73,6 +75,8 @@ export function SubjectPortal({
   authNotice,
   onDismissAuthNotice,
   onOpenWhitelistModal,
+  onOpenProfile,
+  onOpenSettings,
   onLogout,
   onSelectGD,
   onSelectCalc1,
@@ -153,6 +157,9 @@ export function SubjectPortal({
             </button>
             <UserAccountMenu
               user={authUser}
+              xp={progress.xp}
+              onOpenProfile={onOpenProfile}
+              onOpenSettings={onOpenSettings}
               onOpenWhitelistModal={onOpenWhitelistModal}
               onLogout={onLogout}
             />

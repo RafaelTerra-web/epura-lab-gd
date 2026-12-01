@@ -245,7 +245,8 @@ class AudioCoordinator {
   /**
    * Stop all active speech/audio (used on subject change, Hub navigation, logout).
    */
-  stopAll(_reason?: string): void {
+  stopAll(reason?: string): void {
+    void reason;
     const prev = this.activeOwner;
     this.activeOwner = null;
     this.pausedLessonForProfessor = null;

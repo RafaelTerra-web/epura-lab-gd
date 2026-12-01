@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   CALC_EXERCISES,
   CalcExerciseTrack,
 } from "@/lib/calc-exercises";
 import { CalcLabState } from "@/lib/calc-math";
+import type { ActiveExerciseContext } from "@/lib/tutor-types";
 import { sfx } from "@/lib/sfx";
 import {
   ArrowRight,
@@ -22,6 +23,7 @@ interface CalcPracticeArenaProps {
   streak: number;
   onRecordAnswer: (topicKey: string, correct: boolean, xpEarned: number) => void;
   onOpenInCalcLab: (state: CalcLabState) => void;
+  onExerciseContextChange?: (ctx: ActiveExerciseContext | null) => void;
 }
 
 const TRACKS: Array<{ id: CalcExerciseTrack; label: string; sub: string }> = [
@@ -37,11 +39,14 @@ export function CalcPracticeArena({
   streak,
   onRecordAnswer,
   onOpenInCalcLab,
+  onExerciseContextChange,
 }: CalcPracticeArenaProps) {
   const [track, setTrack] = useState<CalcExerciseTrack>("precalc_sets");
   const [qIndex, setQIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [showHint, setShowHint] = useState(false);
+  const onExCtxRef = useRef(onExerciseContextChange);
+  onExCtxRef.current = onExerciseContextChange;
 
   const list = useMemo(
     () => CALC_EXERCISES.filter((e) => e.track === track),
@@ -50,6 +55,22 @@ export function CalcPracticeArena({
   const exercise = list[qIndex % Math.max(1, list.length)] ?? CALC_EXERCISES[0];
   const answered = selected !== null;
   const isCorrect = selected === exercise.correctIndex;
+
+  useEffect(() => {
+    onExCtxRef.current?.({
+      source: "calc_practice",
+      itemId: exercise.id,
+      topicKey: exercise.track,
+      prompt: exercise.prompt,
+      hint: exercise.hint,
+      status: !answered ? "unanswered" : isCorrect ? "correct" : "incorrect",
+      studentAttempt: selected !== null ? exercise.options[selected] : undefined,
+      expectedSolution: answered ? exercise.explanation : undefined,
+    });
+    return () => {
+      onExCtxRef.current?.(null);
+    };
+  }, [answered, exercise, isCorrect, selected]);
 
   const choose = (idx: number) => {
     if (answered) return;

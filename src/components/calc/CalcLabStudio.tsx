@@ -215,17 +215,21 @@ export function CalcLabStudio({
 
   const svgRef = useRef<SVGSVGElement | null>(null);
 
-  const intervalState = state.intervalPreset ?? {
-    a1: -2,
-    b1: 3,
-    closedA1: true,
-    closedB1: true,
-    a2: 0,
-    b2: 4,
-    closedA2: false,
-    closedB2: true,
-    op: "intersection" as const,
-  };
+  const intervalState = useMemo(
+    () =>
+      state.intervalPreset ?? {
+        a1: -2,
+        b1: 3,
+        closedA1: true,
+        closedB1: true,
+        a2: 0,
+        b2: 4,
+        closedA2: false,
+        closedB2: true,
+        op: "intersection" as const,
+      },
+    [state.intervalPreset]
+  );
 
   const setIntervalState = (
     patch: Partial<NonNullable<CalcLabState["intervalPreset"]>>

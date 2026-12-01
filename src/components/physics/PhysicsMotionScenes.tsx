@@ -1000,8 +1000,8 @@ function renderPhysicsSceneBody(
         </text>
 
         <Card x={68} y={278} w={824} h={118} accent="#EF4444" title="4 ERROS QUE VOCÊ NUNCA VAI COMETER" />
-        <text x={92} y={334} fontSize="14" fontWeight="700" fill="#FECACA">1. −2 − 1 = −3 (não −1!)   ·   2. (3t⁴)' = 12t³ (constante multiplicando não zera!)</text>
-        <text x={92} y={366} fontSize="14" fontWeight="700" fill="#FECACA">3. (7)' = 0 (constante sozinha zera)   ·   4. (t)' = 1 (não x!)</text>
+        <text x={92} y={334} fontSize="14" fontWeight="700" fill="#FECACA">1. −2 − 1 = −3 (não −1!)   ·   2. (3t⁴)&apos; = 12t³ (constante multiplicando não zera!)</text>
+        <text x={92} y={366} fontSize="14" fontWeight="700" fill="#FECACA">3. (7)&apos; = 0 (constante sozinha zera)   ·   4. (t)&apos; = 1 (não x!)</text>
       </g>
     );
   }

@@ -74,8 +74,9 @@ function speakSignedNumber(raw: string): string {
  */
 export function formatTextForSpeech(
   raw: string,
-  _subject?: SpeechSubject
+  subject?: SpeechSubject
 ): string {
+  void subject;
   if (!raw || typeof raw !== "string") return "";
 
   let text = raw;

@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { PhysicsLabState } from "@/lib/physics-math";
 import {
   PHYSICS_EXERCISES,
   type PhysicsExerciseTrack,
 } from "@/lib/physics-exercises";
+import type { ActiveExerciseContext } from "@/lib/tutor-types";
 import { sfx } from "@/lib/sfx";
 import {
   Award,
@@ -31,16 +32,20 @@ export function PhysicsPracticeArena({
   streak,
   onRecordAnswer,
   onOpenInPhysicsLab,
+  onExerciseContextChange,
 }: {
   xp: number;
   streak: number;
   onRecordAnswer: (topicKey: string, correct: boolean, xpEarned: number) => void;
   onOpenInPhysicsLab: (state: PhysicsLabState) => void;
+  onExerciseContextChange?: (ctx: ActiveExerciseContext | null) => void;
 }) {
   const [track, setTrack] = useState<PhysicsExerciseTrack>("fis_cinematica");
   const [qIndex, setQIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [showHint, setShowHint] = useState(false);
+  const onExCtxRef = useRef(onExerciseContextChange);
+  onExCtxRef.current = onExerciseContextChange;
 
   const list = useMemo(
     () => PHYSICS_EXERCISES.filter((e) => e.track === track),
@@ -49,6 +54,22 @@ export function PhysicsPracticeArena({
   const exercise = list[qIndex % Math.max(1, list.length)] ?? PHYSICS_EXERCISES[0];
   const answered = selected !== null;
   const isCorrect = selected === exercise.correctIndex;
+
+  useEffect(() => {
+    onExCtxRef.current?.({
+      source: "fis_practice",
+      itemId: exercise.id,
+      topicKey: exercise.track,
+      prompt: exercise.prompt,
+      hint: exercise.hint,
+      status: !answered ? "unanswered" : isCorrect ? "correct" : "incorrect",
+      studentAttempt: selected !== null ? exercise.options[selected] : undefined,
+      expectedSolution: answered ? exercise.explanation : undefined,
+    });
+    return () => {
+      onExCtxRef.current?.(null);
+    };
+  }, [answered, exercise, isCorrect, selected]);
 
   const choose = (idx: number) => {
     if (answered) return;

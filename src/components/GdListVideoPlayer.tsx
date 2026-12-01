@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   GD_EPURA_BLOCKS,
   GdEpuraBlock,
@@ -50,13 +50,6 @@ const GD_BLOCK_DESCRIPTORS: UnifiedEpisodeDescriptor[] = GD_EPURA_BLOCKS.map((b)
   defaultDurationSec: b.scenes[b.scenes.length - 1]?.endSec ?? 145,
   scenes: b.scenes,
 }));
-
-function formatTime(sec: number): string {
-  if (!Number.isFinite(sec) || sec < 0) return "0:00";
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${s < 10 ? "0" : ""}${s}`;
-}
 
 function clamp01(t: number): number {
   return Math.max(0, Math.min(1, t));

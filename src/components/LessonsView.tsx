@@ -23,7 +23,6 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { GDPoint, GDSegment } from "@/lib/gd-math";
 import type { LabLaunchPayload } from "@/lib/video-lab-sync";
 
 interface LessonsViewProps extends SharedPlayerPrefsProps {

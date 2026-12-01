@@ -2,11 +2,14 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import type { AuthUser } from "@/lib/auth";
-import { ChevronDown, LogOut, Shield, Users } from "lucide-react";
+import { Award, ChevronDown, LogOut, Shield, SlidersHorizontal, Users } from "lucide-react";
 
 interface UserAccountMenuProps {
   user: AuthUser;
   compact?: boolean;
+  xp?: number;
+  onOpenProfile?: () => void;
+  onOpenSettings?: () => void;
   onOpenWhitelistModal: () => void;
   onLogout: () => Promise<void>;
 }
@@ -14,6 +17,9 @@ interface UserAccountMenuProps {
 export function UserAccountMenu({
   user,
   compact = false,
+  xp,
+  onOpenProfile,
+  onOpenSettings,
   onOpenWhitelistModal,
   onLogout,
 }: UserAccountMenuProps) {
@@ -92,6 +98,36 @@ export function UserAccountMenu({
               {user.email}
             </div>
           </div>
+
+          {onOpenProfile && (
+            <button
+              type="button"
+              data-open-profile-menu-btn
+              onClick={() => {
+                setOpen(false);
+                onOpenProfile();
+              }}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-amber-400/35 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-bold text-bisector dark:text-amber-300 transition"
+            >
+              <Award className="w-3.5 h-3.5" />
+              Meu progresso{typeof xp === "number" ? ` (${xp} XP)` : ""}
+            </button>
+          )}
+
+          {onOpenSettings && (
+            <button
+              type="button"
+              data-open-settings-menu-btn
+              onClick={() => {
+                setOpen(false);
+                onOpenSettings();
+              }}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-paper-300 dark:border-slate-700 hover:bg-paper-200/70 dark:hover:bg-blueprint-800 text-xs font-bold text-ink-800 dark:text-slate-200 transition"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              Ajustes &amp; Voz
+            </button>
+          )}
 
           {isAdmin && (
             <button
