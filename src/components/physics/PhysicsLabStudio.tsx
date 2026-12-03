@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   BOLT_AVG_SPEED,
   BOLT_TOTAL_TIME,
+  PLANAR_MIN_INTERVAL_SEC,
   PLANAR_PRESETS,
   PhysicsLabState,
   PowerTerm,
@@ -17,6 +18,7 @@ import {
   fastStarterPosition,
   fmtCoef,
   ghostBoltPosition,
+  normalizePlanarInterval,
 } from "@/lib/physics-math";
 import { ProfessorAvatar } from "@/components/ProfessorAvatar";
 import { HtmlSprinterSprite } from "./AnimatedSprinter";
@@ -140,10 +142,23 @@ export function PhysicsLabStudio({
     () => evalPlanarPreset(activePlanarPreset, state.planarT),
     [activePlanarPreset, state.planarT]
   );
-  const planarAvg = useMemo(
-    () => evalPlanarAvg(activePlanarPreset, state.planarT1, state.planarT2),
-    [activePlanarPreset, state.planarT1, state.planarT2]
+  const { t1: planarT1, t2: planarT2 } = normalizePlanarInterval(
+    activePlanarPreset, state.planarT1, state.planarT2,
   );
+  const planarAvg = useMemo(
+    () => evalPlanarAvg(activePlanarPreset, planarT1, planarT2),
+    [activePlanarPreset, planarT1, planarT2]
+  );
+  const setPlanarInterval = (edge: "start" | "end", nextTime: number) => {
+    setState((prev) => {
+      const interval = normalizePlanarInterval(
+        activePlanarPreset,
+        edge === "start" ? nextTime : prev.planarT1,
+        edge === "end" ? nextTime : prev.planarT2,
+      );
+      return { ...prev, planarT1: interval.t1, planarT2: interval.t2 };
+    });
+  };
 
   // Planar 2D bounds
   const planarBounds = useMemo(() => {
@@ -854,8 +869,8 @@ export function PhysicsLabStudio({
                 const pCur = map2D(planarSample.x, planarSample.y);
                 const shX = map2D(planarSample.x, 0);
                 const shY = map2D(0, planarSample.y);
-                const pA = evalPlanarPreset(activePlanarPreset, state.planarT1);
-                const pB = evalPlanarPreset(activePlanarPreset, state.planarT2);
+                const pA = evalPlanarPreset(activePlanarPreset, planarT1);
+                const pB = evalPlanarPreset(activePlanarPreset, planarT2);
                 const mA = map2D(pA.x, pA.y);
                 const mB = map2D(pB.x, pB.y);
 
@@ -941,30 +956,26 @@ export function PhysicsLabStudio({
 
             <div className="grid grid-cols-2 gap-2">
               <label className="text-xs font-bold">
-                t₁ = {state.planarT1.toFixed(1)}s
+                t₁ = {planarT1.toFixed(1)}s
                 <input
                   type="range"
                   min={activePlanarPreset.tMin}
-                  max={activePlanarPreset.tMax - 0.5}
-                  step={0.5}
-                  value={state.planarT1}
-                  onChange={(e) =>
-                    setState((prev) => ({ ...prev, planarT1: Number(e.target.value) }))
-                  }
+                  max={normalizePlanarInterval(activePlanarPreset, activePlanarPreset.tMax, planarT2).t1}
+                  step={0.1}
+                  value={planarT1}
+                  onChange={(e) => setPlanarInterval("start", e.target.valueAsNumber)}
                   className="w-full accent-sky-500"
                 />
               </label>
               <label className="text-xs font-bold">
-                t₂ = {state.planarT2.toFixed(1)}s
+                t₂ = {planarT2.toFixed(1)}s
                 <input
                   type="range"
-                  min={state.planarT1 + 0.5}
+                  min={Number((planarT1 + PLANAR_MIN_INTERVAL_SEC).toFixed(1))}
                   max={activePlanarPreset.tMax}
-                  step={0.5}
-                  value={Math.max(state.planarT1 + 0.5, state.planarT2)}
-                  onChange={(e) =>
-                    setState((prev) => ({ ...prev, planarT2: Number(e.target.value) }))
-                  }
+                  step={0.1}
+                  value={planarT2}
+                  onChange={(e) => setPlanarInterval("end", e.target.valueAsNumber)}
                   className="w-full accent-sky-500"
                 />
               </label>
@@ -972,7 +983,7 @@ export function PhysicsLabStudio({
 
             <div className="p-3 rounded-2xl bg-paper-100 dark:bg-blueprint-950 border border-paper-300/80 dark:border-blueprint-800 font-mono text-xs space-y-1">
               <div className="font-bold text-ink-600 dark:text-slate-300">
-                Intervalo [{state.planarT1.toFixed(1)} → {state.planarT2.toFixed(1)} s]:
+                Intervalo [{planarT1.toFixed(1)} → {planarT2.toFixed(1)} s]:
               </div>
               <div className="text-sky-700 dark:text-sky-300">
                 v⃗_méd = ({planarAvg.vxMed.toFixed(2)}, {planarAvg.vyMed.toFixed(2)}) m/s

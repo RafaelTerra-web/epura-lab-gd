@@ -35,6 +35,45 @@ import {
   VIDEO_CHECKPOINTS,
 } from "../src/lib/video-checkpoints.ts";
 
+import { PHYSICS_EXERCISES } from "../src/lib/physics-exercises.ts";
+import { PLANAR_PRESETS, evalPlanarAvg, evalPlanarPreset, normalizePlanarInterval } from "../src/lib/physics-math.ts";
+
+test("Physics Lab keeps an ordered interval as the start slider passes the old end", () => {
+  const preset = PLANAR_PRESETS.find((p) => p.id === "board-curve");
+  const shifted = normalizePlanarInterval(preset, 2.5, 1);
+  assert.deepEqual(shifted, { t1: 2.5, t2: 3 });
+  assert.deepEqual(normalizePlanarInterval(preset, 999, 1), { t1: 2.9, t2: 3.4 });
+  assert.deepEqual(normalizePlanarInterval(preset, -10, 999), { t1: 0.6, t2: 3.4 });
+  assert.equal(evalPlanarAvg(preset, shifted.t1, shifted.t2).vyMed, -2.75);
+});
+
+test("Physics practice opens the exact interval used in existing question explanations", () => {
+  for (const [id, start, end, expected] of [
+    ["fv-1", 1, 3, [2, -0.5]],
+    ["fp-2", 0, 2, [6, -10]],
+  ]) {
+    const { labState } = PHYSICS_EXERCISES.find((exercise) => exercise.id === id);
+    const preset = PLANAR_PRESETS.find((p) => p.id === labState.planarPresetId);
+    assert.deepEqual([labState.planarT1, labState.planarT2], [start, end]);
+    const avg = evalPlanarAvg(preset, start, end);
+    assert.deepEqual(id === "fv-1" ? [avg.vxMed, avg.vyMed] : [avg.axMed, avg.ayMed], expected);
+  }
+});
+
+test("Physics vector extension includes four distinct keys and consistent numerical results", () => {
+  const items = PHYSICS_EXERCISES.filter(({ id }) => ["fv-3", "fv-4", "fv-5", "fv-6"].includes(id));
+  assert.equal(items.length, 4);
+  assert.ok(items.every(({ track, options, hint, explanation }) =>
+    track === "fis_vetores2d" && new Set(options).size === 4 && hint && explanation));
+  assert.deepEqual(items.map(({ correctIndex }) => correctIndex), [1, 2, 3, 0]);
+
+  const preset = PLANAR_PRESETS.find((p) => p.id === "p1-q11");
+  const avg = evalPlanarAvg(preset, 1, 3);
+  const top = evalPlanarPreset(preset, 3);
+  assert.deepEqual([avg.vxMed, avg.vyMed, top.vx, top.vy], [40, 10, 40, 0]);
+  assert.deepEqual([top.ax, top.ay, top.vx * top.ax + top.vy * top.ay], [0, -10, 0]);
+});
+
 test("speech-formatter: LaTeX nested braces, GD notations, calculus & physics", () => {
   const frac = formatTextForSpeech(String.raw`$\frac{x^{2}+1}{x-1}$`);
   assert.match(frac, /x ao quadrado\s*\+\s*1 sobre x\s*-\s*1/);

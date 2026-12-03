@@ -488,6 +488,19 @@ export function evalPlanarPreset(preset: PlanarPreset, t: number) {
   };
 }
 
+export const PLANAR_MIN_INTERVAL_SEC = 0.5;
+
+/** Keep the plots, sliders, and average calculations on the same valid interval. */
+export function normalizePlanarInterval(preset: PlanarPreset, t1: number, t2: number) {
+  const round = (time: number) => Math.round(time * 10) / 10;
+  const start = Math.min(
+    round(preset.tMax - PLANAR_MIN_INTERVAL_SEC),
+    Math.max(preset.tMin, round(t1)),
+  );
+  const end = Math.min(preset.tMax, Math.max(round(start + PLANAR_MIN_INTERVAL_SEC), round(t2)));
+  return { t1: start, t2: end };
+}
+
 export function evalPlanarAvg(preset: PlanarPreset, t1: number, t2: number) {
   const span = Math.abs(t2 - t1) < 1e-4 ? 0.01 : t2 - t1;
   const p1 = evalPlanarPreset(preset, t1);
