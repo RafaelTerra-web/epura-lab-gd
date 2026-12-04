@@ -1,5 +1,69 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { gradeP1Field } from "../src/lib/physics-p1-grading.ts";
+import { formatP1Value, generateP1Exam, generateP1Problem } from "../src/lib/physics-p1-practice.ts";
+import { P1_FAMILIES, P1_HISTORICAL, P1_OCCURRENCES, PHYSICS_PLAYLIST } from "../src/lib/physics-p1-sources.ts";
+import { evaluateRoadmap, mergeP1Attempts, normalizeP1Attempts, p1AttemptKey, PHYSICS_ROADMAP, recommendPhysicsNode } from "../src/lib/physics-roadmap.ts";
+
+test("Física P1: dependências acíclicas e estrutura histórica conferida", () => {
+  const nodes = new Map(PHYSICS_ROADMAP.map((node) => [node.id, node]));
+  assert.equal(nodes.size, PHYSICS_ROADMAP.length);
+  for (const node of nodes.values()) {
+    for (const prerequisite of node.prerequisites) {
+      assert.ok(nodes.get(prerequisite).column < node.column, `${prerequisite} → ${node.id}`);
+    }
+  }
+  assert.equal(PHYSICS_PLAYLIST.length, 20);
+  assert.equal(P1_HISTORICAL.length, 16);
+  assert.equal(P1_OCCURRENCES.length, 64);
+  assert.equal(P1_OCCURRENCES.flatMap((entry) => entry.items).length, 320);
+  const frequencies = Object.fromEntries(Object.keys(P1_FAMILIES).map(
+    (family) => [family, P1_OCCURRENCES.filter((entry) => entry.family === family).length],
+  ));
+  assert.deepEqual(frequencies, { kinematics: 16, pendulum: 4, dome: 4, loop: 4, bowl: 4, painter: 8, chain: 8, ramp: 16 });
+});
+
+test("Física P1: variações, domínios físicos e correção matemática", () => {
+  for (let seed = 0; seed < 128; seed++) {
+    assert.deepEqual(generateP1Exam(seed).map(({ family }) => P1_FAMILIES[family].question), [1, 2, 3, 4]);
+    for (const family of Object.keys(P1_FAMILIES)) {
+      const question = generateP1Problem(family, seed);
+      assert.deepEqual(question, generateP1Problem(family, seed));
+      assert.equal(question.items.length, 5);
+      const fields = question.items.flatMap((item) => item.fields);
+      for (const field of fields) {
+        const answer = formatP1Value(field.expected);
+        assert.equal(gradeP1Field(field, answer), "correct", `${family}/${seed} ${field.label}: ${answer}`);
+      }
+      if (family === "kinematics") assert.ok(question.parameters.peak > 0 && question.parameters.peak < question.parameters.hit);
+      if (["pendulum", "dome", "loop", "bowl"].includes(family)) {
+        assert.ok(question.parameters.support >= 0);
+        assert.ok(question.parameters.startHeight >= question.parameters.height);
+      }
+    }
+  }
+  const field = { label: "vᵧ", unit: "m/s", expected: [{ coef: 8, exp: 1 }, { coef: -1.5, exp: 2 }] };
+  assert.equal(gradeP1Field(field, "t(8−3t/2) m/s"), "correct");
+  assert.equal(gradeP1Field(field, "8t−1,5t² m/s²"), "unit");
+  assert.equal(gradeP1Field(field, "t(3t/2−8)"), "sign");
+  assert.equal(gradeP1Field(field, "1/0"), "syntax");
+  assert.equal(gradeP1Field({ label: "ângulo", unit: "°", expected: 60 }, "60°"), "correct");
+});
+
+test("Física P1: prática independente, revisão e sincronização de tentativas", () => {
+  const now = 1_800_000_000_000;
+  assert.equal(recommendPhysicsNode(evaluateRoadmap({}, ["fis-p1-decifrando"], now)).node.id, "symbols");
+  const records = [1, 2].map((variant) => ({ node: "kinematics", variant, correct: 5, total: 5, usedHints: false, at: now - variant }));
+  const a = { [p1AttemptKey(records[0])]: records[0] };
+  const b = { [p1AttemptKey(records[1])]: records[1], spam: { ...records[1], node: "invalid" } };
+  const merged = mergeP1Attempts(a, b);
+  assert.equal(Object.keys(normalizeP1Attempts(merged)).length, 2);
+  assert.equal(evaluateRoadmap(a, [], now).find(({ node }) => node.id === "kinematics").state, "started");
+  assert.equal(evaluateRoadmap(merged, [], now).find(({ node }) => node.id === "kinematics").state, "mastered");
+  assert.equal(evaluateRoadmap(merged, [], now + 8 * 86_400_000).find(({ node }) => node.id === "kinematics").state, "review");
+  const combined = mergeUserProgress({ ...DEFAULT_PROGRESS, fisP1Attempts: a }, { fisP1Attempts: b });
+  assert.deepEqual(combined.fisP1Attempts, merged);
+});
 import fs from "node:fs";
 import path from "node:path";
 
