@@ -853,6 +853,20 @@ export async function POST(req: NextRequest) {
       body.stream === true ||
       (body.stream !== false &&
         (req.headers.get("accept") ?? "").includes("text/event-stream"));
+    if (subject === "fis1" && tutorContext?.exercise?.exam) {
+      const answer = "Durante o simulado, navegue entre as questões e registre seu raciocínio no rascunho. Após entregar, abra a revisão para discutir as respostas.";
+      const meta = { professor: "monge", source: "fis1-simulado", actions: [] };
+      if (!wantStream) return NextResponse.json({ answer, ...meta }, { headers: NO_STORE });
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(sseEncode("delta", { text: answer }));
+          controller.enqueue(sseEncode("meta", meta));
+          controller.enqueue(sseEncode("done", {}));
+          controller.close();
+        },
+      });
+      return new Response(stream, { headers: { ...NO_STORE, "Content-Type": "text/event-stream" } });
+    }
 
     // Server-managed Gemini credentials only (never accept client-supplied API keys)
     const apiKey = (process.env.GEMINI_API_KEY || "").trim();

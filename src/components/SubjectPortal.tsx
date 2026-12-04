@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import type { AuthUser } from "@/lib/auth";
 import { UserProgress } from "@/lib/storage";
 import { CATALOG_META } from "@/lib/catalog-meta";
+import { PHYSICS_VIDEO_IDS } from "@/lib/physics-video-timings";
 import { UserAccountMenu } from "./auth/UserAccountMenu";
 import { ExatasLabMark } from "./ExatasLabMark";
 import { sfx } from "@/lib/sfx";
@@ -48,7 +49,7 @@ interface SubjectPortalProps {
     listEpisodeId?: string
   ) => void;
   onSelectFis1: (
-    section?: "videos" | "exam_lists" | "lab" | "practice" | "guide",
+    section?: "roadmap" | "videos" | "exam_lists" | "lab" | "practice" | "guide",
     episodeId?: string
   ) => void;
   onResumeLastVisit?: () => void;
@@ -96,7 +97,7 @@ export function SubjectPortal({
   ).length;
   const doneGdListVideos = (progress.gdListWatchedEpisodes ?? []).length;
 
-  const fisWatched = (progress.fisWatchedEpisodes ?? []).length;
+  const fisWatched = PHYSICS_VIDEO_IDS.filter((id) => progress.fisWatchedEpisodes.includes(id)).length;
   const fisExamDone = CATALOG_META.fis1.examQuestionIds.filter(
     (id) => progress.fisExamChecklist?.[id]
   ).length;
@@ -422,7 +423,7 @@ export function SubjectPortal({
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-slate-950/20" />
                 <div className="absolute top-3 right-3 font-mono text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-950/85 border border-orange-400/35 text-orange-300 backdrop-blur-sm">
-                  {fisWatched}/{CATALOG_META.fis1.videoEpisodeCount} vídeos · {fisExamDone}/{CATALOG_META.fis1.examQuestionIds.length} P1/P2
+                  {fisWatched}/{PHYSICS_VIDEO_IDS.length} vídeos · {fisExamDone}/{CATALOG_META.fis1.examQuestionIds.length} P1/P2
                 </div>
                 <div className="absolute bottom-2.5 left-4 sm:bottom-3 sm:left-5 w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-orange-500/25 border border-orange-300/40 text-orange-300 backdrop-blur-sm flex items-center justify-center">
                   <Atom className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -432,19 +433,19 @@ export function SubjectPortal({
               <div className="p-4 sm:p-6 pt-3 sm:pt-4 space-y-3 sm:space-y-4">
                 <div>
                   <div className="font-mono text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-orange-600 dark:text-orange-400">
-                    Disciplina 03 · Aulas 1–3 + Listas P1 &amp; P2
+                    Preparação para a P1
                   </div>
                   <h2 className="font-display text-xl sm:text-2xl font-bold text-ink-900 dark:text-white mt-0.5 sm:mt-1">
                     Física Teórica 1
                   </h2>
                   <p className="text-xs sm:text-sm text-ink-600 dark:text-slate-300 mt-1 sm:mt-1.5 leading-relaxed line-clamp-2 sm:line-clamp-none">
-                    <strong>Usain Bolt 100m (9,58s)</strong>, Triângulo de Pascal, <strong>derivação bem mastigada</strong>, Movimento 2D (&ldquo;Top 10&rdquo;), Simulador e 33 questões das Listas P1/P2!
+                    Trilha de estudo, videoaulas e questões discursivas baseadas nas provas da UERJ.
                   </p>
                 </div>
 
                 <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-1.5">
                   {[
-                    { label: "9 Aulas Motion", sec: "videos" as const, icon: Film },
+                    { label: "Videoaulas", sec: "videos" as const, icon: Film },
                     { label: "Listas P1 & P2 (33 Q)", sec: "exam_lists" as const, icon: ClipboardList },
                     { label: "Lab Bolt & Derivada", sec: "lab" as const, icon: FlaskConical },
                     { label: "Praticar & Simulado", sec: "practice" as const, icon: GraduationCap },
@@ -476,7 +477,7 @@ export function SubjectPortal({
                 data-enter-fis1
                 onClick={() => {
                   sfx.click();
-                  onSelectFis1("videos");
+                  onSelectFis1("roadmap");
                 }}
                 className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-3.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-white text-xs sm:text-sm font-extrabold transition-colors shadow-sm"
               >

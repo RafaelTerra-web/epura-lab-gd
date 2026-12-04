@@ -218,10 +218,11 @@ try {
   const playwrightPath = process.argv[2] ?? process.env.EXATASLAB_PLAYWRIGHT_PATH;
   if (playwrightPath) {
     const { chromium, webkit, devices } = await import(pathToFileURL(playwrightPath).href);
-    for (const [name, engine, profile] of [
+    const mobileVideoProfiles = process.env.EXATASLAB_FIS1_ONLY ? [] : [
       ["Chromium/Pixel 7", chromium, devices["Pixel 7"]],
       ["WebKit/iPhone 13", webkit, devices["iPhone 13"]],
-    ]) {
+    ];
+    for (const [name, engine, profile] of mobileVideoProfiles) {
       const browser = await engine.launch();
       try {
         const context = await browser.newContext(profile);
@@ -289,6 +290,13 @@ try {
         await page.getByRole("button", { name: "Abrir chat com o Professor IA" }).tap();
         assert.equal(await textbox.inputValue(), "O que é uma épura?");
 
+        let releaseTutorResponse;
+        const tutorResponseGate = new Promise((resolve) => { releaseTutorResponse = resolve; });
+        await page.route("**/api/tutor", async (route) => {
+          const response = await route.fetch();
+          await tutorResponseGate;
+          await route.fulfill({ response });
+        });
         const responsePromise = page.waitForResponse((response) => response.url().endsWith("/api/tutor"));
         await page.getByRole("button", { name: "Enviar pergunta" }).tap();
 
@@ -299,6 +307,7 @@ try {
 
         // Minimize while generating: must stay minimized when response finishes & show unread badge
         await page.getByRole("button", { name: "Minimizar chat para bolha" }).tap();
+        releaseTutorResponse();
         const tutorResponse = await responsePromise;
         assert.ok(tutorResponse.ok());
         assert.match(await tutorResponse.text(), /event: done/);
@@ -332,8 +341,76 @@ try {
       await page.goto(origin + "/");
       await page.locator("[data-copilot-bubble]").waitFor();
       await page.locator("[data-enter-gd]").waitFor();
+      await page.locator("[data-enter-fis1]").click();
+      await page.getByRole("heading", { name: "Do zero à prova", exact: true }).waitFor();
+      const map = page.getByRole("region", { name: "Mapa de aprendizagem" });
+      const viewport = map.getByLabel("Trilha horizontal, role ou arraste para explorar");
+      assert.ok(await viewport.evaluate((element) => element.scrollWidth > element.clientWidth));
+      await map.getByRole("button", { name: "Aumentar zoom" }).click();
+      assert.match(await map.locator("output").textContent(), /112%/);
+      const bounds = await viewport.boundingBox();
+      assert.ok(bounds);
+      await viewport.scrollIntoViewIfNeeded();
+      const visibleBounds = await viewport.boundingBox();
+      await page.mouse.move(visibleBounds.x + 250, visibleBounds.y + 43);
+      await page.mouse.down();
+      await page.mouse.move(visibleBounds.x + 90, visibleBounds.y + 43, { steps: 5 });
+      await page.mouse.up();
+      assert.ok(await viewport.evaluate((element) => element.scrollLeft > 100));
+      await map.getByRole("button", { name: "Enquadrar a trilha" }).click();
+      assert.ok(await viewport.evaluate((element) => element.scrollWidth - element.clientWidth <= 2));
+      await map.getByRole("button", { name: "Voltar a 100%" }).click();
+      const shots = process.env.EXATASLAB_SCREENSHOT_DIR;
+      if (shots) await page.screenshot({ path: join(shots, "fis1-desktop.png"), fullPage: true });
+      await page.getByLabel("Δx (m)").fill("6");
+      await page.getByRole("button", { name: "Conferir", exact: true }).click();
+      await page.getByText("Correto. Delta indica final menos inicial", { exact: false }).waitFor();
+      await page.waitForFunction(() => Object.keys(JSON.parse(localStorage.getItem("exataslab_progress_test-student") || "{}").fisP1Attempts || {}).length > 0);
+      await page.reload();
+      await page.getByText("Dominado", { exact: true }).first().waitFor();
+      await page.getByRole("button", { name: "Glossário", exact: true }).click();
+      await page.getByRole("textbox", { name: "Buscar símbolo ou conceito" }).fill("dx/dt");
+      const availableChapter = page.getByRole("button", { name: "Ver capítulo de Decifrando a Física" }).first();
+      await availableChapter.click();
+      await page.waitForURL(/capitulo=instant/);
+      const physicsAudio = page.locator("[data-video-player] audio");
+      await page.waitForFunction(() => {
+        const audio = document.querySelector("[data-video-player] audio");
+        return audio?.duration > 350 && audio.currentTime > 115;
+      });
+      await page.locator("[data-center-play-btn]").click();
+      await page.waitForFunction(() => !document.querySelector("[data-video-player] audio")?.paused);
+      assert.match(await physicsAudio.getAttribute("src"), /fis-p1-decifrando/);
+      if (shots) await page.screenshot({ path: join(shots, "fis1-aula.png") });
+      await page.locator("[data-fullscreen-toggle]").click();
+      await page.locator("[data-video-player][data-fullscreen=true]").waitFor();
+      await page.locator("[data-fullscreen-toggle]").click();
+      await page.locator("[data-video-player][data-fullscreen=true]").waitFor({ state: "hidden" });
+      await page.getByRole("button", { name: "Voltar à trilha" }).click();
+      await page.getByRole("button", { name: "Simulado P1", exact: true }).click();
+      await page.getByRole("heading", { name: "Simulado discursivo da P1" }).waitFor();
+      assert.equal(await page.locator("fieldset").count(), 5);
+      const firstAnswer = page.locator("fieldset input").first();
+      await firstAnswer.fill("0");
+      await page.getByRole("button", { name: "Próxima questão" }).click();
+      await page.getByRole("button", { name: "Anterior", exact: true }).click();
+      assert.equal(await firstAnswer.inputValue(), "0");
+      await page.getByRole("button", { name: "Entregar simulado" }).click();
+      await page.getByText("campos corretos", { exact: false }).waitFor();
+      const mobile = await desktopBrowser.newContext({ ...devices["Pixel 7"] });
+      await mobile.addCookies([{ name: "exataslab_session", value: token, url: origin }]);
+      const phone = await mobile.newPage();
+      await phone.goto(origin + "/?disciplina=fis1&aba=roadmap&etapa=loop");
+      await phone.getByRole("heading", { name: "Do zero à prova" }).waitFor();
+      assert.ok(await phone.getByLabel("Trilha vertical").isVisible());
+      assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 2));
+      await phone.getByText("Explorar o diagrama", { exact: true }).click();
+      await phone.getByRole("slider", { name: /H\/R/ }).fill("2");
+      await phone.getByText("A normal chega a zero antes do topo", { exact: false }).waitFor();
+      if (shots) await phone.screenshot({ path: join(shots, "fis1-celular.png"), fullPage: true });
+      await mobile.close();
       assert.equal(pageErrors.length, 0, `Desktop pageErrors: ${pageErrors.join("; ")}`);
-      console.log("OK Chromium/Desktop 1280x800 hub, bolha minimizada e zero erros");
+      console.log("OK Física: trilha, zoom, arraste, glossário, capítulo, áudio, progresso, simulado e simulador no celular");
     } finally {
       await desktopBrowser.close();
     }

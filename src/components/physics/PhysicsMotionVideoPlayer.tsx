@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { PHYSICS_VIDEO_EPISODES } from "@/lib/physics-video-episodes";
+import { PHYSICS_VIDEO_CATALOG as PHYSICS_VIDEO_EPISODES } from "@/lib/physics-video-catalog";
 import { PhysicsLabState } from "@/lib/physics-math";
 import { PhysicsMotionSceneCanvas } from "./PhysicsMotionScenes";
 import { LipSyncMascot } from "@/components/LipSyncMascot";
@@ -42,6 +42,8 @@ interface PhysicsMotionVideoPlayerProps extends SharedPlayerPrefsProps {
   ttsModelTier: TtsModelTier;
 }
 
+type CaptionCue = { start: number; end: number; text: string };
+
 const PHYSICS_DESCRIPTORS: UnifiedEpisodeDescriptor[] = PHYSICS_VIDEO_EPISODES.map((ep) => ({
   id: ep.id,
   title: ep.title,
@@ -73,8 +75,10 @@ export function PhysicsMotionVideoPlayer({
   onAskProfessorAboutMoment,
 }: PhysicsMotionVideoPlayerProps) {
   const playerRef = useRef<HTMLDivElement | null>(null);
+  const stageMotion = useRef<HTMLVideoElement>(null);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [captionFile, setCaptionFile] = useState<{ episode: string; cues: CaptionCue[] } | null>(null);
   const notifySeekRef = useRef<(sec: number) => void>(() => {});
   const checkpointActiveRef = useRef(false);
 
@@ -103,7 +107,31 @@ export function PhysicsMotionVideoPlayer({
 
   const baseEp = PHYSICS_VIDEO_EPISODES[engine.epIndex] ?? PHYSICS_VIDEO_EPISODES[0];
   const rawScene = baseEp.scenes[engine.sceneIndex] ?? baseEp.scenes[0];
+  const packEpisode = baseEp.id.startsWith("fis-p1-");
+  const caption = captionFile?.episode === baseEp.id
+    ? captionFile.cues.find(({ start, end }) => engine.currentTime >= start && engine.currentTime < end)?.text ?? ""
+    : rawScene.subtitle;
+  useEffect(() => {
+    if (!packEpisode) return;
+    const request = new AbortController();
+    fetch(`/audio/physics/${baseEp.id}.captions.json`, { signal: request.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((cues: CaptionCue[] | null) => {
+        if (Array.isArray(cues) && !request.signal.aborted) setCaptionFile({ episode: baseEp.id, cues });
+      })
+      .catch(() => {});
+    return () => request.abort();
+  }, [baseEp.id, packEpisode]);
   const activeLabState = rawScene.labState ?? baseEp.defaultLabState;
+  useEffect(() => {
+    const video = stageMotion.current;
+    if (!video) return;
+    if (engine.isPlaying && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      void video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }, [baseEp.id, engine.isPlaying]);
 
   const cpCtrl = useCheckpointController({
     episodeId: baseEp.id,
@@ -209,18 +237,24 @@ export function PhysicsMotionVideoPlayer({
               {Array.from({ length: 11 }).map((_, i) => (
                 <line key={`phg-${i}`} x1="0" y1={i * 52} x2="960" y2={i * 52} stroke="rgba(251,146,60,0.045)" />
               ))}
+              {packEpisode && (
+                <foreignObject width="960" height="540" pointerEvents="none">
+                  <video ref={stageMotion} src="/illustrations/physics/decifrando-motion.mp4" muted playsInline loop preload="metadata"
+                    aria-hidden="true" style={{ width: "100%", height: "100%", objectFit: "cover", opacity: 0.46 }} />
+                </foreignObject>
+              )}
 
               {/* Top HUD */}
               <g>
                 <rect x="28" y="18" width="904" height="44" rx="14" fill="rgba(15,23,42,0.82)" stroke="rgba(251,146,60,0.28)" />
                 <circle cx="52" cy="40" r="5.5" fill={baseEp.themeAccent} />
                 <text x="68" y="45" fontSize="13.5" fontWeight="800" fill={baseEp.themeAccent} fontFamily="var(--font-mono), monospace">
-                  FÍSICA 1 · {baseEp.number}
+                  FÍSICA 1 · {packEpisode ? "P1" : baseEp.number}
                 </text>
-                <text x="242" y="45" fontSize="13.8" fontWeight="700" fill="#F1F5F9">
+                <text x={packEpisode ? "190" : "242"} y="45" fontSize="13.8" fontWeight="700" fill="#F1F5F9">
                   {rawScene.label}
                 </text>
-                <text x="912" y="45" textAnchor="end" fontSize="12.5" fontWeight="700" fill="#94A3B8" fontFamily="var(--font-mono), monospace">
+                <text x={packEpisode ? "755" : "912"} y="45" textAnchor="end" fontSize="12.5" fontWeight="700" fill="#94A3B8" fontFamily="var(--font-mono), monospace">
                   Cena {engine.sceneIndex + 1}/{engine.scenes.length}
                 </text>
               </g>
@@ -237,9 +271,9 @@ export function PhysicsMotionVideoPlayer({
               />
             </div>
 
-            {engine.showCaptions && (
+            {engine.showCaptions && caption && (
               <div className={styles.captionBand} aria-live="polite">
-                <p className={styles.caption}>{rawScene.subtitle}</p>
+                <p className={styles.caption}>{caption}</p>
               </div>
             )}
 
@@ -394,7 +428,7 @@ export function PhysicsMotionVideoPlayer({
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-ink-500 dark:text-slate-400">
             <Atom className="w-3.5 h-3.5 text-orange-500" />
-            Física Teórica 1 · 9 Aulas
+            Física Teórica I · {PHYSICS_VIDEO_EPISODES.length} aulas
           </div>
           <span className="font-mono text-[11px] font-bold text-orange-600 dark:text-orange-300">
             {watchedCount}/{PHYSICS_VIDEO_EPISODES.length} vistas

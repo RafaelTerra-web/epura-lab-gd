@@ -8,7 +8,9 @@ import { VIDEO_EPISODES } from "@/lib/video-episodes";
 import { GD_EPURA_BLOCKS } from "@/lib/gd-epura-list";
 import { CALC_VIDEO_EPISODES } from "@/lib/calc-video-episodes";
 import { CALC_LIST_EPISODES } from "@/lib/calc-list-episodes";
-import { PHYSICS_VIDEO_EPISODES } from "@/lib/physics-video-episodes";
+import { PHYSICS_VIDEO_CATALOG } from "@/lib/physics-video-catalog";
+import { ROADMAP_NODE_BY_ID } from "@/lib/physics-roadmap";
+import { P1_OCCURRENCES, P1_TOP_TEN } from "@/lib/physics-p1-sources";
 import { CALC_EXERCISES } from "@/lib/calc-exercises";
 import { PHYSICS_EXERCISES } from "@/lib/physics-exercises";
 import { PHYSICS_EXAM_QUESTIONS } from "@/lib/physics-exam-lists";
@@ -202,7 +204,7 @@ function resolveVideoDetails(
   }
 
   if (playerId === "fis_motion") {
-    const ep = PHYSICS_VIDEO_EPISODES.find((e) => e.id === episodeId);
+    const ep = PHYSICS_VIDEO_CATALOG.find((e) => e.id === episodeId);
     if (!ep) return null;
     const idx = Math.max(0, ep.scenes.findIndex((s) => s.id === sceneId));
     const sc = ep.scenes[idx] ?? ep.scenes[0];
@@ -277,7 +279,8 @@ export function sanitizeTutorContext(raw: unknown, subject: SubjectKey): TutorCo
   const exerciseSource = exercise.source;
   if (prompt && (exerciseSource === "gd_practice" || exerciseSource === "gd_uerj_sheet" ||
       exerciseSource === "gd_epura_list" || exerciseSource === "calc_practice" ||
-      exerciseSource === "fis_practice" || exerciseSource === "fis_exam_list")) {
+      exerciseSource === "fis_practice" || exerciseSource === "fis_exam_list" ||
+      (subject === "fis1" && exerciseSource === "fis_p1"))) {
     const status = exercise.status;
     out.exercise = {
       source: exerciseSource,
@@ -288,10 +291,20 @@ export function sanitizeTutorContext(raw: unknown, subject: SubjectKey): TutorCo
       studentAttempt: contextText(exercise.studentAttempt, 180),
       diagnosticFeedback: contextText(exercise.diagnosticFeedback, 220),
       expectedSolution: contextText(exercise.expectedSolution, 240),
+      exam: exerciseSource === "fis_p1" && exercise.exam === true,
     };
   }
   const chapterId = contextText(record(source.reading).chapterId, 100);
   if (chapterId) out.reading = { chapterId };
+  if (subject === "fis1" && source.fisRoadmap) {
+    const roadmap = record(source.fisRoadmap);
+    const validId = (id: unknown): id is string => typeof id === "string" && ROADMAP_NODE_BY_ID.has(id);
+    out.fisRoadmap = {
+      node: validId(roadmap.node) ? roadmap.node : undefined,
+      next: validId(roadmap.next) ? roadmap.next : undefined,
+      mastered: Array.isArray(roadmap.mastered) ? [...new Set(roadmap.mastered.filter(validId).slice(0, 18))] : [],
+    };
+  }
 
   const labs = record(source.lab);
   const gd = record(labs.gd);
@@ -361,6 +374,24 @@ export function buildGroundedPromptContext(ctx?: TutorContextPacket): string {
   const lines: string[] = [];
 
   lines.push(`CONTEXTO ATUAL DO ALUNO (${ctx.subject.toUpperCase()} · aba "${ctx.section}"):`);
+  if (ctx.fisRoadmap && ctx.subject === "fis1") {
+    const mastered = new Set(ctx.fisRoadmap.mastered);
+    const node = ROADMAP_NODE_BY_ID.get(ctx.fisRoadmap.node ?? "");
+    const next = ROADMAP_NODE_BY_ID.get(ctx.fisRoadmap.next ?? "");
+    const titles = (ids: string[]) => ids.map((id) => ROADMAP_NODE_BY_ID.get(id)?.title).filter(Boolean).join(", ");
+    if (node) {
+      lines.push(`- Etapa da trilha: ${node.title}. ${node.description}`);
+      const missing = node.prerequisites.filter((id) => !mastered.has(id));
+      if (missing.length) lines.push(`- Pré-requisitos pendentes: ${titles(missing)}.`);
+      if (node.family) {
+        const count = P1_OCCURRENCES.filter((entry) => entry.family === node.family).length;
+        lines.push(`- Família identificada em ${count}/16 versões da P1 de 23/05/2025.`);
+      }
+    }
+    if (mastered.size) lines.push(`- Domínio demonstrado: ${titles([...mastered])}.`);
+    if (next) lines.push(`- Etapa recomendada: ${next.title}.`);
+    lines.push(`- Top Ten registrado na lousa: ${P1_TOP_TEN.notation}. ${P1_TOP_TEN.comparison}`);
+  }
 
   if (ctx.video) {
     const v = ctx.video;
@@ -414,6 +445,10 @@ export function buildGroundedPromptContext(ctx?: TutorContextPacket): string {
 
   if (ctx.exercise) {
     const ex = ctx.exercise;
+    if (ex.source === "fis_p1" && ex.status === "unanswered") {
+      lines.push(ex.exam ? "- Simulado em andamento. Ofereça apenas ajuda de navegação; omita dicas, fórmulas e respostas."
+        : "- Desenvolva a autonomia. Explique um princípio ou faça uma pergunta orientadora antes de dar a resolução.");
+    }
     lines.push(
       `- Exercício ativo (${ex.source}, tópico "${ex.topicKey}", status="${ex.status}"): ${ex.prompt.slice(0, 320)}`
     );
