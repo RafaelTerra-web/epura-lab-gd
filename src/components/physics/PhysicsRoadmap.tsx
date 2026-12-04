@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, BookOpen, Check, ChevronDown, Compass, ExternalLink, FlaskConical, Focus, GitFork, Minus, Play, Plus, RotateCcw, Target } from "lucide-react";
 import { evaluateRoadmap, P1_INTRO_EPISODE, recommendPhysicsNode, ROADMAP_NODE_BY_ID, type P1Attempt } from "@/lib/physics-roadmap";
-import { P1_OCCURRENCES, P1_TOP_TEN, physicsPlaylistUrl, type P1Family } from "@/lib/physics-p1-sources";
+import { P1_OCCURRENCES, P1_PLAYLIST_RELATIONS, P1_TOP_TEN, physicsPlaylistUrl, type P1Family } from "@/lib/physics-p1-sources";
 import { generateP1Exam, generateP1Problem } from "@/lib/physics-p1-practice";
 import type { UserProgress } from "@/lib/storage";
 import type { ActiveExerciseContext } from "@/lib/tutor-types";
@@ -87,6 +87,7 @@ export function PhysicsRoadmap(props: Props) {
   const [now] = useState(Date.now);
   const [zoom, setZoom] = useState(1);
   const [mode, setMode] = useState<PracticeMode | null>(null);
+  const [examFamily, setExamFamily] = useState<P1Family | null>(null);
   const [seed, setSeed] = useState(1);
   const [expanded, setExpanded] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
@@ -100,10 +101,12 @@ export function PhysicsRoadmap(props: Props) {
   const { node, pending, state } = detail;
   const combined = roadmap.filter((entry) => entry.state === "mastered").length;
   const archive = node.family ? P1_OCCURRENCES.filter((occurrence) => occurrence.family === node.family) : [];
+  const relation = node.family ? P1_PLAYLIST_RELATIONS[node.family] : null;
   const familyId = node.family ? `fis-p1-${node.family}` : null;
   const lesson = familyId && publishedEpisodes.includes(familyId) ? familyId : node.episode;
-  const problems = useMemo(() => mode === "exam" ? generateP1Exam(seed)
-    : node.family && mode ? [generateP1Problem(node.family, seed)] : [], [mode, node.family, seed]);
+  const problems = useMemo(() => mode === "exam"
+    ? examFamily ? [generateP1Problem(examFamily, seed)] : generateP1Exam(seed)
+    : node.family && mode ? [generateP1Problem(node.family, seed)] : [], [examFamily, mode, node.family, seed]);
 
   useEffect(() => {
     const target = recommendation?.node;
@@ -122,8 +125,9 @@ export function PhysicsRoadmap(props: Props) {
     }
   }
 
-  function start(nextMode: PracticeMode) {
+  function start(nextMode: PracticeMode, family: P1Family | null = null) {
     setSeed(nextMode === "learn" ? 1 : crypto.getRandomValues(new Uint32Array(1))[0]);
+    setExamFamily(family);
     setMode(nextMode);
     window.requestAnimationFrame(() => activity.current?.scrollIntoView({ block: "nearest" }));
   }
@@ -251,7 +255,15 @@ export function PhysicsRoadmap(props: Props) {
           onAttempt(attempts);
         }} />}
         {node.family && <>
-          <div className={s.nav} aria-label="Modos de estudo">{MODES.map((m) => <button key={m.id} className={s.button} aria-pressed={m.id === mode} onClick={() => start(m.id)}>{m.title}</button>)}</div>
+          {relation && <details className={s.references}>
+            <summary><ExternalLink size={15} /> Correspondência {relation.status} com a playlist</summary>
+            <p>{relation.note}</p>
+            <a href={physicsPlaylistUrl(relation.position, relation.start) ?? undefined} target="_blank" rel="noreferrer">Abrir o trecho no YouTube</a>
+          </details>}
+          <div className={s.nav} aria-label="Modos de estudo">
+            {MODES.map((m) => <button key={m.id} className={s.button} aria-pressed={m.id === mode} onClick={() => start(m.id)}>{m.title}</button>)}
+            <button className={s.button} aria-pressed={mode === "exam" && examFamily === node.family} onClick={() => start("exam", node.family)}><Target size={16} /> Simular família</button>
+          </div>
           <FamilyLab key={node.id} family={node.family} />
           <details className={s.references}>
             <summary>Variações históricas · {archive.length} de 16 versões</summary>
@@ -267,6 +279,8 @@ export function PhysicsRoadmap(props: Props) {
         <div className={s.actions}>
           <button className={s.button} onClick={() => onVideo(P1_TOP_TEN.episodeId)}><Play size={15} /> Resolução da lousa</button>
           <button className={s.button} onClick={() => select(P1_TOP_TEN.family)}>Treinar a família</button>
+          <a className={s.button} href={physicsPlaylistUrl(P1_TOP_TEN.playlistPosition, P1_TOP_TEN.startSec) ?? undefined} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Aula do professor</a>
+          <a className={s.link} href={physicsPlaylistUrl(P1_TOP_TEN.continuation.position, P1_TOP_TEN.continuation.startSec) ?? undefined} target="_blank" rel="noreferrer">Continuação na Aula 6</a>
         </div>
         <div className={s.readiness}>
           <h3>Preparo por família</h3>
@@ -279,7 +293,7 @@ export function PhysicsRoadmap(props: Props) {
       </aside>
     </div>
     {problems.length > 0 && mode && <div ref={activity}>
-      <PhysicsP1Practice key={`${mode}/${seed}/${mode === "exam" ? "exam" : node.id}`} active={active} problems={problems}
+      <PhysicsP1Practice key={`${mode}/${seed}/${mode === "exam" ? examFamily ?? "P1" : node.id}`} active={active} problems={problems}
         mode={mode} onAttempt={onAttempt} onContext={onContext} onNewVersion={() => setSeed((current) => (current + 1) >>> 0)}
         onReview={(id) => { setMode(null); select(id); }} />
     </div>}

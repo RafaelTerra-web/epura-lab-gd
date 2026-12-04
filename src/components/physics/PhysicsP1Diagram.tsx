@@ -42,6 +42,9 @@ export function PhysicsP1Diagram({
       const alpha = parameters.alpha ?? Math.PI / 6;
       const base = Math.min(265, 155 / Math.tan(alpha));
       const h = base * Math.tan(alpha);
+      const relatesToVertical = atReference && parameters.vertical === 1;
+      const angle = atReference && parameters.angle !== undefined ? parameters.angle : Math.round(alpha * 180 / Math.PI);
+      const arc = 23;
       const x = 91 + base * (0.14 + 0.72 * p);
       const y = 195 - h * (1 - (0.14 + 0.72 * p));
       const cx = x + 10 * Math.sin(alpha);
@@ -50,7 +53,19 @@ export function PhysicsP1Diagram({
         <path d={`M91 195 V${195-h} L${91+base} 195 Z`} fill="#152b46" stroke={track} strokeWidth="2" />
         <text x={72} y={195-h/2} fill="#fdba74" textAnchor="end">H</text>
         <text x={91+base/2} y={215} fill="#94a3b8" textAnchor="middle">base</text>
-        <text x={111+base} y={194} fill="#fdba74">{Math.round(alpha * 180 / Math.PI)}°</text>
+        {relatesToVertical ? (
+          <g>
+            <path d={`M${91 + arc * Math.cos(alpha)} ${195 - h + arc * Math.sin(alpha)} A${arc} ${arc} 0 0 1 91 ${195 - h + arc}`}
+              fill="none" stroke="#fdba74" strokeWidth="1.5" />
+            <text x="113" y={195 - h + 42} fill="#fdba74">{angle}°</text>
+          </g>
+        ) : (
+          <g>
+            <path d={`M${91 + base - arc} 195 A${arc} ${arc} 0 0 1 ${91 + base - arc * Math.cos(alpha)} ${195 - arc * Math.sin(alpha)}`}
+              fill="none" stroke="#fdba74" strokeWidth="1.5" />
+            <text x={111+base} y={194} fill="#fdba74">{angle}°</text>
+          </g>
+        )}
         <rect x={cx-11} y={cy-10} width="22" height="20" rx="3" fill="#a78bfa" transform={`rotate(${alpha * 180 / Math.PI} ${cx} ${cy})`} />
         {arrow(cx, cy, 0, 37, "P", weight)}
         {arrow(cx, cy, 36 * Math.sin(alpha), -36 * Math.cos(alpha), "N", reaction)}

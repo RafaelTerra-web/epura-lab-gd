@@ -22,9 +22,9 @@ export const PHYSICS_PLAYLIST = [
   ["orwxZ20iqrE", "3:15:55", "Aula 22 - continuação"],
 ] as const;
 
-export function physicsPlaylistUrl(position: number) {
+export function physicsPlaylistUrl(position: number, seconds?: number) {
   const entry = PHYSICS_PLAYLIST[position - 1];
-  return entry ? `https://www.youtube.com/watch?v=${entry[0]}&list=${PHYSICS_PLAYLIST_ID}&index=${position}` : null;
+  return entry ? `https://www.youtube.com/watch?v=${entry[0]}&list=${PHYSICS_PLAYLIST_ID}&index=${position}${seconds === undefined ? "" : `&t=${seconds}s`}` : null;
 }
 
 export const P1_FAMILIES = {
@@ -39,6 +39,18 @@ export const P1_FAMILIES = {
 } as const;
 
 export type P1Family = keyof typeof P1_FAMILIES;
+export const P1_PLAYLIST_RELATIONS: Record<P1Family, {
+  position: number; start: number; status: "confirmada" | "provável"; note: string;
+} | null> = {
+  kinematics: { position: 5, start: 1913, status: "confirmada", note: "Mesma função vetorial da lousa e mesma sequência de cinco pedidos das variantes históricas." },
+  pendulum: { position: 18, start: 2054, status: "confirmada", note: "Bolinha de massa m, fio ideal de comprimento L, soltura da horizontal e análise radial e de energia." },
+  dome: null,
+  loop: { position: 18, start: 6789, status: "provável", note: "O professor discute a condição de vínculo para a volta completa de um pêndulo. O loop da prova usa a normal da pista." },
+  bowl: { position: 18, start: 3275, status: "provável", note: "O professor cita o bloco escorregando numa vasilha em uma comparação com o pêndulo." },
+  painter: { position: 11, start: 1334, status: "confirmada", note: "Pessoa e plataforma sobem juntas, com corda e aceleração de ¼ m/s², valor que também aparece na página 9." },
+  chain: { position: 9, start: 5194, status: "confirmada", note: "Corrente de três elos puxada por fio, com isolamento elo a elo. A lousa da aula mostra três elos de 3 kg." },
+  ramp: { position: 15, start: 333, status: "confirmada", note: "Bloco parte do repouso de altura H e ângulo com a horizontal. A variante da aula acrescenta atrito." },
+};
 
 type Axis = "horizontal" | "vertical";
 interface HistoricalVersion {
@@ -94,8 +106,11 @@ export const P1_TOP_TEN = {
   title: "Lançamento oblíquo da lousa",
   notation: "r⃗(t) = (40t; −5t² + 30t)",
   origin: "Lousa da Aula 3, registro fotográfico",
-  playlistPosition: 3,
+  playlistPosition: 5,
+  startSec: 1913,
+  endSec: 4967,
+  continuation: { position: 6, startSec: 344, endSec: 1785 },
   episodeId: "fis-ep08",
   family: "kinematics",
-  comparison: "A Q1 das 16 versões usa os mesmos tipos de pedido. As variantes cúbicas exigem conferir a aceleração variável. A numeração oficial e o trecho exato do vídeo seguem sem confirmação.",
+  comparison: "A Aula 5 usa a mesma função da lousa e apresenta os cinco pedidos que aparecem nas 16 Q1 históricas. A Aula 6 conclui a resolução. Nas versões cúbicas, a aceleração pode variar com o tempo.",
 } as const;

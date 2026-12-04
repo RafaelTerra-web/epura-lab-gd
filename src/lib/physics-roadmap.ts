@@ -18,7 +18,7 @@ interface Foundation {
 const foundations: Foundation[] = [
   {
     id: "math", title: "Contas e funções", description: "Use frações, potências e substituição para ler y(t). Isole a incógnita antes de arredondar.",
-    prerequisites: [], column: 0, lane: 1, minutes: 15, playlist: [], episode: "fis-ep05",
+    prerequisites: [], column: 0, lane: 1, minutes: 15, playlist: [3, 4], episode: "fis-ep05",
     practice: { prompt: "Quanto vale x(t) = ½t² − 2t + 3 em t = 4 s?", field: { label: "x(4)", expected: 3, unit: "m" }, method: "Calcule 4² = 16, depois ½ × 16 − 2 × 4 + 3 = 3." },
   },
   {
@@ -28,22 +28,22 @@ const foundations: Foundation[] = [
   },
   {
     id: "reading", title: "Ler o enunciado", description: "Separe dados, hipóteses e incógnitas e marque a origem dos ângulos na figura.",
-    prerequisites: ["symbols"], column: 1, lane: 4, minutes: 10, episode: "fis-p1-reading", playlist: [],
+    prerequisites: ["symbols"], column: 1, lane: 4, minutes: 10, episode: "fis-p1-reading", playlist: [5, 11],
     practice: { prompt: "O enunciado diz que o bloco foi abandonado do repouso. Qual sua rapidez inicial?", field: { label: "Rapidez inicial", expected: 0, unit: "m/s" }, method: "Partir do repouso define a rapidez inicial como zero." },
   },
   {
     id: "trig", title: "Ângulos e projeções", description: "Localize o ângulo no desenho. Use o cateto adjacente para o cosseno e o oposto para o seno.",
-    prerequisites: ["math"], column: 1, lane: 1, minutes: 15, episode: "fis-p1-projections", playlist: [3], lab: "vectors",
+    prerequisites: ["math"], column: 1, lane: 1, minutes: 15, episode: "fis-p1-projections", playlist: [4, 15], lab: "vectors",
     practice: { prompt: "Um vetor de módulo 10 N faz 60° com a vertical positiva no primeiro quadrante. Quanto vale a componente vertical?", field: { label: "Componente vertical", expected: 5, unit: "N" }, method: "O cateto vertical é adjacente ao ângulo. 10 cos 60° = 5 N." },
   },
   {
     id: "vectors", title: "Vetores e eixos", description: "Separe um vetor em componentes, use unidades e combine as projeções em cada eixo.",
-    prerequisites: ["symbols"], column: 1, lane: 3, minutes: 15, episode: "fis-ep07", playlist: [3], lab: "vectors",
+    prerequisites: ["symbols"], column: 1, lane: 3, minutes: 15, episode: "fis-ep07", playlist: [4, 5], lab: "vectors",
     practice: { prompt: "Qual é o módulo do deslocamento (6; 4) m?", field: { label: "|Δr⃗|", expected: Math.sqrt(52), unit: "m" }, method: "Eleve os dois catetos ao quadrado, some e tire a raiz, √(36 + 16)." },
   },
   {
     id: "derivative", title: "Variação e derivadas", description: "Passe de posição para velocidade e aceleração usando a regra da potência em cada componente.",
-    prerequisites: ["math", "symbols"], column: 1, lane: 5, minutes: 20, episode: "fis-p1-rates", playlist: [1, 2, 3], lab: "derivatives",
+    prerequisites: ["math", "symbols"], column: 1, lane: 5, minutes: 20, episode: "fis-p1-rates", playlist: [2, 3, 4], lab: "derivatives",
     practice: { prompt: "Escreva vᵧ(t) para y(t) = 4t² − t³/2.", field: { label: "vᵧ(t)", expected: [{ coef: 8, exp: 1 }, { coef: -1.5, exp: 2 }], unit: "m/s" }, method: "Multiplique cada coeficiente pelo expoente, depois diminua cada expoente em uma unidade." },
   },
   {
@@ -53,7 +53,7 @@ const foundations: Foundation[] = [
   },
   {
     id: "kinematics-core", title: "Médias e pontos críticos", description: "Calcule taxas em um intervalo. Use vᵧ = 0 e mudança de sinal para o máximo. Modele o solo com y = 0.",
-    prerequisites: ["vectors", "derivative", "reading"], column: 2, lane: 5, minutes: 25, episode: "fis-ep06", playlist: [3, 4, 5], lab: "vectors",
+    prerequisites: ["vectors", "derivative", "reading"], column: 2, lane: 5, minutes: 25, episode: "fis-ep06", playlist: [5, 6], lab: "vectors",
     practice: { prompt: "A coordenada y cai de 5 m para 1 m em 2 segundos. Qual é vₘᵧ?", field: { label: "vₘᵧ", expected: -2, unit: "m/s" }, method: "Divida a variação 1 − 5 pelo tempo gasto, 2 s." },
   },
   {
@@ -85,8 +85,8 @@ const applications: Array<{
 }> = [
   { id: "painter", description: "Isole cada corpo e identifique as duas trações externas ao conjunto.", prerequisites: ["newton"], column: 4, lane: 0, playlist: [10, 11] },
   { id: "chain", description: "Encontre a aceleração conjunta e depois as forças de interação elo a elo.", prerequisites: ["newton"], column: 4, lane: 1, playlist: [10, 11] },
-  { id: "ramp", description: "Conecte as projeções do peso, o trabalho e a rapidez no fim da rampa.", prerequisites: ["trig", "newton", "energy"], column: 4, lane: 2, playlist: [8, 12, 14] },
-  { id: "kinematics", description: "Derive duas vezes, calcule médias, classifique a altura máxima e encontre o impacto.", prerequisites: ["kinematics-core"], column: 3, lane: 5, playlist: [3], episode: "fis-ep08", lab: "vectors" },
+  { id: "ramp", description: "Conecte as projeções do peso, o trabalho e a rapidez no fim da rampa.", prerequisites: ["trig", "newton", "energy"], column: 4, lane: 2, playlist: [8, 12, 14, 15] },
+  { id: "kinematics", description: "Derive duas vezes, calcule médias, classifique a altura máxima e encontre o impacto.", prerequisites: ["kinematics-core"], column: 3, lane: 5, playlist: [5, 6], episode: "fis-ep08", lab: "vectors" },
   { id: "pendulum", description: "Use energia para a rapidez e a equação radial para a tração.", prerequisites: ["circular"], column: 5, lane: 2, playlist: [16, 17, 18] },
   { id: "dome", description: "Acompanhe a normal diminuir até zero e determine o desprendimento.", prerequisites: ["circular"], column: 5, lane: 3, playlist: [16, 17, 18] },
   { id: "loop", description: "Calcule a reação da pista e a altura mínima para completar a volta.", prerequisites: ["circular"], column: 5, lane: 4, playlist: [16, 17, 18] },

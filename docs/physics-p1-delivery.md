@@ -4,8 +4,8 @@ Em **Física Teórica I → Trilha P1**, o ExatasLab abre o grafo com 19 etapas,
 
 ## Preparação para a P1
 
-- O [catálogo](../src/lib/physics-p1-sources.ts) indexa 16 versões, 64 ocorrências e 320 subitens da P1 de 23/05/2025. A central Top Ten vincula o exercício verificado na lousa à estrutura das 16 ocorrências de cinemática. A síntese da evidência, as referências angulares e os 20 links da playlist estão na [análise das fontes](physics-playlist-analysis.md).
-- O [banco parametrizado](../src/lib/physics-p1-practice.ts) fornece exemplares de oito famílias nos modos aprender, guiado, independente e variações. O simulado combina quatro questões com cinco subitens cada e cronômetro opcional. Diagramas, projeções, sistemas de corpos, energia e condições de contato têm resoluções explicadas no próprio fluxo.
+- O [catálogo](../src/lib/physics-p1-sources.ts) indexa 16 versões, 64 ocorrências e 320 subitens da P1 de 23/05/2025. A central Top Ten vincula o exercício da lousa, as Aulas 5 e 6 do professor e as 16 ocorrências de cinemática. O registro com ângulos, minutagens, conteúdos e correspondências das 20 transcrições está na [análise das fontes](physics-playlist-analysis.md).
+- O [banco parametrizado](../src/lib/physics-p1-practice.ts) fornece exemplares de oito famílias nos modos aprender, guiado, independente e variações. O simulado completo combina quatro questões com cinco subitens cada. Há também um simulado por família. Ambos oferecem cronômetro opcional. Diagramas, projeções, sistemas de corpos, energia e condições de contato têm resoluções explicadas no próprio fluxo.
 - A [correção](../src/lib/physics-p1-grading.ts) aceita decimais, frações, raízes numéricas e polinômios equivalentes em t. Componentes vetoriais entram em campos separados. Há pontos parciais por subitem, diagnóstico de sinal, unidade e expressão, e um campo de rascunho para autocorreção do raciocínio.
 - O [progresso](../src/lib/physics-roadmap.ts) sincroniza tentativas com a conta existente, conserva a evidência independente por variante e recomenda fundamentos associados aos erros. O sistema sinaliza revisão após sete dias. Vídeos vistos entram como atividade iniciada.
 - O glossário abre sobre a atividade e navega para os capítulos. O tutor recebe o histórico recente existente e o contexto da etapa, dos pré-requisitos e do exercício. Durante o simulado, oferece ajuda de navegação. Os laboratórios da trilha se conectam ao Lab 2D e ao derivador existentes. A corrente permite variar ordem, massas e força. O loop permite variar altura e raio, com desprendimento quando a força normal chega a zero.
@@ -33,6 +33,8 @@ Os MP3 foram gerados com **Gemini 3.8 Flash TTS** e voz **Charon**. São cerca d
 
 O Motion gerou a vinheta de 8 s usada como fundo no pack. Gráficos, trajetórias, vetores e equações foram animados em SVG e ligados ao tempo do áudio. As legendas foram sincronizadas por transcrição com marcas de tempo e revisão de termos e valores. Gemini 3.5 Transcribe gerou as duas primeiras faixas. Após HTTP 429, faster-whisper gerou as demais localmente. O mesmo player oferece capítulos, velocidade, legendas e tela cheia.
 
+A análise dos 20 vídeos usou aproximadamente US$ 0,15 em tokens de texto do Gemini 3.5 Flash-Lite, à tarifa padrão paga. As duas transcrições de aula do Gemini correspondem a cerca de US$ 0,04 pela estimativa oficial por minuto. A primeira geração do Motion foi patrocinada. [Tabela oficial de preços](https://ai.google.dev/gemini-api/docs/pricing)
+
 ## Execução e manutenção
 
 ```sh
@@ -48,4 +50,11 @@ Para gerar somente a narração de um episódio, configure `GEMINI_API_KEY` no a
 
 ## Limites desta entrega
 
-A lista completa de Top Ten e os timestamps do professor dependem de recuperar e conferir as gravações da playlist. A análise identifica um exemplo visualmente confirmado na lousa, e a relação histórica com as questões é rotulada de acordo com a evidência. A correção automática avalia campos e componentes no referencial solicitado. O desenvolvimento escrito, os diagramas feitos pelo aluno e equivalências entre referenciais diferentes ainda exigem revisão manual. As resoluções de famílias usam uma cena narrada cada, com destaques temporizados. A introdução possui oito capítulos navegáveis.
+A análise das transcrições confirma um exemplo identificado como Top Ten na lousa e o localiza em duas aulas. A lista oficial completa de Top Ten e o conteúdo exclusivamente visual das gravações ainda exigem verificação. O desenvolvimento escrito, os diagramas feitos pelo aluno e equivalências entre referenciais diferentes usam revisão manual. As resoluções de famílias usam uma cena narrada cada, com destaques temporizados. A introdução possui oito capítulos navegáveis.
+
+## Verificações
+
+- Os 12 testes unitários passaram. Eles cobrem o grafo, as frequências das famílias, 128 sementes por família, fórmulas aceitas pelo corretor e sincronização das tentativas.
+- Lint, TypeScript e build de produção passaram.
+- Os testes de navegador verificaram autenticação, progresso autenticado, funções do tutor e navegação de vídeo em Chromium e WebKit. A trilha de Física foi exercitada em desktop e em tela móvel com zoom, arraste, glossário, capítulos, áudio, tela cheia, recarregamento, simulado e diagrama do loop.
+- Os 13 MP3 foram decodificados e suas durações conferidas. As 13 faixas de legenda foram verificadas quanto à ordem e à duração das marcas de tempo.

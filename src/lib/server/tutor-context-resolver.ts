@@ -10,7 +10,7 @@ import { CALC_VIDEO_EPISODES } from "@/lib/calc-video-episodes";
 import { CALC_LIST_EPISODES } from "@/lib/calc-list-episodes";
 import { PHYSICS_VIDEO_CATALOG } from "@/lib/physics-video-catalog";
 import { ROADMAP_NODE_BY_ID } from "@/lib/physics-roadmap";
-import { P1_OCCURRENCES, P1_TOP_TEN } from "@/lib/physics-p1-sources";
+import { P1_OCCURRENCES, P1_PLAYLIST_RELATIONS, P1_TOP_TEN } from "@/lib/physics-p1-sources";
 import { CALC_EXERCISES } from "@/lib/calc-exercises";
 import { PHYSICS_EXERCISES } from "@/lib/physics-exercises";
 import { PHYSICS_EXAM_QUESTIONS } from "@/lib/physics-exam-lists";
@@ -386,6 +386,8 @@ export function buildGroundedPromptContext(ctx?: TutorContextPacket): string {
       if (node.family) {
         const count = P1_OCCURRENCES.filter((entry) => entry.family === node.family).length;
         lines.push(`- Família identificada em ${count}/16 versões da P1 de 23/05/2025.`);
+        const relation = P1_PLAYLIST_RELATIONS[node.family];
+        if (relation) lines.push(`- Correspondência ${relation.status} com o vídeo ${relation.position}: ${relation.note}`);
       }
     }
     if (mastered.size) lines.push(`- Domínio demonstrado: ${titles([...mastered])}.`);

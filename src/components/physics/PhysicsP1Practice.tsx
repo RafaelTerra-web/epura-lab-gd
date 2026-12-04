@@ -120,7 +120,7 @@ export function PhysicsP1Practice({
 
   return <section className={s.practice} aria-labelledby="fis-p1-practice-title">
     <div className={s.toolbar}>
-      <h3 id="fis-p1-practice-title">{exam ? "Simulado discursivo da P1" : title}</h3>
+      <h3 id="fis-p1-practice-title">{exam ? problems.length > 1 ? "Simulado discursivo da P1" : `Simulado · ${title}` : title}</h3>
       <div className={s.actions}>
         {exam && <button className={s.button} onClick={() => {
           if (clockStarted !== null) setClockStarted(null);
@@ -129,7 +129,7 @@ export function PhysicsP1Practice({
         <button className={s.button} onClick={onNewVersion}><RotateCcw size={16} /> Nova versão</button>
       </div>
     </div>
-    {exam && <div className={s.nav} aria-label="Questões do simulado">
+    {exam && problems.length > 1 && <div className={s.nav} aria-label="Questões do simulado">
       {problems.map((question, q) => <button type="button" className={s.button} aria-pressed={q === index} key={question.family} onClick={() => setIndex(q)}>Q{q + 1} · {P1_FAMILIES[question.family].title}</button>)}
     </div>}
     {marks && <div role="status" className={s.result}>
