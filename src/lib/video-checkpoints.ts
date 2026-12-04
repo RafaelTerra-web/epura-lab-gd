@@ -32,6 +32,25 @@ export interface LessonCheckpoint {
 export const VIDEO_CHECKPOINTS: LessonCheckpoint[] = [
   /* ==================== FÍSICA TEÓRICA 1 ==================== */
   {
+    id: "cp-fis-p1-distance",
+    episodeId: "fis-p1-decifrando",
+    sceneId: "displacement",
+    triggerKind: "common_doubt",
+    anchorPhrase: "Já a distância percorrida mede todo o trajeto.",
+    triggerSec: 71.45,
+    triggerSceneRatio: 0.846,
+    countdownSec: DEFAULT_CHECKPOINT_COUNTDOWN_SEC,
+    professorCue: "Distância e deslocamento",
+    prompt: "Se a partícula der uma volta antes de chegar a B, o que acontece com o deslocamento de A a B?",
+    options: [
+      { id: "a", label: "Aumenta na mesma proporção que a distância." },
+      { id: "b", label: "Permanece igual, pois as posições inicial e final são as mesmas.", correct: true },
+      { id: "c", label: "Passa a ser zero por causa da volta." },
+    ],
+    explanation: "O deslocamento é a diferença entre posição final e posição inicial. Uma volta pode aumentar a distância percorrida com os mesmos extremos.",
+    xpReward: 10,
+  },
+  {
     id: "cp-fis01-ref",
     episodeId: "fis-ep01",
     sceneId: "ref-frame",

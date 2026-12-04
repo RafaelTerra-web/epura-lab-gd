@@ -1,0 +1,107 @@
+[
+  {
+    "start": 0,
+    "end": 3.76,
+    "text": "Um bloco de 2 quilogramas parte do repouso numa rampa sem atrito."
+  },
+  {
+    "start": 4.18,
+    "end": 7.78,
+    "text": "A base mede 4 metros e a rampa faz 60 graus com a vertical."
+  },
+  {
+    "start": 8.44,
+    "end": 12.26,
+    "text": "Primeiro, marque o ângulo entre a rampa e a horizontal, 30 graus."
+  },
+  {
+    "start": 12.86,
+    "end": 16.62,
+    "text": "Desenhe o peso vertical para baixo e a normal perpendicular para fora."
+  },
+  {
+    "start": 17.18,
+    "end": 20.66,
+    "text": "Adote o sentido rampa abaixo como positivo e g igual a 10."
+  },
+  {
+    "start": 21.38,
+    "end": 26.18,
+    "text": "A projeção do peso ao longo da rampa vale 20 vezes seno de 30, ou 10 N."
+  },
+  {
+    "start": 26.18,
+    "end": 31,
+    "text": "A perpendicular, para dentro, tem módulo 20 vezes cosseno de 30,"
+  },
+  {
+    "start": 31.28,
+    "end": 36.16,
+    "text": "ou 10 raiz de 3. Não há aceleração perpendicular, então a normal tem esse"
+  },
+  {
+    "start": 36.16,
+    "end": 37.48,
+    "text": "mesmo módulo para fora."
+  },
+  {
+    "start": 38.08,
+    "end": 41.12,
+    "text": "Na direção da rampa, divida 10 N por 2 kg."
+  },
+  {
+    "start": 41.9,
+    "end": 44.44,
+    "text": "A aceleração é 5 m por segundo ao quadrado."
+  },
+  {
+    "start": 45.06,
+    "end": 47.44,
+    "text": "A altura é a base vezes a tangente de 30."
+  },
+  {
+    "start": 47.78,
+    "end": 49.98,
+    "text": "Isto é, 4 sobre raiz de 3 m."
+  },
+  {
+    "start": 50.72,
+    "end": 53.7,
+    "text": "O trabalho do peso é massa vezes g vezes altura."
+  },
+  {
+    "start": 53.7,
+    "end": 56.68,
+    "text": "cerca de 46,19 joules."
+  },
+  {
+    "start": 57.24,
+    "end": 60.38,
+    "text": "A normal é perpendicular à trajetória e seu trabalho é zero."
+  },
+  {
+    "start": 61.02,
+    "end": 65.7,
+    "text": "Com o nível zero na base, a energia mecânica é 46,19 joules."
+  },
+  {
+    "start": 66.18,
+    "end": 70.06,
+    "text": "Igualando esse valor à energia cinética final, encontramos rapidez de cerca"
+  },
+  {
+    "start": 70.06,
+    "end": 72.66,
+    "text": "de 6,79 metros por segundo."
+  },
+  {
+    "start": 73.24,
+    "end": 77.44,
+    "text": "Refaça escolhendo o sentido positivo rampa acima e compare os sinais com os"
+  },
+  {
+    "start": 77.44,
+    "end": 77.8,
+    "text": "módulos."
+  }
+]

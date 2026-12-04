@@ -43,6 +43,7 @@ yarn-error.log*
 next-env.d.ts
 
 # local data
+/.tts-cache/
 /data/*.db
 /data/*.db-wal
 /data/*.db-shm

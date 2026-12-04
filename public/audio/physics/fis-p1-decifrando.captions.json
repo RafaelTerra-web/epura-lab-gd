@@ -1,0 +1,507 @@
+[
+  {
+    "start": 0,
+    "end": 2.8,
+    "text": "Vamos ler uma equação de física como quem lê uma frase."
+  },
+  {
+    "start": 3.5,
+    "end": 5.8,
+    "text": "Imagine uma partícula que começa no ponto A."
+  },
+  {
+    "start": 6.4,
+    "end": 10.2,
+    "text": "Para localizá-la, escolhemos onde fica a origem e orientamos dois eixos."
+  },
+  {
+    "start": 10.7,
+    "end": 12.4,
+    "text": "O x mede a posição horizontal."
+  },
+  {
+    "start": 12.8,
+    "end": 14.6,
+    "text": "O y mede a posição vertical."
+  },
+  {
+    "start": 15.3,
+    "end": 19.5,
+    "text": "Em A, andamos 2 m no eixo horizontal e 1 m no vertical."
+  },
+  {
+    "start": 20,
+    "end": 22.8,
+    "text": "São as coordenadas iniciais, x₀ e y₀."
+  },
+  {
+    "start": 23.4,
+    "end": 26.7,
+    "text": "No ponto B, as coordenadas finais são 8 e 5 m."
+  },
+  {
+    "start": 27.2,
+    "end": 30.6,
+    "text": "A seta da origem até a partícula é o vetor posição r."
+  },
+  {
+    "start": 31.1,
+    "end": 33.4,
+    "text": "rₓ e rᵧ são suas componentes."
+  },
+  {
+    "start": 33.8,
+    "end": 35.5,
+    "text": "Os pequenos índices indicam o eixo."
+  },
+  {
+    "start": 35.9,
+    "end": 38.7,
+    "text": "Agora ligue A a B com uma seta."
+  },
+  {
+    "start": 39.2,
+    "end": 43.7,
+    "text": "Ela representa delta r, o deslocamento, e aponta do início ao fim."
+  },
+  {
+    "start": 44.6,
+    "end": 47.3,
+    "text": "Delta indica uma diferença entre dois valores."
+  },
+  {
+    "start": 48,
+    "end": 51.3,
+    "text": "Δx é 8 - 2 igual a 6 m."
+  },
+  {
+    "start": 51.8,
+    "end": 55,
+    "text": "Δy é 5 - 1 igual a 4 m."
+  },
+  {
+    "start": 55.8,
+    "end": 58.6,
+    "text": "As duas projeções formam os catetos de um triângulo."
+  },
+  {
+    "start": 59.5,
+    "end": 64.3,
+    "text": "Pelo teorema de Pitágoras, o comprimento da seta é a raiz quadrada de 36 +"
+  },
+  {
+    "start": 64.3,
+    "end": 67,
+    "text": "16 ou raiz de 52 m."
+  },
+  {
+    "start": 68,
+    "end": 71,
+    "text": "Já a distância percorrida mede todo o trajeto."
+  },
+  {
+    "start": 71.5,
+    "end": 76,
+    "text": "Se a partícula faz uma volta antes de chegar, a distância aumenta e a seta de"
+  },
+  {
+    "start": 76.1,
+    "end": 77.5,
+    "text": "A a B fica igual."
+  },
+  {
+    "start": 77.9,
+    "end": 80.7,
+    "text": "T é o instante que aparece no relógio, medido em segundos."
+  },
+  {
+    "start": 81,
+    "end": 82.6,
+    "text": "t₀ é o instante inicial."
+  },
+  {
+    "start": 83.2,
+    "end": 87.9,
+    "text": "Se saímos no instante 0 e chegamos no instante 2, Δt é 2 - 0,"
+  },
+  {
+    "start": 88.2,
+    "end": 88.9,
+    "text": "2 segundos."
+  },
+  {
+    "start": 89.7,
+    "end": 93.5,
+    "text": "Para ler a velocidade média vetorial, divida cada componente do deslocamento"
+  },
+  {
+    "start": 93.5,
+    "end": 94.9,
+    "text": "pelos mesmos 2 segundos."
+  },
+  {
+    "start": 95.3,
+    "end": 98.6,
+    "text": "6 dividido por 2 dá 3 m/s na horizontal."
+  },
+  {
+    "start": 99.2,
+    "end": 102.9,
+    "text": "4 dividido por 2 dá 2 m/s na vertical."
+  },
+  {
+    "start": 103.7,
+    "end": 108.6,
+    "text": "O módulo desse vetor é a raiz de 13, cerca de 3,61 m/s."
+  },
+  {
+    "start": 109.4,
+    "end": 112.4,
+    "text": "As duas posições e o intervalo permitem calcular essa média."
+  },
+  {
+    "start": 112.8,
+    "end": 116.9,
+    "text": "Para deduzir velocidades instantâneas ou acelerações, precisamos de mais"
+  },
+  {
+    "start": 116.9,
+    "end": 121,
+    "text": "informações. Imagine agora que conhecemos toda a função posição."
+  },
+  {
+    "start": 121.7,
+    "end": 125.7,
+    "text": "Para estudar a velocidade em um instante, calcule a média em intervalos cada"
+  },
+  {
+    "start": 125.7,
+    "end": 127.8,
+    "text": "vez menores ao redor desse instante."
+  },
+  {
+    "start": 128.4,
+    "end": 131.8,
+    "text": "O valor para o qual a média tende é a velocidade instantânea."
+  },
+  {
+    "start": 132.1,
+    "end": 135.1,
+    "text": "A inclinação da tangente no gráfico de posição por tempo"
+  },
+  {
+    "start": 135.8,
+    "end": 140.8,
+    "text": "em dx sobre dt, o d indica a notação diferencial usada na"
+  },
+  {
+    "start": 140.8,
+    "end": 144.8,
+    "text": "derivada. Δx e Δt descrevem diferenças finitas."
+  },
+  {
+    "start": 145.1,
+    "end": 149.1,
+    "text": "dx, dy e dt entram na descrição local da mudança."
+  },
+  {
+    "start": 149.8,
+    "end": 152.6,
+    "text": "dr sobre dt dá o vetor velocidade."
+  },
+  {
+    "start": 153,
+    "end": 155.4,
+    "text": "Cada componente é derivada separadamente."
+  },
+  {
+    "start": 155.8,
+    "end": 160.1,
+    "text": "Escolhemos agora uma trajetória que passa por A no instante 0 e por B no"
+  },
+  {
+    "start": 160.1,
+    "end": 160.8,
+    "text": "instante 2."
+  },
+  {
+    "start": 161.5,
+    "end": 164.3,
+    "text": "A função horizontal é 2 + 3 vezes o tempo."
+  },
+  {
+    "start": 164.7,
+    "end": 166.6,
+    "text": "A vertical é 1 mais o tempo ao quadrado."
+  },
+  {
+    "start": 167.3,
+    "end": 169.9,
+    "text": "2 e 1 são constantes e suas derivadas são 0."
+  },
+  {
+    "start": 170.7,
+    "end": 172.6,
+    "text": "A derivada de 3 t é 3."
+  },
+  {
+    "start": 173.3,
+    "end": 177.7,
+    "text": "Pela regra da potência, o expoente 2 desce multiplicando e t ao quadrado vira"
+  },
+  {
+    "start": 177.7,
+    "end": 178.2,
+    "text": "2 t."
+  },
+  {
+    "start": 178.8,
+    "end": 183.3,
+    "text": "Assim, vₓ vale 3 e vᵧ vale 2 t em"
+  },
+  {
+    "start": 183.3,
+    "end": 184.2,
+    "text": "m/s."
+  },
+  {
+    "start": 185,
+    "end": 189.8,
+    "text": "Os valores iniciais são 3 e 0, escritos v₀ₓ e v₀ᵧ."
+  },
+  {
+    "start": 190.7,
+    "end": 192.8,
+    "text": "Derive outra vez para achar a aceleração."
+  },
+  {
+    "start": 193.4,
+    "end": 197.3,
+    "text": "aₓ vale 0 e aᵧ vale 2 m/s ao quadrado."
+  },
+  {
+    "start": 198.2,
+    "end": 203.1,
+    "text": "d²y/dt² se lê segunda derivada de y em relação ao"
+  },
+  {
+    "start": 203.1,
+    "end": 208.1,
+    "text": "tempo. Aceleração média mede a variação do vetor velocidade dividida pelo"
+  },
+  {
+    "start": 208.1,
+    "end": 208.6,
+    "text": "intervalo."
+  },
+  {
+    "start": 209.3,
+    "end": 212.3,
+    "text": "A aceleração instantânea é a derivada da velocidade."
+  },
+  {
+    "start": 212.9,
+    "end": 216.9,
+    "text": "Em um eixo apontado para a direita, a aceleração negativa aponta para a"
+  },
+  {
+    "start": 216.9,
+    "end": 220.8,
+    "text": "esquerda. Se a velocidade também aponta para a esquerda, o corpo ganha"
+  },
+  {
+    "start": 220.8,
+    "end": 221.2,
+    "text": "rapidez."
+  },
+  {
+    "start": 221.8,
+    "end": 225.4,
+    "text": "Se aponta para a direita, ele perde rapidez enquanto os sentidos forem"
+  },
+  {
+    "start": 225.4,
+    "end": 225.9,
+    "text": "opostos."
+  },
+  {
+    "start": 226.7,
+    "end": 230.3,
+    "text": "A aceleração 0 mantém a velocidade vetorial constante."
+  },
+  {
+    "start": 231.1,
+    "end": 235.3,
+    "text": "Perto da superfície da Terra, g indica o módulo da aceleração da gravidade,"
+  },
+  {
+    "start": 235.6,
+    "end": 238.5,
+    "text": "cerca de 9,8 m/s ao quadrado."
+  },
+  {
+    "start": 239.2,
+    "end": 243.3,
+    "text": "Com o eixo vertical para cima, a componente vertical da gravidade é - g."
+  },
+  {
+    "start": 243.8,
+    "end": 246.5,
+    "text": "A seta em R maiúsculo indica um vetor."
+  },
+  {
+    "start": 247.1,
+    "end": 250.8,
+    "text": "Seu comprimento entre barras de módulo é um número não negativo."
+  },
+  {
+    "start": 251.5,
+    "end": 256,
+    "text": "Sua direção é a da reta sobre a qual a seta está e o sentido é indicado pela"
+  },
+  {
+    "start": 256,
+    "end": 256.4,
+    "text": "ponta."
+  },
+  {
+    "start": 257,
+    "end": 260.3,
+    "text": "î e ĵ são vetores unitários dos eixos."
+  },
+  {
+    "start": 261,
+    "end": 265.2,
+    "text": "Anote 8 m vezes î para indicar 8 m na horizontal."
+  },
+  {
+    "start": 266.1,
+    "end": 270.3,
+    "text": "Se θ é o ângulo medido a partir do eixo horizontal positivo, o cosseno"
+  },
+  {
+    "start": 270.3,
+    "end": 273.2,
+    "text": "projeta a seta nesse eixo e o seno no eixo vertical."
+  },
+  {
+    "start": 273.8,
+    "end": 277.7,
+    "text": "A tangente é a razão seno sobre cosseno, quando o cosseno é diferente de zero."
+  },
+  {
+    "start": 278.4,
+    "end": 282.4,
+    "text": "Se o ângulo for marcado em relação à vertical, descubra novamente qual cateto"
+  },
+  {
+    "start": 282.4,
+    "end": 283,
+    "text": "é adjacente."
+  },
+  {
+    "start": 283.6,
+    "end": 287.4,
+    "text": "R maiúsculo pode significar raio, alcance ou resultante."
+  },
+  {
+    "start": 288,
+    "end": 290.8,
+    "text": "Leia a definição no enunciado e observe se há seta."
+  },
+  {
+    "start": 291.2,
+    "end": 294.4,
+    "text": "Em dinâmica, m é a massa, medida em quilogramas."
+  },
+  {
+    "start": 295,
+    "end": 297.2,
+    "text": "F é força, medida em newtons."
+  },
+  {
+    "start": 297.8,
+    "end": 299.9,
+    "text": "P marca o peso que aponta para baixo."
+  },
+  {
+    "start": 300.5,
+    "end": 303,
+    "text": "N é a normal perpendicular à superfície."
+  },
+  {
+    "start": 303.7,
+    "end": 307.2,
+    "text": "T maiúsculo costuma indicar tração que puxa na direção do fio."
+  },
+  {
+    "start": 308,
+    "end": 310.5,
+    "text": "ΣF⃗ é a soma vetorial das forças."
+  },
+  {
+    "start": 310.8,
+    "end": 313.6,
+    "text": "Sua resultante é igual à massa vezes a aceleração."
+  },
+  {
+    "start": 314.4,
+    "end": 319.2,
+    "text": "Em energia, K é a energia cinética, metade da massa vezes a rapidez ao quadrado."
+  },
+  {
+    "start": 319.9,
+    "end": 324.7,
+    "text": "U é a potencial gravitacional, massa vezes g vezes altura em relação ao nível"
+  },
+  {
+    "start": 324.7,
+    "end": 325.2,
+    "text": "escolhido."
+  },
+  {
+    "start": 325.9,
+    "end": 328,
+    "text": "A energia mecânica é a soma das duas."
+  },
+  {
+    "start": 328.6,
+    "end": 332.1,
+    "text": "O trabalho de uma força constante é o produto escalar da força pelo"
+  },
+  {
+    "start": 332.1,
+    "end": 334,
+    "text": "deslocamento e se mede em joules."
+  },
+  {
+    "start": 334.8,
+    "end": 338.8,
+    "text": "Em trajetórias circulares, a componente centrípeta aponta ao centro e tem"
+  },
+  {
+    "start": 338.8,
+    "end": 341.1,
+    "text": "módulo rapidez ao quadrado sobre o raio."
+  },
+  {
+    "start": 341.8,
+    "end": 343.3,
+    "text": "A tangencial muda a rapidez."
+  },
+  {
+    "start": 344.1,
+    "end": 349,
+    "text": "Nas figuras da prova, ele pode indicar o comprimento do fio, h a altura e d"
+  },
+  {
+    "start": 349,
+    "end": 350.4,
+    "text": "ou c a base da rampa."
+  },
+  {
+    "start": 350.8,
+    "end": 352.38,
+    "text": "Todas são medidas em metros."
+  }
+]

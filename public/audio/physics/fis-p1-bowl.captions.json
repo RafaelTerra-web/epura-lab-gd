@@ -1,0 +1,97 @@
+[
+  {
+    "start": 0,
+    "end": 2.9,
+    "text": "Uma vasilha sem atrito tem raio 2 metros."
+  },
+  {
+    "start": 3.28,
+    "end": 7.54,
+    "text": "Um bloco de 1 quilograma sai do repouso na borda e é observado no outro lado,"
+  },
+  {
+    "start": 7.64,
+    "end": 10,
+    "text": "num ponto que faz 30 graus com a vertical pra baixo."
+  },
+  {
+    "start": 10.38,
+    "end": 14.6,
+    "text": "O fundo é o nível zero. A ideia é a mesma do pêndulo, com a normal apontando"
+  },
+  {
+    "start": 14.6,
+    "end": 18.88,
+    "text": "para o centro, em vez de uma tração. Na direção radial pra dentro, some a"
+  },
+  {
+    "start": 18.88,
+    "end": 21.04,
+    "text": "normal e subtraia a projeção do peso."
+  },
+  {
+    "start": 21.5,
+    "end": 25.16,
+    "text": "Na direção tangencial, só o peso contribui, ele aponta para o fundo."
+  },
+  {
+    "start": 25.74,
+    "end": 30.48,
+    "text": "No ponto A, a altura é 2 vezes 1 menos cosseno de 30, cerca de"
+  },
+  {
+    "start": 30.48,
+    "end": 32.04,
+    "text": "0,27 metros."
+  },
+  {
+    "start": 32.7,
+    "end": 34.84,
+    "text": "A energia inicial é 20 joules."
+  },
+  {
+    "start": 35.56,
+    "end": 40.34,
+    "text": "A conservação de energia dá rapidez ao quadrado igual a 2 gr cosseno de"
+  },
+  {
+    "start": 40.34,
+    "end": 42.68,
+    "text": "teta, cerca de 34,64."
+  },
+  {
+    "start": 43.62,
+    "end": 46.86,
+    "text": "A componente centrípeta vale cerca de 17,32."
+  },
+  {
+    "start": 47.8,
+    "end": 51.84,
+    "text": "A normal é a soma desse valor vezes a massa com a componente contrária do"
+  },
+  {
+    "start": 51.84,
+    "end": 54.14,
+    "text": "peso, 8,66 N."
+  },
+  {
+    "start": 54.92,
+    "end": 57.04,
+    "text": "Isso dá 25,98 N."
+  },
+  {
+    "start": 58.02,
+    "end": 61.78,
+    "text": "No fundo, v² vale 40 e a normal é 30 N."
+  },
+  {
+    "start": 62.58,
+    "end": 67.24,
+    "text": "Compare com a semiesfera externa. Na vasilha, a normal aponta para dentro, lá"
+  },
+  {
+    "start": 67.24,
+    "end": 70.68,
+    "text": "fora aponta para fora. Escreva o sinal a partir da figura."
+  }
+]

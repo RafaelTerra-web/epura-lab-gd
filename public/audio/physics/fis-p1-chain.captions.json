@@ -1,0 +1,107 @@
+[
+  {
+    "start": 0,
+    "end": 4.52,
+    "text": "Três elos verticais têm massas 1, 2 e 1 kg do topo para a base."
+  },
+  {
+    "start": 5.04,
+    "end": 7.78,
+    "text": "Uma força de 52 N puxa a corrente para cima."
+  },
+  {
+    "start": 8.42,
+    "end": 11.5,
+    "text": "Adote o sentido para cima como positivo e g igual a 10."
+  },
+  {
+    "start": 12.56,
+    "end": 15.96,
+    "text": "Primeiro, isole o conjunto, desenhando só as forças que atravessam a"
+  },
+  {
+    "start": 15.96,
+    "end": 16.38,
+    "text": "fronteira."
+  },
+  {
+    "start": 17.06,
+    "end": 20.8,
+    "text": "O peso total é 40 N para baixo, logo a resultante é 12 para cima."
+  },
+  {
+    "start": 21.42,
+    "end": 25.72,
+    "text": "Divida pelos 4 kg e encontre a aceleração de 3 m por segundo ao quadrado."
+  },
+  {
+    "start": 25.72,
+    "end": 29.62,
+    "text": "Para achar a força entre o elo do meio e o de baixo, isole o de baixo."
+  },
+  {
+    "start": 30.34,
+    "end": 33.28,
+    "text": "A força do elo do meio para cima, menos 10, é igual a 3."
+  },
+  {
+    "start": 33.74,
+    "end": 35.62,
+    "text": "Portanto, são 13 N para cima."
+  },
+  {
+    "start": 36.44,
+    "end": 40.04,
+    "text": "Pela terceira lei, o elo de baixo puxa o do meio com 13 N para baixo."
+  },
+  {
+    "start": 40.66,
+    "end": 44.4,
+    "text": "Para interação entre os dois elos de cima, isole os dois elos inferiores como"
+  },
+  {
+    "start": 44.4,
+    "end": 44.8,
+    "text": "conjunto."
+  },
+  {
+    "start": 45.44,
+    "end": 46.14,
+    "text": "São 3 kg,"
+  },
+  {
+    "start": 46.74,
+    "end": 49.06,
+    "text": "peso de 30 N, e aceleração 3."
+  },
+  {
+    "start": 49.88,
+    "end": 54.48,
+    "text": "A força do elo de cima sobre o do meio vale 30 mais 9, ou 39 N"
+  },
+  {
+    "start": 54.48,
+    "end": 55.18,
+    "text": "para cima."
+  },
+  {
+    "start": 55.96,
+    "end": 58.3,
+    "text": "Substitua na equação do elo de cima e confira."
+  },
+  {
+    "start": 58.8,
+    "end": 61.44,
+    "text": "52 menos 10 menos 39 dá 3."
+  },
+  {
+    "start": 62.02,
+    "end": 64.96,
+    "text": "Troque as massas do meio e de baixo. A aceleração não muda."
+  },
+  {
+    "start": 65.58,
+    "end": 67.14,
+    "text": "Qual das forças internas muda?"
+  }
+]

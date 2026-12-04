@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import ts from "typescript";
 
 export function loadEnvLocal() {
@@ -219,7 +220,8 @@ async function fetchScenePcm(apiKey, scriptText, model) {
         continue;
       }
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 260)}`);
+        const details = await res.json().catch(() => null);
+        throw new Error(`Gemini TTS: HTTP ${res.status} ${details?.error?.status ?? ""}`);
       }
       const j = await res.json();
       const inline = j.candidates?.[0]?.content?.parts?.find(
@@ -256,6 +258,7 @@ export async function runEpisodeTtsBuild({
   outSubdir,
   audioBaseUrl,
   bannerTitle,
+  useSegmentCache = false,
 }) {
   loadEnvLocal();
   const episodes = extractEpisodesFromTs({ tsFilePath, exportName, idField });
@@ -296,6 +299,8 @@ export async function runEpisodeTtsBuild({
   const onlyArg = process.argv.find((a) => a.startsWith("--only="));
   const onlyId = onlyArg ? onlyArg.split("=")[1] : null;
   const force = process.argv.includes("--force");
+  const cacheDir = path.resolve(".tts-cache", outSubdir);
+  if (useSegmentCache) fs.mkdirSync(cacheDir, { recursive: true });
 
   for (const ep of episodes) {
     if (onlyId && ep.id !== onlyId) continue;
@@ -314,8 +319,23 @@ export async function runEpisodeTtsBuild({
 
     for (let i = 0; i < ep.scenes.length; i++) {
       const sc = ep.scenes[i];
-      const pcm = await fetchScenePcm(apiKey, sc.script, model);
-      await sleep(5500);
+      const hash = createHash("sha256").update(JSON.stringify([model, "Charon", sampleRate, sc.script])).digest("hex");
+      const cachedSegment = path.join(cacheDir, `${hash}.pcm`);
+      let pcm = useSegmentCache && !force && fs.existsSync(cachedSegment)
+        ? fs.readFileSync(cachedSegment)
+        : null;
+      if (!pcm || pcm.length < bytesPerSec / 2 || pcm.length % 2 !== 0) {
+        pcm = await fetchScenePcm(apiKey, sc.script, model);
+        if (pcm.length < bytesPerSec / 2 || pcm.length % 2 !== 0) {
+          throw new Error(`Segmento de áudio inválido: ${ep.id}/${sc.id}`);
+        }
+        if (useSegmentCache) {
+          const temp = `${cachedSegment}.${process.pid}.tmp`;
+          fs.writeFileSync(temp, pcm);
+          fs.renameSync(temp, cachedSegment);
+        }
+        await sleep(5500);
+      }
       const scDur = pcm.length / bytesPerSec;
       const startSec = Number(cursorSec.toFixed(3));
       cursorSec += scDur;
@@ -342,10 +362,13 @@ export async function runEpisodeTtsBuild({
     const totalPcm = Buffer.concat(pcmChunks);
     const tmpPcm = path.join(outDir, `${ep.id}.tmp.pcm`);
     fs.writeFileSync(tmpPcm, totalPcm);
-    execFileSync(pythonExe, [encoderScript, tmpPcm, outMp3, String(sampleRate)], {
-      stdio: "inherit",
-    });
-    fs.unlinkSync(tmpPcm);
+    try {
+      execFileSync(pythonExe, [encoderScript, tmpPcm, outMp3, String(sampleRate)], {
+        stdio: "inherit",
+      });
+    } finally {
+      fs.unlinkSync(tmpPcm);
+    }
 
     const mp3SizeKb = Math.round(fs.statSync(outMp3).size / 1024);
     const totalDuration = Number((totalPcm.length / bytesPerSec).toFixed(2));

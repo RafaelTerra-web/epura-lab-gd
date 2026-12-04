@@ -1,0 +1,107 @@
+[
+  {
+    "start": 0,
+    "end": 4.7,
+    "text": "O enunciado dá x de t igual a 2t e y de t igual a 4t ao"
+  },
+  {
+    "start": 4.7,
+    "end": 7.2,
+    "text": "quadrado menos t ao cubo em metros."
+  },
+  {
+    "start": 7.7,
+    "end": 9,
+    "text": "Adotamos a origem no solo."
+  },
+  {
+    "start": 9.7,
+    "end": 11.4,
+    "text": "Primeiro derive termo a termo."
+  },
+  {
+    "start": 11.9,
+    "end": 13.8,
+    "text": "A derivada de 2t vale 2."
+  },
+  {
+    "start": 14.1,
+    "end": 19,
+    "text": "Na vertical 4 x 2 dá 8t e o termo ao cubo vira -3t"
+  },
+  {
+    "start": 19,
+    "end": 19.5,
+    "text": "ao quadrado."
+  },
+  {
+    "start": 20.1,
+    "end": 24.8,
+    "text": "Derivando outra vez obtemos 0 na horizontal e 8 - 6t na"
+  },
+  {
+    "start": 24.8,
+    "end": 27.2,
+    "text": "vertical em metros por segundo ao quadrado."
+  },
+  {
+    "start": 27.8,
+    "end": 31.7,
+    "text": "Entre 0 e 1 segundo o deslocamento é (2; 3) m."
+  },
+  {
+    "start": 32.3,
+    "end": 36.7,
+    "text": "Como o intervalo dura 1 segundo a velocidade média tem componentes 2 e 3."
+  },
+  {
+    "start": 37.2,
+    "end": 41.6,
+    "text": "A velocidade vertical passa de 0 para 5, então a aceleração média tem"
+  },
+  {
+    "start": 41.6,
+    "end": 45.3,
+    "text": "componentes 0 e 5. Para achar o máximo fatore vᵧ."
+  },
+  {
+    "start": 45.8,
+    "end": 47.7,
+    "text": "t × (8 − 3t)."
+  },
+  {
+    "start": 48.3,
+    "end": 50.9,
+    "text": "O instante positivo é 8/3 de segundo."
+  },
+  {
+    "start": 51.5,
+    "end": 55,
+    "text": "A altura cresce antes dele e decresce depois, é o máximo."
+  },
+  {
+    "start": 55.4,
+    "end": 60.4,
+    "text": "Substitua 8/3 em y e obtenha 256/27 m."
+  },
+  {
+    "start": 60.7,
+    "end": 65.5,
+    "text": "Para o solo escreva y como t² × (4 − t)."
+  },
+  {
+    "start": 66,
+    "end": 70.2,
+    "text": "Zero marca a saída, a raiz 4 segundos marca o impacto na posição"
+  },
+  {
+    "start": 70.3,
+    "end": 71.7,
+    "text": "8,0 m."
+  },
+  {
+    "start": 72.2,
+    "end": 76.4,
+    "text": "Agora troque 4 por 6 no termo quadrático e refaça os cinco passos."
+  }
+]

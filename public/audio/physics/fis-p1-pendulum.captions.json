@@ -1,0 +1,92 @@
+[
+  {
+    "start": 0,
+    "end": 4.32,
+    "text": "Uma bolinha de 2 kg pendurada em um fio de 1 metro sai do repouso com o fio"
+  },
+  {
+    "start": 4.32,
+    "end": 4.64,
+    "text": "na horizontal."
+  },
+  {
+    "start": 5.42,
+    "end": 9.08,
+    "text": "Vamos estudar o instante em que o fio faz 60 graus com a vertical para baixo."
+  },
+  {
+    "start": 9.52,
+    "end": 10.5,
+    "text": "Use g igual a 10."
+  },
+  {
+    "start": 11.66,
+    "end": 15.04,
+    "text": "Desenhe o peso para baixo e a tração em direção ao ponto de suspensão."
+  },
+  {
+    "start": 15.56,
+    "end": 19.24,
+    "text": "Escolha o eixo radial para dentro. O peso aponta parcialmente no sentido"
+  },
+  {
+    "start": 19.24,
+    "end": 24.2,
+    "text": "oposto, então tração menos peso vezes cos θ é igual a massa vezes a"
+  },
+  {
+    "start": 24.2,
+    "end": 28.54,
+    "text": "rapidez ao quadrado sobre o comprimento. Na direção tangencial para o fundo,"
+  },
+  {
+    "start": 28.94,
+    "end": 32.32,
+    "text": "a componente do peso é positiva e vale mg sen θ."
+  },
+  {
+    "start": 32.78,
+    "end": 35.06,
+    "text": "O ponto de partida está 1 metro acima do fundo."
+  },
+  {
+    "start": 35.92,
+    "end": 40.64,
+    "text": "No ponto A, a altura é L vezes 1 menos cosseno de 60 graus, ou meio metro."
+  },
+  {
+    "start": 41.28,
+    "end": 45.44,
+    "text": "A energia mecânica vale 20 joules no início e continua valendo 20 em A."
+  },
+  {
+    "start": 46.06,
+    "end": 49.08,
+    "text": "A queda de meio metro dá rapidez ao quadrado igual a 10."
+  },
+  {
+    "start": 49.64,
+    "end": 54.2,
+    "text": "Assim, a aceleração centrípeta vale 10 e a tração é 20 mais 10, ou 30 N."
+  },
+  {
+    "start": 54.2,
+    "end": 58.98,
+    "text": "No fundo, a queda é 1 metro, rapidez igual à raiz de 20 e"
+  },
+  {
+    "start": 58.98,
+    "end": 60.04,
+    "text": "tração de 60 N."
+  },
+  {
+    "start": 60.96,
+    "end": 65,
+    "text": "Se o desenho medir 30 graus com a horizontal, o ponto é o mesmo, converta"
+  },
+  {
+    "start": 65,
+    "end": 65.58,
+    "text": "primeiro o ângulo."
+  }
+]

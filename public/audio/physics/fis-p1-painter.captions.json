@@ -1,0 +1,87 @@
+[
+  {
+    "start": 0,
+    "end": 4.42,
+    "text": "Um pintor de 80 quilogramas sobre uma plataforma de 40 quilogramas puxa uma"
+  },
+  {
+    "start": 4.42,
+    "end": 8.32,
+    "text": "corda ideal para subir com aceleração de meio metro por segundo ao quadrado."
+  },
+  {
+    "start": 8.84,
+    "end": 11.5,
+    "text": "A outra ponta está presa à plataforma, g vale dez."
+  },
+  {
+    "start": 12.16,
+    "end": 16.5,
+    "text": "Primeiro, isole o pintor. Desenhe o peso de 800 N para baixo, a normal da"
+  },
+  {
+    "start": 16.5,
+    "end": 19.14,
+    "text": "plataforma para cima e a tração da corda para cima."
+  },
+  {
+    "start": 19.6,
+    "end": 24.34,
+    "text": "Isole a plataforma. Seu peso de 400 e a força do pintor apontam para baixo."
+  },
+  {
+    "start": 24.62,
+    "end": 26,
+    "text": "a tração aponta para cima."
+  },
+  {
+    "start": 26.68,
+    "end": 29.06,
+    "text": "Com o eixo positivo para cima, a primeira equação é."
+  },
+  {
+    "start": 29.06,
+    "end": 32.54,
+    "text": "Tração mais normal, menos 800, igual a 40."
+  },
+  {
+    "start": 33.04,
+    "end": 36.74,
+    "text": "A segunda é tração menos normal, menos 400, igual a 20."
+  },
+  {
+    "start": 37.14,
+    "end": 41.32,
+    "text": "Some as duas. As forças de contato se cancelam internamente e as duas trações"
+  },
+  {
+    "start": 41.32,
+    "end": 45.58,
+    "text": "permanecem. Duas vezes a tração, menos 1200, é igual a 60."
+  },
+  {
+    "start": 46.08,
+    "end": 49.44,
+    "text": "A tração vale 630 N. Retorne a primeira equação."
+  },
+  {
+    "start": 49.94,
+    "end": 54.16,
+    "text": "A normal vale 840, menos 630, ou 210 N."
+  },
+  {
+    "start": 54.7,
+    "end": 57.32,
+    "text": "Na plataforma ela tem o mesmo módulo e aponta para baixo."
+  },
+  {
+    "start": 57.32,
+    "end": 59.42,
+    "text": "Confira substituindo na segunda equação."
+  },
+  {
+    "start": 59.84,
+    "end": 64.44,
+    "text": "Tente agora com 70 kg de pintor e 30 kg de plataforma mantendo a aceleração."
+  }
+]

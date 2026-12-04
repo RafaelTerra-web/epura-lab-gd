@@ -1,0 +1,97 @@
+[
+  {
+    "start": 0,
+    "end": 4.8,
+    "text": "Um bloco de 1 kg parte do repouso num trilho sem atrito e entra por baixo num"
+  },
+  {
+    "start": 4.8,
+    "end": 5.92,
+    "text": "loop de raio 2 m."
+  },
+  {
+    "start": 6.72,
+    "end": 9.1,
+    "text": "A altura inicial é 6 m acima do fundo."
+  },
+  {
+    "start": 9.82,
+    "end": 13.88,
+    "text": "No quadrante superior, o ponto A faz 60 graus com a vertical para cima."
+  },
+  {
+    "start": 14.58,
+    "end": 18.84,
+    "text": "A altura de A vale R mais R vezes o cosseno do ângulo, ou 3 m."
+  },
+  {
+    "start": 19.7,
+    "end": 22.18,
+    "text": "Desenhe a normal para o centro e o peso para baixo."
+  },
+  {
+    "start": 22.7,
+    "end": 26,
+    "text": "Na direção radial para dentro, ambas as projeções são positivas."
+  },
+  {
+    "start": 26.9,
+    "end": 29.3,
+    "text": "No topo da rampa, a energia é 60 joules."
+  },
+  {
+    "start": 29.3,
+    "end": 33.16,
+    "text": "em A, 30 são potenciais e os outros 30 são cinéticos."
+  },
+  {
+    "start": 33.8,
+    "end": 38.64,
+    "text": "v² vale 60. Divida pelo raio para achar aceleração centrípita de 30."
+  },
+  {
+    "start": 39.38,
+    "end": 43.32,
+    "text": "A tangencial tem módulo g sen 60°, cerca de 8,66."
+  },
+  {
+    "start": 44.38,
+    "end": 48.42,
+    "text": "Na equação radial, a normal é 30 menos 5, então 25 N."
+  },
+  {
+    "start": 49.24,
+    "end": 53.04,
+    "text": "Se a partida fosse de 2 raios de altura, encontre onde a normal zera."
+  },
+  {
+    "start": 53.72,
+    "end": 57.84,
+    "text": "A energia dá v² igual a 2gR vezes 1 menos cosseno."
+  },
+  {
+    "start": 57.84,
+    "end": 62.44,
+    "text": "Com a segunda lei, o cosseno é 2 terços, cerca de 48 graus da vertical."
+  },
+  {
+    "start": 63.5,
+    "end": 67.4,
+    "text": "Para completar no limite, a normal deve chegar a zero apenas no topo."
+  },
+  {
+    "start": 67.92,
+    "end": 72.12,
+    "text": "Ali, a rapidez ao quadrado tem de ser gR, somando a altura do topo e a"
+  },
+  {
+    "start": 72.12,
+    "end": 75.4,
+    "text": "altura equivalente à energia cinética, dá cinco meios do raio."
+  },
+  {
+    "start": 75.84,
+    "end": 77.94,
+    "text": "Para dois metros de raio, são cinco metros."
+  }
+]
