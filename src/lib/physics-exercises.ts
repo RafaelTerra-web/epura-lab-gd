@@ -163,7 +163,7 @@ export const PHYSICS_EXERCISES: PhysicsExercise[] = [
     explanation:
       "Δr⃗ = (5−1, 2−3) = (4, −1). Dividindo por Δt = 2 s obtemos (4/2, −1/2) = (2, −0,5)!",
     xp: 25,
-    labState: { ...DEFAULT_PHYSICS_LAB_STATE, subMode: "planar2d", planarPresetId: "board-curve" },
+    labState: { ...DEFAULT_PHYSICS_LAB_STATE, subMode: "planar2d", planarPresetId: "board-curve", planarT: 2, planarT1: 1, planarT2: 3 },
   },
   {
     id: "fv-2",
@@ -182,6 +182,62 @@ export const PHYSICS_EXERCISES: PhysicsExercise[] = [
       "Derivando X: 40t → 40 → 0. Derivando Y: −5t²+30t → −10t+30 → −10.",
     xp: 25,
     labState: { ...DEFAULT_PHYSICS_LAB_STATE, subMode: "planar2d", planarPresetId: "p1-q11" },
+  },
+  {
+    id: "fv-3",
+    track: "fis_vetores2d",
+    badge: "1 · Deslocamento não é distância",
+    prompt: "Um carrinho parte de (0, 0), anda 3 m para leste e depois 4 m para norte. Qual é o módulo do deslocamento e qual é a distância percorrida?",
+    options: ["7 m e 5 m", "5 m e 7 m", "7 m e 7 m", "5 m e 5 m"],
+    correctIndex: 1,
+    hint: "Desenhe os dois trechos e ligue o começo ao fim com uma única seta.",
+    explanation:
+      "O deslocamento é (3, 4) m e seu módulo é √(3² + 4²) = 5 m. A distância acompanha o caminho, então vale 3 + 4 = 7 m.",
+    xp: 25,
+  },
+  {
+    id: "fv-4",
+    track: "fis_vetores2d",
+    badge: "2 · Velocidade média vs. instantânea",
+    prompt: "Para r⃗(t) = (40t, −5t² + 30t) em metros, compare a velocidade média de t = 1 s a t = 3 s com a velocidade instantânea em t = 3 s. Quais são os vetores, nessa ordem?",
+    options: ["(40, 0) e (40, 10) m/s", "(80, 20) e (40, 0) m/s", "(40, 10) e (40, 0) m/s", "(40, 10) e (0, 0) m/s"],
+    correctIndex: 2,
+    hint: "A média usa as duas posições e Δt = 2 s. A instantânea usa a derivada em t = 3 s.",
+    explanation:
+      "r⃗(1) = (40, 25) e r⃗(3) = (120, 45). Logo, v⃗_méd = (80, 20)/2 = (40, 10) m/s. Já v⃗(t) = (40, −10t + 30), então v⃗(3) = (40, 0) m/s.",
+    xp: 30,
+    labState: { ...DEFAULT_PHYSICS_LAB_STATE, subMode: "planar2d", planarPresetId: "p1-q11", planarT: 3, planarT1: 1, planarT2: 3 },
+  },
+  {
+    id: "fv-5",
+    track: "fis_vetores2d",
+    badge: "3 · Sinais e rapidez",
+    prompt: "Na curva r⃗(t) = (2t − 1, −1,5t² + 5,5t − 1), em metros, compare v⃗(1) e v⃗(3). Em qual instante o módulo da velocidade é maior?",
+    options: ["Em 1 s, porque a componente vertical é positiva.", "Os módulos são iguais, porque vₓ é constante.", "Em 1 s, porque a aceleração vertical é negativa.", "Em 3 s, porque |vᵧ(3)| > |vᵧ(1)| e vₓ é o mesmo."],
+    correctIndex: 3,
+    hint: "Use o módulo √(vₓ² + vᵧ²). O sinal de vᵧ indica sentido, não rapidez.",
+    explanation:
+      "v⃗(1) = (2; 2,5) m/s e v⃗(3) = (2; −3,5) m/s. Como 2² + 3,5² > 2² + 2,5², a rapidez em 3 s é maior, mesmo com vᵧ negativa.",
+    xp: 30,
+    labState: { ...DEFAULT_PHYSICS_LAB_STATE, subMode: "planar2d", planarPresetId: "board-curve", planarT: 3, planarT1: 1, planarT2: 3 },
+  },
+  {
+    id: "fv-6",
+    track: "fis_vetores2d",
+    badge: "4 · Aceleração e variação da rapidez",
+    prompt: "Um projétil segue r⃗(t) = (40t, −5t² + 30t), em metros. Em t = 3 s, o que acontece com sua rapidez instantânea e sua aceleração?",
+    options: [
+      "A rapidez é 40 m/s, sua taxa de variação é zero e a aceleração é (0, −10) m/s².",
+      "A rapidez e a aceleração são ambas zero.",
+      "A rapidez é 40 m/s, sua taxa de variação é −10 m/s² e a aceleração é (0, −10) m/s².",
+      "A rapidez é zero, mas a aceleração é (0, −10) m/s².",
+    ],
+    correctIndex: 0,
+    hint: "No topo, v⃗ é horizontal e a⃗ vertical. Só a componente da aceleração paralela a v⃗ muda a rapidez naquele instante.",
+    explanation:
+      "Em 3 s, v⃗ = (40, 0) m/s e a⃗ = (0, −10) m/s². A rapidez é 40 m/s e, como v⃗ · a⃗ = 0, sua taxa naquele instante é zero. A aceleração muda a direção de v⃗.",
+    xp: 35,
+    labState: { ...DEFAULT_PHYSICS_LAB_STATE, subMode: "planar2d", planarPresetId: "p1-q11", planarT: 3, planarT1: 1, planarT2: 3 },
   },
   /* Track 5: Simulado Lista P1 UERJ */
   {
@@ -218,7 +274,7 @@ export const PHYSICS_EXERCISES: PhysicsExercise[] = [
     explanation:
       "a(t) = (6t, −10). Em t=0, v=(0,20); em t=2, v=(12,0). Logo a_méd = (12/2, −20/2) = (6, −10)!",
     xp: 35,
-    labState: { ...DEFAULT_PHYSICS_LAB_STATE, subMode: "planar2d", planarPresetId: "p1-q09", planarT: 2 },
+    labState: { ...DEFAULT_PHYSICS_LAB_STATE, subMode: "planar2d", planarPresetId: "p1-q09", planarT: 2, planarT1: 0, planarT2: 2 },
   },
   {
     id: "fp-3",

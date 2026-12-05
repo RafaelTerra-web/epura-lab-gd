@@ -20,6 +20,7 @@ Estúdio interativo para as disciplinas iniciais de Engenharia da **UERJ**, comb
 - **9 Videoaulas Motion + Ilustrações & Sprites Animados**:
   - Referencial (ônibus animado na avenida), **Usain Bolt nos 100m (9,58 s)** com sprite de corrida 4 quadros em sincronia com $v(t)$, limite $\Delta t \to 0$, Triângulo de Pascal e prova de $x = t^n \Rightarrow v = n t^{n-1}$, **Derivação Bem Mastigada** (constantes, soma, frações negativas e raízes), Aceleração $x \to v \to a$, Movimento Plano 2D ("lanternas") e **Exercício "Top 10"** $\vec{r}(t) = (40t, -5t^2 + 30t)$.
 - **Listas P1 (18 Q) & P2 (15 Q) de Outra Turma — 33 Questões**: resolução completa passo a passo com 24 diagramas técnicos SVG, filtro *"Só conteúdo já visto até a Aula 3"* e botões *"Abrir no Lab 2D"*.
+- **Praticar → Vetores 2D**: treino com dicas e explicações sobre deslocamento, distância, velocidade média e instantânea, rapidez e aceleração; exemplos selecionados abrem no simulador com os tempos do enunciado.
 - **Simulador Interativo de Física (`PhysicsLabStudio`)**: Corrida de Usain Bolt em tempo real, Derivador Simbólico passo a passo com gráficos empilhados $(x, v, a)$ e Simulador 2D Vetorial.
 
 ## Rodando Localmente
