@@ -32,6 +32,9 @@ import {
   DEFAULT_PHYSICS_LAB_STATE,
   PhysicsLabState,
 } from "@/lib/physics-math";
+import { PHYSICS_VIDEO_IDS, physicsSceneStart } from "@/lib/physics-video-timings";
+import { evaluateRoadmap, mergeP1Attempts, P1_INTRO_EPISODE, p1AttemptKey, recommendPhysicsNode, ROADMAP_NODE_BY_ID, type P1Attempt } from "@/lib/physics-roadmap";
+import { PhysicsGlossary } from "./physics/PhysicsGlossary";
 import type {
   ActiveExerciseContext,
   ActiveVideoContext,
@@ -150,15 +153,19 @@ const PhysicsGuideView = dynamic(
   () => import("./physics/PhysicsGuideView").then((m) => m.PhysicsGuideView),
   { loading: () => <ViewLoadingSkeleton label="Carregando Guia de Física..." /> }
 );
+const PhysicsRoadmap = dynamic(
+  () => import("./physics/PhysicsRoadmap").then((m) => m.PhysicsRoadmap),
+  { loading: () => <ViewLoadingSkeleton label="Carregando a trilha de Física..." /> }
+);
 
 type SubjectId = "hub" | "gd" | "calc1" | "fis1";
 type SectionId = "lab" | "epura_list" | "lessons" | "practice" | "kit";
 type CalcSectionId = "list" | "lab" | "lessons" | "practice" | "syllabus";
-type FisSectionId = "videos" | "exam_lists" | "lab" | "practice" | "guide";
+type FisSectionId = "roadmap" | "videos" | "exam_lists" | "lab" | "practice" | "guide";
 
 const GD_SECTIONS: SectionId[] = ["lab", "epura_list", "lessons", "practice", "kit"];
 const CALC_SECTIONS: CalcSectionId[] = ["list", "lab", "lessons", "practice", "syllabus"];
-const FIS_SECTIONS: FisSectionId[] = ["videos", "exam_lists", "lab", "practice", "guide"];
+const FIS_SECTIONS: FisSectionId[] = ["roadmap", "videos", "exam_lists", "lab", "practice", "guide"];
 
 const SECTION_LABELS: Record<SubjectKey, Record<string, string>> = {
   gd: {
@@ -176,7 +183,8 @@ const SECTION_LABELS: Record<SubjectKey, Record<string, string>> = {
     syllabus: "Ementa & Critérios de Nota",
   },
   fis1: {
-    videos: "9 Aulas Motion (Bolt, Derivação & 2D)",
+    roadmap: "Do zero à prova",
+    videos: "Videoaulas de Física",
     exam_lists: "Listas P1 & P2 Resolvidas (33 Questões)",
     lab: "Lab Interativo (Bolt, Derivada & 2D)",
     practice: "Arena de Prática & Simulado P1",
@@ -219,7 +227,10 @@ export function EpuraLabApp() {
   const [calcMotionInitialEpId, setCalcMotionInitialEpId] = useState<string | null>(null);
   const [calcLabState, setCalcLabState] = useState<CalcLabState>(DEFAULT_CALC_LAB_STATE);
 
-  const [fisSection, setFisSection] = useState<FisSectionId>("videos");
+  const [fisSection, setFisSection] = useState<FisSectionId>("roadmap");
+  const [fisRoadmapNode, setFisRoadmapNode] = useState<string | null>(null);
+  const [fisGlossaryOpen, setFisGlossaryOpen] = useState(false);
+  const fisRoadmapScroll = useRef(0);
   const [fisLabState, setFisLabState] = useState<PhysicsLabState>(
     DEFAULT_PHYSICS_LAB_STATE
   );
@@ -381,6 +392,15 @@ export function EpuraLabApp() {
       setActiveSubject("fis1");
       if (tabParam && FIS_SECTIONS.includes(tabParam as FisSectionId)) {
         setFisSection(tabParam as FisSectionId);
+      }
+      const node = params.get("etapa");
+      if (node && ROADMAP_NODE_BY_ID.has(node)) setFisRoadmapNode(node);
+      const episode = params.get("aula");
+      const scene = params.get("capitulo");
+      if (tabParam === "videos" && episode && PHYSICS_VIDEO_IDS.includes(episode)) {
+        setFisInitialEpisodeId(episode);
+        const at = scene ? physicsSceneStart(episode, scene) : undefined;
+        if (at !== undefined) setVideoSeekCommand({ playerId: "fis_motion", episodeId: episode, timeSec: at, seq: Date.now() });
       }
     }
 
@@ -573,6 +593,12 @@ export function EpuraLabApp() {
       params.set("disciplina", activeSubject);
       params.set("aba", currentSection);
     }
+    if (activeSubject === "fis1" && fisRoadmapNode) params.set("etapa", fisRoadmapNode);
+    else params.delete("etapa");
+    if (activeSubject !== "fis1" || fisSection !== "videos") {
+      params.delete("aula");
+      params.delete("capitulo");
+    }
     const nextSearch = params.toString();
     const targetUrl =
       window.location.pathname + (nextSearch ? `?${nextSearch}` : "") + window.location.hash;
@@ -604,7 +630,7 @@ export function EpuraLabApp() {
         return next;
       });
     }
-  }, [activeSubject, authLoading, authUser?.sub, calcSection, fisSection, hydrated, loadedProgressUser, section]);
+  }, [activeSubject, authLoading, authUser?.sub, calcSection, fisRoadmapNode, fisSection, hydrated, loadedProgressUser, section]);
 
   // Sync dark class & sound effects preference
   const dark = progress.preferences.theme === "blueprint";
@@ -806,13 +832,40 @@ export function EpuraLabApp() {
     }
   }, []);
 
-  const handleJumpToPhysicsEpisode = (episodeId: string) => {
+  const handleJumpToPhysicsEpisode = (episodeId: string, sceneId?: string) => {
     setFisInitialEpisodeId(episodeId);
     setActiveSubject("fis1");
     setFisSection("videos");
     if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("disciplina", "fis1");
+      url.searchParams.set("aba", "videos");
+      url.searchParams.set("aula", episodeId);
+      if (sceneId) url.searchParams.set("capitulo", sceneId);
+      else url.searchParams.delete("capitulo");
+      window.history.replaceState(null, "", url);
+      const at = sceneId ? physicsSceneStart(episodeId, sceneId) : undefined;
+      if (at !== undefined) setVideoSeekCommand({ playerId: "fis_motion", episodeId, timeSec: at, seq: Date.now() });
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
+  };
+
+  const handleP1Attempt = useCallback((attempts: P1Attempt[]) => {
+    setProgress((previous) => ({
+      ...previous,
+      fisP1Attempts: mergeP1Attempts(previous.fisP1Attempts ?? {}, Object.fromEntries(attempts.map((attempt) => [p1AttemptKey(attempt), attempt]))),
+    }));
+  }, []);
+
+  const openFisGlossaryChapter = (scene: string) => {
+    setFisGlossaryOpen(false);
+    if (fisSection === "roadmap") fisRoadmapScroll.current = window.scrollY;
+    handleJumpToPhysicsEpisode(P1_INTRO_EPISODE, scene);
+  };
+
+  const returnToPhysicsRoadmap = () => {
+    setFisSection("roadmap");
+    window.requestAnimationFrame(() => window.scrollTo({ top: fisRoadmapScroll.current }));
   };
 
   const handleJumpToCalcQ05 = () => {
@@ -1267,6 +1320,8 @@ export function EpuraLabApp() {
     const recentMistakes = (progress.recentMistakes ?? [])
       .slice(0, 5)
       .map(({ topicKey, itemId, summary }) => ({ topicKey, itemId, summary }));
+    const fisRoadmap = subj === "fis1" ? evaluateRoadmap(progress.fisP1Attempts ?? {}, progress.fisWatchedEpisodes, Date.now()) : [];
+    const recommendation = recommendPhysicsNode(fisRoadmap);
 
     return {
       subject: subj,
@@ -1291,6 +1346,11 @@ export function EpuraLabApp() {
       },
       exercise: activeExerciseContext ?? undefined,
       reading: activeReadingContext ?? undefined,
+      fisRoadmap: subj === "fis1" ? {
+        node: fisRoadmapNode ?? recommendation?.node.id,
+        mastered: fisRoadmap.filter(({ state }) => state === "mastered").map(({ node }) => node.id),
+        next: recommendation?.node.id,
+      } : undefined,
       studentProfile: {
         xp: progress.xp,
         streak: progress.streak,
@@ -1307,11 +1367,14 @@ export function EpuraLabApp() {
     calcLabState,
     calcSection,
     fisLabState,
+    fisRoadmapNode,
     fisSection,
     foldAngle,
     points,
     progress.preferences.notation,
     progress.preferences.showXYZ,
+    progress.fisP1Attempts,
+    progress.fisWatchedEpisodes,
     progress.recentMistakes,
     progress.streak,
     progress.topicStats,
@@ -1440,6 +1503,7 @@ export function EpuraLabApp() {
     shortLabel: string;
     icon: React.ComponentType<{ className?: string }>;
   }> = [
+    { id: "roadmap", label: "Trilha P1", shortLabel: "Trilha", icon: Compass },
     { id: "videos", label: "Aulas Motion", shortLabel: "Aulas", icon: Film },
     { id: "exam_lists", label: "Listas P1 & P2", shortLabel: "Listas", icon: ClipboardList },
     { id: "lab", label: "Lab", shortLabel: "Lab", icon: FlaskConical },
@@ -1512,7 +1576,7 @@ export function EpuraLabApp() {
             if (tab) setCalcLessonsTab(tab);
             if (listEpisodeId) setCalcListInitialEpId(listEpisodeId);
           }}
-          onSelectFis1={(sec = "videos", episodeId) => {
+          onSelectFis1={(sec = "roadmap", episodeId) => {
             setActiveSubject("fis1");
             setFisSection(sec);
             if (episodeId) setFisInitialEpisodeId(episodeId);
@@ -1550,7 +1614,7 @@ export function EpuraLabApp() {
                     </div>
                     <div className="hidden 2xl:block text-[11px] text-ink-500 dark:text-slate-400 leading-tight whitespace-nowrap">
                       {activeSubject === "fis1"
-                        ? "Bolt · Derivação · Movimento 2D"
+                        ? "Trilha P1 · Física do Zero à Prova"
                         : activeSubject === "calc1"
                           ? "Lista 1 · Funções · Derivadas"
                           : "Geometria Descritiva 3D ⇄ Épura 2D"}
@@ -2088,6 +2152,27 @@ export function EpuraLabApp() {
               )}
 
               {/* ==== FÍSICA TEÓRICA 1 ==== */}
+              {activeSubject === "fis1" && (
+                <div hidden={fisSection !== "roadmap"}>
+                  <PhysicsRoadmap active={fisSection === "roadmap"} progress={progress} selected={fisRoadmapNode} onSelect={setFisRoadmapNode}
+                    onVideo={(id, scene) => { fisRoadmapScroll.current = window.scrollY; handleJumpToPhysicsEpisode(id, scene); }}
+                    onAttempt={handleP1Attempt} onContext={setActiveExerciseContext} publishedEpisodes={PHYSICS_VIDEO_IDS}
+                    onLab={(lab) => {
+                      fisRoadmapScroll.current = window.scrollY;
+                      handleOpenInPhysicsLab({ ...DEFAULT_PHYSICS_LAB_STATE, subMode: lab === "derivatives" ? "derivative" : "planar2d" });
+                    }}
+                    onGlossary={() => setFisGlossaryOpen(true)} />
+                </div>
+              )}
+              {activeSubject === "fis1" && fisSection !== "roadmap" && (
+                <div className="flex flex-wrap justify-end gap-2">
+                  <button className="rounded-lg border border-slate-500 px-3 py-1.5 text-xs font-bold" onClick={returnToPhysicsRoadmap}>Voltar à trilha</button>
+                  <button className="rounded-lg border border-slate-500 px-3 py-1.5 text-xs font-bold" onClick={() => setFisGlossaryOpen(true)}>Glossário de Física</button>
+                </div>
+              )}
+              {activeSubject === "fis1" && fisGlossaryOpen && (
+                <PhysicsGlossary onClose={() => setFisGlossaryOpen(false)} onChapter={openFisGlossaryChapter} />
+              )}
               {activeSubject === "fis1" && fisSection === "videos" && (
                 <PhysicsMotionVideoPlayer
                   watchedEpisodes={progress.fisWatchedEpisodes}
@@ -2146,7 +2231,7 @@ export function EpuraLabApp() {
             aria-label="Navegação principal mobile"
             className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-paper-300 dark:border-blueprint-800 bg-paper-50/95 dark:bg-blueprint-950/95 backdrop-blur-md shadow-sheet safe-pb"
           >
-            <div className="grid grid-cols-5 px-1 pt-1.5 pb-1">
+            <div className={`grid ${activeSubject === "fis1" ? "grid-cols-6" : "grid-cols-5"} px-1 pt-1.5 pb-1`}>
               {activeSubject === "gd"
                 ? navItems.map((item) => {
                     const Icon = item.icon;

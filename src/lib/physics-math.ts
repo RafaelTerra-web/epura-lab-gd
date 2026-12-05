@@ -352,6 +352,23 @@ export interface PlanarPreset {
 
 export const PLANAR_PRESETS: PlanarPreset[] = [
   {
+    id: "p1-symbols",
+    badge: "Física do Zero à Prova",
+    title: "De A = (2; 1) a B = (8; 5)",
+    formulaLabel: "r⃗(t) = (2 + 3t; 1 + t²)",
+    xTerms: [{ coef: 2, exp: 0 }, { coef: 3, exp: 1 }],
+    yTerms: [{ coef: 1, exp: 0 }, { coef: 1, exp: 2 }],
+    tMin: 0,
+    tMax: 2,
+    defaultT: 0,
+    defaultT1: 0,
+    defaultT2: 2,
+    yMaxT: null,
+    yMaxVal: null,
+    tGround: null,
+    notes: "Neste exemplo, Δr⃗ = (6; 4) m, v⃗ₘ = (3; 2) m/s e a⃗ = (0; 2) m/s². Arraste o instante e compare vê ípsilon com a média.",
+  },
+  {
     id: "p1-q11",
     badge: "Lousa Top 10 · P1 Q11",
     title: "Lançamento Oblíquo Top 10",

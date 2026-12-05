@@ -1,0 +1,67 @@
+[
+  {
+    "start": 0,
+    "end": 2.8,
+    "text": "Desenhe uma seta de 10 N no primeiro quadrante."
+  },
+  {
+    "start": 3.04,
+    "end": 7.12,
+    "text": "O ângulo de 60 graus aparece entre a seta e o eixo vertical positivo."
+  },
+  {
+    "start": 7.9,
+    "end": 10.58,
+    "text": "Trace uma linha da ponta da seta até cada eixo."
+  },
+  {
+    "start": 11.12,
+    "end": 14.58,
+    "text": "O cateto encostado no ângulo é vertical, por isso a componente vertical vale"
+  },
+  {
+    "start": 14.58,
+    "end": 17.6,
+    "text": "10 vezes cosseno de 60, ou 5 N."
+  },
+  {
+    "start": 18.38,
+    "end": 19.66,
+    "text": "O cateto oposto é horizontal."
+  },
+  {
+    "start": 20.32,
+    "end": 24.56,
+    "text": "A componente horizontal vale 10 vezes seno de 60, ou 5 raiz de 3 N."
+  },
+  {
+    "start": 25.2,
+    "end": 28.78,
+    "text": "Ambos os sinais são positivos, porque a seta aponta para cima e para a direita."
+  },
+  {
+    "start": 28.78,
+    "end": 32.62,
+    "text": "Se espelharmos essa seta para a esquerda, a componente horizontal fica"
+  },
+  {
+    "start": 32.62,
+    "end": 34.44,
+    "text": "negativa e a vertical continua igual."
+  },
+  {
+    "start": 35.18,
+    "end": 38.26,
+    "text": "Para somar duas forças, some só as componentes do mesmo eixo."
+  },
+  {
+    "start": 38.78,
+    "end": 42.4,
+    "text": "Para conferir os sinais na prova, desenhe as pequenas setas das projeções"
+  },
+  {
+    "start": 42.4,
+    "end": 43.72,
+    "text": "antes de substituir os números."
+  }
+]

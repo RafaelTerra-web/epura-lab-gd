@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { normalizeP1Attempts } from "@/lib/physics-roadmap";
 import {
   DatabaseNotConfiguredError,
   getDbProvider,
@@ -57,6 +58,7 @@ function sanitizeProgressObject(raw: unknown): Record<string, unknown> | null {
     calcChecklist: safeBoolMap(obj.calcChecklist),
     fisChecklist: safeBoolMap(obj.fisChecklist),
     fisExamChecklist: safeBoolMap(obj.fisExamChecklist),
+    fisP1Attempts: normalizeP1Attempts(obj.fisP1Attempts),
     rewardedItems: safeBoolMap(obj.rewardedItems),
     recentMistakes: Array.isArray(obj.recentMistakes) ? obj.recentMistakes.slice(0, 20) : [],
     savedSnapshots: Array.isArray(obj.savedSnapshots) ? obj.savedSnapshots.slice(0, 20) : [],

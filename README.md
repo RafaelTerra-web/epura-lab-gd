@@ -16,6 +16,7 @@ Estúdio interativo para as disciplinas iniciais de Engenharia da **UERJ**, comb
 - **Lab de Funções, 5 Vídeos de Teoria, Apostila, Quadro de Sinais & Ementa UERJ**.
 
 ### 3. Física Teórica I (`fis1`) · Aulas 1–3 + Listas P1 & P2
+- **Trilha Física do Zero à Prova** com 19 etapas, 13 videoaulas novas, glossário, exercícios parametrizados, simulados da P1 e progresso por família. Consulte a [documentação da entrega](docs/physics-p1-delivery.md) e a [análise das fontes da P1](docs/physics-playlist-analysis.md).
 - **9 Videoaulas Motion + Ilustrações & Sprites Animados**:
   - Referencial (ônibus animado na avenida), **Usain Bolt nos 100m (9,58 s)** com sprite de corrida 4 quadros em sincronia com $v(t)$, limite $\Delta t \to 0$, Triângulo de Pascal e prova de $x = t^n \Rightarrow v = n t^{n-1}$, **Derivação Bem Mastigada** (constantes, soma, frações negativas e raízes), Aceleração $x \to v \to a$, Movimento Plano 2D ("lanternas") e **Exercício "Top 10"** $\vec{r}(t) = (40t, -5t^2 + 30t)$.
 - **Listas P1 (18 Q) & P2 (15 Q) de Outra Turma — 33 Questões**: resolução completa passo a passo com 24 diagramas técnicos SVG, filtro *"Só conteúdo já visto até a Aula 3"* e botões *"Abrir no Lab 2D"*.

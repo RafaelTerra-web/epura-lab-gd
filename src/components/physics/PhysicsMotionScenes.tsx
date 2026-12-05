@@ -12,6 +12,7 @@ import {
   ghostBoltPosition,
 } from "@/lib/physics-math";
 import { SvgSprinterSprite } from "./AnimatedSprinter";
+import { PhysicsP1VideoScene } from "./PhysicsP1VideoScene";
 
 function SceneBackdrop({
   href,
@@ -308,6 +309,7 @@ export function PhysicsMotionSceneCanvas({
   scene: PhysicsVideoSceneCue;
   t: number;
 }) {
+  if (episode.id.startsWith("fis-p1-")) return <PhysicsP1VideoScene scene={scene} progress={t} />;
   const backdrop = EPISODE_BACKDROP[episode.id];
   const opacity =
     episode.id === "fis-ep01" && scene.id === "ref-frame"

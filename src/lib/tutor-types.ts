@@ -31,6 +31,7 @@ export interface ActiveExerciseContext {
     | "gd_epura_list"
     | "calc_practice"
     | "fis_practice"
+    | "fis_p1"
     | "fis_exam_list";
   itemId: string;
   topicKey: string;
@@ -40,6 +41,7 @@ export interface ActiveExerciseContext {
   studentAttempt?: string;
   diagnosticFeedback?: string;
   expectedSolution?: string;
+  exam?: boolean;
 }
 
 export interface TutorContextPacket {
@@ -62,6 +64,7 @@ export interface TutorContextPacket {
     fis1?: PhysicsLabState;
   };
   exercise?: ActiveExerciseContext;
+  fisRoadmap?: { node?: string; mastered: string[]; next?: string };
   reading?: {
     chapterId: string;
     title?: string;

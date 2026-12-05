@@ -304,5 +304,223 @@
         "endSec": 167.469
       }
     ]
+  },
+  "fis-p1-decifrando": {
+    "audioSrc": "/audio/physics/fis-p1-decifrando.mp3",
+    "duration": 352.38,
+    "scenes": [
+      {
+        "id": "position",
+        "label": "Posição e referencial",
+        "subtitle": "r⃗(t) = (rₓ(t), rᵧ(t)). Cada componente é uma coordenada em metros.",
+        "startSec": 0,
+        "endSec": 35.891
+      },
+      {
+        "id": "displacement",
+        "label": "Deslocamento e distância",
+        "subtitle": "Δx = 6 m e Δy = 4 m. O módulo de Δr⃗ é √52 m.",
+        "startSec": 35.891,
+        "endSec": 77.942
+      },
+      {
+        "id": "average",
+        "label": "Tempo e velocidade média",
+        "subtitle": "Δt = 2 s. v⃗ₘ = (3; 2) m/s e |v⃗ₘ| = √13 m/s ≈ 3,61 m/s.",
+        "startSec": 77.942,
+        "endSec": 117.982
+      },
+      {
+        "id": "instant",
+        "label": "Do intervalo à derivada",
+        "subtitle": "Δx é uma diferença finita. dx/dt mede a taxa instantânea de x.",
+        "startSec": 117.982,
+        "endSec": 155.843
+      },
+      {
+        "id": "derivatives",
+        "label": "Derive posição e velocidade",
+        "subtitle": "x = 2 + 3t, y = 1 + t². Logo v⃗ = (3; 2t) e a⃗ = (0; 2).",
+        "startSec": 155.843,
+        "endSec": 203.854
+      },
+      {
+        "id": "signs",
+        "label": "Sinais, aceleração e g",
+        "subtitle": "O sinal depende do eixo. Em 1D, v e a com o mesmo sinal aumentam |v|.",
+        "startSec": 203.854,
+        "endSec": 243.744
+      },
+      {
+        "id": "vectors",
+        "label": "Vetores, módulo e projeções",
+        "subtitle": "Se θ é medido a partir de +x, Rₓ = |R⃗| cos θ e Rᵧ = |R⃗| sen θ.",
+        "startSec": 243.744,
+        "endSec": 291.245
+      },
+      {
+        "id": "forces",
+        "label": "Forças, energia e geometria",
+        "subtitle": "P⃗ = m g⃗, ΣF⃗ = m a⃗, K = m|v⃗|²/2, U = mgh e a꜀ = |v⃗|²/R.",
+        "startSec": 291.245,
+        "endSec": 352.376
+      }
+    ]
+  },
+  "fis-p1-kinematics": {
+    "audioSrc": "/audio/physics/fis-p1-kinematics.mp3",
+    "duration": 76.4,
+    "scenes": [
+      {
+        "id": "p1-kinematics",
+        "label": "Cinemática vetorial",
+        "subtitle": "Derive as duas componentes, compare as médias e verifique o máximo.",
+        "startSec": 0,
+        "endSec": 76.401
+      }
+    ]
+  },
+  "fis-p1-pendulum": {
+    "audioSrc": "/audio/physics/fis-p1-pendulum.mp3",
+    "duration": 65.66,
+    "scenes": [
+      {
+        "id": "p1-pendulum",
+        "label": "Pêndulo",
+        "subtitle": "Use energia para achar a rapidez e encontre a tração pela segunda lei.",
+        "startSec": 0,
+        "endSec": 65.661
+      }
+    ]
+  },
+  "fis-p1-dome": {
+    "audioSrc": "/audio/physics/fis-p1-dome.mp3",
+    "duration": 85.57,
+    "scenes": [
+      {
+        "id": "p1-dome",
+        "label": "Semiesfera externa",
+        "subtitle": "Acompanhe a queda da normal até o instante da perda de contato.",
+        "startSec": 0,
+        "endSec": 85.571
+      }
+    ]
+  },
+  "fis-p1-loop": {
+    "audioSrc": "/audio/physics/fis-p1-loop.mp3",
+    "duration": 78.1,
+    "scenes": [
+      {
+        "id": "p1-loop",
+        "label": "Loop circular",
+        "subtitle": "Use conservação de energia e a condição de contato na parte alta do loop.",
+        "startSec": 0,
+        "endSec": 78.101
+      }
+    ]
+  },
+  "fis-p1-bowl": {
+    "audioSrc": "/audio/physics/fis-p1-bowl.mp3",
+    "duration": 70.88,
+    "scenes": [
+      {
+        "id": "p1-bowl",
+        "label": "Vasilha semiesférica",
+        "subtitle": "Compare a normal voltada para o centro com a da superfície externa.",
+        "startSec": 0,
+        "endSec": 70.881
+      }
+    ]
+  },
+  "fis-p1-painter": {
+    "audioSrc": "/audio/physics/fis-p1-painter.mp3",
+    "duration": 64.51,
+    "scenes": [
+      {
+        "id": "p1-painter",
+        "label": "Pintor e plataforma",
+        "subtitle": "Isole o pintor, a plataforma e o conjunto antes de calcular as forças.",
+        "startSec": 0,
+        "endSec": 64.511
+      }
+    ]
+  },
+  "fis-p1-chain": {
+    "audioSrc": "/audio/physics/fis-p1-chain.mp3",
+    "duration": 67.16,
+    "scenes": [
+      {
+        "id": "p1-chain",
+        "label": "Corrente de três elos",
+        "subtitle": "Calcule a aceleração do conjunto e isole os elos para achar forças internas.",
+        "startSec": 0,
+        "endSec": 67.161
+      }
+    ]
+  },
+  "fis-p1-ramp": {
+    "audioSrc": "/audio/physics/fis-p1-ramp.mp3",
+    "duration": 77.82,
+    "scenes": [
+      {
+        "id": "p1-ramp",
+        "label": "Plano inclinado",
+        "subtitle": "Use o ângulo da figura para projetar o peso e calcular a rapidez na base.",
+        "startSec": 0,
+        "endSec": 77.821
+      }
+    ]
+  },
+  "fis-p1-reading": {
+    "audioSrc": "/audio/physics/fis-p1-reading.mp3",
+    "duration": 54.96,
+    "scenes": [
+      {
+        "id": "method-reading",
+        "label": "Como interpretar um enunciado",
+        "subtitle": "Separe as grandezas fornecidas, a incógnita e a informação que vem da figura.",
+        "startSec": 0,
+        "endSec": 54.961
+      }
+    ]
+  },
+  "fis-p1-projections": {
+    "audioSrc": "/audio/physics/fis-p1-projections.mp3",
+    "duration": 43.87,
+    "scenes": [
+      {
+        "id": "method-projections",
+        "label": "Vetores e decomposição",
+        "subtitle": "Use a figura para identificar catetos e o sentido de cada componente.",
+        "startSec": 0,
+        "endSec": 43.871
+      }
+    ]
+  },
+  "fis-p1-rates": {
+    "audioSrc": "/audio/physics/fis-p1-rates.mp3",
+    "duration": 52.28,
+    "scenes": [
+      {
+        "id": "method-rates",
+        "label": "Derivadas aplicadas à Física",
+        "subtitle": "Derive constantes, frações e potências em duas etapas.",
+        "startSec": 0,
+        "endSec": 52.281
+      }
+    ]
+  },
+  "fis-p1-principles": {
+    "audioSrc": "/audio/physics/fis-p1-principles.mp3",
+    "duration": 56.35,
+    "scenes": [
+      {
+        "id": "method-principles",
+        "label": "Como escolher o princípio físico",
+        "subtitle": "Parta do que a questão pede para selecionar derivação, Newton ou energia.",
+        "startSec": 0,
+        "endSec": 56.351
+      }
+    ]
   }
 }

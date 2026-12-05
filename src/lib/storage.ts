@@ -1,5 +1,6 @@
 import type { GDPoint, NotationMode } from "./gd-math";
 import type { TtsModelTier } from "./voice";
+import { mergeP1Attempts, normalizeP1Attempts, type P1Attempt } from "./physics-roadmap";
 
 export type SubjectKey = "gd" | "calc1" | "fis1";
 
@@ -72,6 +73,7 @@ export interface UserProgress {
   fisWatchedEpisodes: string[];
   fisChecklist: Record<string, boolean>;
   fisExamChecklist: Record<string, boolean>;
+  fisP1Attempts?: Record<string, P1Attempt>;
   lastVisit?: LastVisitInfo;
   lastWatched?: LastWatchedInfo;
   videoProgress: Record<string, VideoEpisodeProgress>;
@@ -141,6 +143,7 @@ export const DEFAULT_PROGRESS: UserProgress = {
   fisWatchedEpisodes: [],
   fisChecklist: {},
   fisExamChecklist: {},
+  fisP1Attempts: {},
   videoProgress: {},
   completedCheckpoints: {},
   rewardedItems: {},
@@ -244,6 +247,7 @@ function normalizeProgress(parsed: Partial<UserProgress>): UserProgress {
     fisWatchedEpisodes: safeStrArr(parsed.fisWatchedEpisodes),
     fisChecklist: safeObj<Record<string, boolean>>(parsed.fisChecklist),
     fisExamChecklist: safeObj<Record<string, boolean>>(parsed.fisExamChecklist),
+    fisP1Attempts: normalizeP1Attempts(parsed.fisP1Attempts),
     videoProgress: safeObj<Record<string, VideoEpisodeProgress>>(parsed.videoProgress),
     completedCheckpoints: safeObj<Record<string, CompletedCheckpointEntry>>(
       parsed.completedCheckpoints
@@ -481,6 +485,7 @@ export function mergeUserProgress(
     ),
     fisChecklist: unionBoolMap(local.fisChecklist, remote.fisChecklist),
     fisExamChecklist: unionBoolMap(local.fisExamChecklist, remote.fisExamChecklist),
+    fisP1Attempts: mergeP1Attempts(local.fisP1Attempts ?? {}, remote.fisP1Attempts ?? {}),
     videoProgress,
     completedCheckpoints,
     rewardedItems: unionBoolMap(local.rewardedItems, remote.rewardedItems),

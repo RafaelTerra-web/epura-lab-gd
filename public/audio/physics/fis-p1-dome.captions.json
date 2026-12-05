@@ -1,0 +1,112 @@
+[
+  {
+    "start": 0,
+    "end": 4.9,
+    "text": "Um cubo de 1 kg escorrega do topo de uma semiesfera sem atrito, de raio 2"
+  },
+  {
+    "start": 4.9,
+    "end": 8.58,
+    "text": "metros. Imagine uma perturbação mínima para começar o movimento."
+  },
+  {
+    "start": 9.3,
+    "end": 12.68,
+    "text": "No ponto A, o raio faz 30 graus com a vertical para cima."
+  },
+  {
+    "start": 13.3,
+    "end": 16.54,
+    "text": "Desenhe o peso para baixo e a normal da superfície para fora."
+  },
+  {
+    "start": 17.14,
+    "end": 18.88,
+    "text": "Escolha o sentido radial para o centro."
+  },
+  {
+    "start": 19.7,
+    "end": 23.22,
+    "text": "O peso contribui com mg cosseno de θ."
+  },
+  {
+    "start": 23.88,
+    "end": 28.8,
+    "text": "A normal entra com o sinal negativo. Na tangente, só o peso contribui, com o"
+  },
+  {
+    "start": 28.8,
+    "end": 30.82,
+    "text": "módulo mg seno de θ."
+  },
+  {
+    "start": 31.4,
+    "end": 36.06,
+    "text": "Em relação ao centro, a altura inicial é 2 metros e a altura em A"
+  },
+  {
+    "start": 36.06,
+    "end": 38.56,
+    "text": "é 2 vezes cosseno de 30 graus."
+  },
+  {
+    "start": 39.04,
+    "end": 43.82,
+    "text": "Igualando as duas energias, a rapidez ao quadrado é 2 vezes g vezes"
+  },
+  {
+    "start": 43.82,
+    "end": 46.22,
+    "text": "r vezes 1 menos cosseno."
+  },
+  {
+    "start": 46.82,
+    "end": 51.48,
+    "text": "Em A, isso dá cerca de 5,36 metros quadrados por segundo ao"
+  },
+  {
+    "start": 51.48,
+    "end": 56.38,
+    "text": "quadrado. A componente centrípeta é cerca de 2,68 metros por segundo ao"
+  },
+  {
+    "start": 56.38,
+    "end": 60.62,
+    "text": "quadrado. A normal vale 8,66 menos 2"
+  },
+  {
+    "start": 60.62,
+    "end": 63.92,
+    "text": ",68, ou 5,98 N."
+  },
+  {
+    "start": 64.46,
+    "end": 67.68,
+    "text": "A perda de contato ocorre quando a normal chega a zero."
+  },
+  {
+    "start": 68.42,
+    "end": 73.04,
+    "text": "Substitua a rapidez na equação radial e obtenha cosseno igual a dois terços."
+  },
+  {
+    "start": 73.44,
+    "end": 76.18,
+    "text": "Isso dá cerca de 48 graus medidos da vertical."
+  },
+  {
+    "start": 76.8,
+    "end": 80.46,
+    "text": "Após a saída, sob essas hipóteses atua apenas a gravidade."
+  },
+  {
+    "start": 80.86,
+    "end": 85,
+    "text": "O cubo segue a tangente no instante da saída e a trajetória depois é"
+  },
+  {
+    "start": 85,
+    "end": 85.54,
+    "text": "balística."
+  }
+]
